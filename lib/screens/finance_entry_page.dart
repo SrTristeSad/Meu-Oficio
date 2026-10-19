@@ -6,8 +6,11 @@ import '../data/models.dart';
 import 'common.dart';
 
 class FinanceEntryPage extends StatefulWidget {
-  const FinanceEntryPage({super.key, required this.controller});
+  const FinanceEntryPage({
+    super.key, required this.controller, this.initialJobId,
+  });
   final AppController controller;
+  final int? initialJobId;
 
   @override
   State<FinanceEntryPage> createState() => _FinanceEntryPageState();
@@ -16,8 +19,16 @@ class FinanceEntryPage extends StatefulWidget {
 class _FinanceEntryPageState extends State<FinanceEntryPage> {
   final amount = TextEditingController();
   final note = TextEditingController();
-  String type = 'income';
+  late String type;
+  int? jobId;
   bool busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    jobId = widget.initialJobId;
+    type = jobId == null ? 'income' : 'expense';
+  }
 
   @override
   void dispose() {
@@ -35,7 +46,8 @@ class _FinanceEntryPageState extends State<FinanceEntryPage> {
     }
     setState(() => busy = true);
     try {
-      await widget.controller.addEntry(type, cents, note.text);
+      await widget.controller.addEntry(
+          type, cents, note.text, jobId: type == 'expense' ? jobId : null);
       if (mounted) Navigator.pop(context, true);
     } catch (error) {
       if (mounted) {
@@ -65,7 +77,10 @@ class _FinanceEntryPageState extends State<FinanceEntryPage> {
           ],
           selected: {type},
           onSelectionChanged: (selected) =>
-              setState(() => type = selected.first),
+              setState(() {
+                type = selected.first;
+                if (type == 'income') jobId = null;
+              }),
         ),
         const SizedBox(height: 20),
         TextField(
@@ -85,6 +100,32 @@ class _FinanceEntryPageState extends State<FinanceEntryPage> {
             hintText: 'Ex.: Material, mão de obra, adiantamento...',
             prefixIcon: Icon(Icons.notes_outlined)),
         ),
+        const SizedBox(height: 12),
+        if (type == 'expense') ...[
+          DropdownButtonFormField<int?>(
+            key: ValueKey('expense-order-$jobId'),
+            initialValue: jobId,
+            isExpanded: true,
+            decoration: const InputDecoration(
+              labelText: 'Vincular gasto a um pedido (opcional)',
+              prefixIcon: Icon(Icons.assignment_outlined),
+            ),
+            items: [
+              const DropdownMenuItem<int?>(value: null,
+                child: Text('Despesa geral do negócio')),
+              for (final job in widget.controller.jobs)
+                DropdownMenuItem<int?>(value: job.id,
+                  child: Text('${job.clientName} · ${job.title}',
+                    overflow: TextOverflow.ellipsis)),
+            ],
+            onChanged: (id) => setState(() => jobId = id),
+          ),
+          const SizedBox(height: 9),
+          const Text('O gasto vinculado reduz o lucro estimado do pedido. '
+              'Não altera o preço combinado com o cliente.'),
+        ] else
+          const Text('Receita geral não quita um pedido. '
+              'Para registrar pagamento do cliente, abra o pedido e toque em Receber.'),
         const SizedBox(height: 20),
         FilledButton.icon(
           onPressed: busy ? null : save,

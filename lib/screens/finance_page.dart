@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:printing/printing.dart';
+import '../core/documents/document_store.dart';
 
 import '../app/app_controller.dart';
 import '../core/utils/money.dart';
@@ -98,15 +98,34 @@ class _FinancePageState extends State<FinancePage> {
           onPressed: () async {
             try {
               final bytes = await PdfDocuments.financeReport(
-                  period: period, points: chart, entries: controller.entries);
-              await Printing.sharePdf(
-                bytes: bytes, filename: 'relatorio_meu_oficio.pdf');
+                  period: period, points: chart, entries: controller.entries,
+                  professionalName: controller.ownerName,
+                  businessName: controller.ownerBusiness,
+                  cnpj: controller.ownerCnpj);
+              final file = await const DocumentStore().save(
+                'relatorio_meu_oficio.pdf', bytes);
+              if (!context.mounted) return;
+              final share = await showDialog<bool>(
+                context: context,
+                builder: (dialog) => AlertDialog(
+                  title: const Text('Relatório salvo'),
+                  content: const Text('O relatório ficou em Meus documentos. '
+                      'Deseja compartilhar agora?'),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(dialog, false),
+                      child: const Text('Depois')),
+                    FilledButton(onPressed: () => Navigator.pop(dialog, true),
+                      child: const Text('Compartilhar')),
+                  ],
+                ),
+              );
+              if (share == true) await const DocumentStore().share(file);
             } catch (error) {
               if (context.mounted) showMessage(context, friendlyError(error));
             }
           },
           icon: const Icon(Icons.picture_as_pdf_outlined),
-          label: const Text('Compartilhar relatório em PDF'),
+          label: const Text('Salvar relatório PDF'),
         ),
         const SizedBox(height: 15),
         Text('Lançamentos recentes',

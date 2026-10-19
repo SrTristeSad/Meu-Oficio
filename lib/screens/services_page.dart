@@ -10,6 +10,7 @@ import '../data/models.dart';
 import 'common.dart';
 import 'service_form_page.dart';
 import 'service_payment_page.dart';
+import 'finance_entry_page.dart';
 import 'service_template_page.dart';
 
 class ServicesPage extends StatefulWidget {
@@ -415,6 +416,11 @@ class _ServiceCard extends StatelessWidget {
               const SizedBox(height: 8),
               _moneyLine('Saída prevista do prestador',
                   job.providerMaterialsCents, scheme.error),
+              if (job.extraExpensesCents > 0) ...[
+                const SizedBox(height: 8),
+                _moneyLine('Outros gastos registrados',
+                    job.extraExpensesCents, scheme.error),
+              ],
               const Divider(height: 23),
               _moneyLine('Lucro líquido estimado',
                   job.estimatedNetCents, scheme.primary),
@@ -448,6 +454,14 @@ class _ServiceCard extends StatelessWidget {
             icon: const Icon(Icons.picture_as_pdf_outlined),
             label: const Text('Orçamento'),
           ),
+          if (job.status != 'cancelled')
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push<bool>(
+                MaterialPageRoute(builder: (_) => FinanceEntryPage(
+                  controller: controller, initialJobId: job.id))),
+              icon: const Icon(Icons.add_card_outlined),
+              label: const Text('Registrar outro gasto'),
+            ),
           if (job.paidCents > 0)
             OutlinedButton.icon(
               onPressed: () => _saveDocument(context, true),

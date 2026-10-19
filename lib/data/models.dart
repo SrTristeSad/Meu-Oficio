@@ -83,6 +83,7 @@ class JobRecord {
     required this.createdAt,
     required this.notes,
     required this.paidCents,
+    this.extraExpensesCents = 0,
     this.iconEmoji = '🔧',
     this.category = '',
     this.materials = '',
@@ -101,6 +102,8 @@ class JobRecord {
   final int createdAt;
   final String notes;
   final int paidCents;
+  /// Already-paid other costs assigned to this order (excluding material outflow).
+  final int extraExpensesCents;
   final String iconEmoji;
   final String category;
   final String materials;
@@ -123,7 +126,8 @@ class JobRecord {
 
   /// Contract value less direct provider-funded parts; projected,
   /// not a tax/accounting profit statement and not cash already received.
-  int get estimatedNetCents => priceCents - providerMaterialsCents;
+  int get estimatedNetCents =>
+      priceCents - providerMaterialsCents - extraExpensesCents;
 
   int get outstandingCents =>
       status == 'cancelled' ? 0 : (priceCents - paidCents).clamp(0, priceCents).toInt();
@@ -139,6 +143,7 @@ class JobRecord {
         createdAt: row['created_at'] as int,
         notes: row['notes'] as String? ?? '',
         paidCents: (row['paid_cents'] as int?) ?? 0,
+        extraExpensesCents: (row['extra_expenses_cents'] as int?) ?? 0,
         iconEmoji: row['icon_emoji'] as String? ?? '🔧',
         category: row['category'] as String? ?? '',
         materials: row['materials'] as String? ?? '',

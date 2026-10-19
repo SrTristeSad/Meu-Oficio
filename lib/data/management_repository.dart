@@ -65,7 +65,11 @@ class ManagementRepository {
     final rows = await db.rawQuery('''
       SELECT j.*, c.name AS client_name,
         COALESCE((SELECT SUM(e.amount_cents) FROM finance_entries e
-          WHERE e.job_id = j.id AND e.type = 'income' AND e.is_void = 0), 0) AS paid_cents
+          WHERE e.job_id = j.id AND e.type = 'income' AND e.is_void = 0), 0) AS paid_cents,
+        COALESCE((SELECT SUM(e.amount_cents) FROM finance_entries e
+          WHERE e.job_id = j.id AND e.type = 'expense' AND e.is_void = 0
+          AND NOT EXISTS (SELECT 1 FROM job_materials m
+            WHERE m.expense_entry_id = e.id)), 0) AS extra_expenses_cents
       FROM jobs j
       LEFT JOIN clients c ON c.id = j.client_id
       ORDER BY j.created_at DESC
@@ -346,12 +350,22 @@ class ManagementRepository {
     required String type,
     required int amountCents,
     required String note,
-  }) {
+    int? jobId,
+  }) async {
+    if (jobId != null && type != 'expense') {
+      throw ArgumentError('Para receber de um cliente, use o botão Receber do pedido.');
+    }
+    if (jobId != null) {
+      final existing = await db.query('jobs', columns: ['id'],
+          where: 'id = ?', whereArgs: [jobId], limit: 1);
+      if (existing.isEmpty) throw StateError('Pedido não encontrado.');
+    }
     if (type != 'income' && type != 'expense') {
       throw ArgumentError('Tipo de lançamento inválido.');
     }
     if (amountCents <= 0) throw ArgumentError('O valor deve ser positivo.');
     return db.insert('finance_entries', {
+      'job_id': jobId,
       'type': type,
       'amount_cents': amountCents,
       'note': note.trim(),

@@ -240,8 +240,10 @@ class AppController extends ChangeNotifier {
     await refresh();
   }
 
-  Future<void> addEntry(String type, int cents, String note) async {
-    await repository.addEntry(type: type, amountCents: cents, note: note);
+  Future<void> addEntry(String type, int cents, String note,
+      {int? jobId}) async {
+    await repository.addEntry(
+        type: type, amountCents: cents, note: note, jobId: jobId);
     await refresh();
   }
 
