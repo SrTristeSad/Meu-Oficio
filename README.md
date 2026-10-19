@@ -96,3 +96,21 @@ O Pix não verifica o pagamento. Um print, anexo ou QR não é evidência de cr�
 ### Validar antes de usar dados reais
 
 Esta revisão foi atualizada no código do GitHub, mas **Flutter/Dart e Android SDK não estão disponíveis neste ambiente para compilar o APK ou executar a suíte**. No Windows, extraia o ZIP completo, crie um backup recuperável dos dados atuais e execute `BUILDAR.bat`. Se `flutter analyze`, `flutter test` ou `flutter build apk` falhar, não instale sobre sua versão com dados importantes; envie o log para correção. Não executamos GitHub Actions.
+
+
+## Auditoria e avatares abertos — 0.3.1+4
+
+Revisão aprofundada do app-base:
+
+- Biblioteca **DiceBear Core**, estilo **Open Peeps** (CC0): 120 avatares SVG gerados no próprio dispositivo, sem internet. Preservados avatares anteriores `portrait:`; galeria atual utiliza IDs `dice:peeps:`. Pode-se usar uma foto própria.
+- Escolha de serviço reutilizável diretamente no formulário de pedido; atalho para abrir novo pedido na tela do cliente e busca no catálogo.
+- Despesas adicionais do prestador agora podem ser vinculadas ao pedido (transporte, ferramentas, deslocamento) sem alterar o preço negociado. O lucro estimado deduz custos planejados dos materiais do prestador e outras despesas efetivamente lançadas.
+- Cadastro profissional gravado atomicamente, cadastro inicial pode ser adiado. CNPJ numérico ou alfanumérico, válido por dígitos verificadores; nenhum CPF solicitado em novos cadastros nem aceito como chave Pix.
+- O botão de relatório financeiro também salva o PDF em Meus documentos antes de compartilhar.
+- Testes de preservação do banco SQLite v4→v5, materiais, gastos extras, recebimentos, estorno, cópia/restauração e geração de avatares incluídos.
+- Arquivos `.oficio` salvam banco SQLite, mas **não incluem PDFs da pasta privada**; exporte-os pela tela Meus documentos antes de desinstalar.
+- **Notas fiscais permanecem fora** da versão atual. Gerar código Pix não confirma recebimento bancário.
+
+Consulte [o relatório de auditoria](docs/AUDITORIA_V03.md) e [licenças de terceiros](THIRD_PARTY_NOTICES.md).
+
+**Estado de validação:** alterações e testes foram publicados no GitHub, porém este ambiente não possui Flutter nem Android SDK. Ainda é obrigatório executar `BUILDAR.bat` no Windows e confirmar `flutter analyze`, `flutter test` e geração do APK. Não use dados reais nem instale sobre o app anterior antes de conferir backup e compatibilidade.
