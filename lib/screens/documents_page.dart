@@ -196,8 +196,10 @@ class _DocumentsPageState extends State<DocumentsPage> {
                 return const Center(child: CircularProgressIndicator());
               }
               final saved = snapshot.data!;
-              if (saved.isEmpty) return const ListTile(
-                title: Text('Nenhum documento salvo ainda.'));
+              if (saved.isEmpty) {
+                return const ListTile(
+                  title: Text('Nenhum documento salvo ainda.'));
+              }
               return Column(children: [
                 for (final file in saved)
                   ListTile(

@@ -133,7 +133,7 @@ class _ServiceTemplatePageState extends State<ServiceTemplatePage> {
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               onChanged: (_) => setState(() {}),
               decoration: const InputDecoration(
-                  labelText: 'Preço sugerido (R$) *',
+                  labelText: 'Preço sugerido (R\$) *',
                   prefixIcon: Icon(Icons.attach_money)),
               validator: (v) => Money.parseCents(v ?? '') == null
                   ? 'Informe o preço' : null,

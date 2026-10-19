@@ -334,7 +334,9 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
                     await widget.controller.addCategory(value);
                     if (mounted) setState(() => category = value.trim());
                   } catch (error) {
-                    if (mounted) showMessage(context, friendlyError(error));
+                    if (context.mounted) {
+                      showMessage(context, friendlyError(error));
+                    }
                   }
                 },
                 icon: const Icon(Icons.add_circle_outline),

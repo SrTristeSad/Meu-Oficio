@@ -99,10 +99,12 @@ class _PixPageState extends State<PixPage> {
       await repo.setSetting('pix_key', keyInput.text);
       await repo.setSetting('pix_name', nameInput.text);
       await repo.setSetting('pix_city', cityInput.text);
-      if (mounted) setState(() {
-        payload = code;
-        editingPix = false;
-      });
+      if (mounted) {
+        setState(() {
+          payload = code;
+          editingPix = false;
+        });
+      }
     } catch (error) {
       if (mounted) showMessage(context, friendlyError(error));
     } finally {
