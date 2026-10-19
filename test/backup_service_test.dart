@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:cryptography/cryptography.dart';
 import 'package:meu_oficio/core/backup/backup_service.dart';
 
 void main() {
