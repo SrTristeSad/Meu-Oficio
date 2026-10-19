@@ -1,10 +1,11 @@
-import 'dart:typed_data';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:printing/printing.dart';
+
 
 import '../app/app_controller.dart';
 import '../core/documents/pdf_documents.dart';
+import '../core/documents/document_store.dart';
 import '../data/models.dart';
 import 'common.dart';
 
@@ -18,14 +19,36 @@ class DocumentsPage extends StatefulWidget {
 class _DocumentsPageState extends State<DocumentsPage> {
   ChartPeriod period = ChartPeriod.month;
   bool busy = false;
+  final store = const DocumentStore();
+  int savedRevision = 0;
 
   Future<void> _make(Future<List<int>> Function() build, String name) async {
     if (busy) return;
     setState(() => busy = true);
     try {
       final data = await build();
-      await Printing.sharePdf(
-        bytes: Uint8List.fromList(data), filename: name);
+      final file = await store.save(name, data);
+      if (!mounted) return;
+      setState(() => savedRevision++);
+      final share = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: const Text('PDF salvo!'),
+          content: const Text('Seu documento foi salvo automaticamente '
+              'em Meu Ofício / Documentos. Você pode compartilhar agora '
+              'ou encontrá-lo depois em Meus documentos.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialog, false),
+              child: const Text('Fechar')),
+            FilledButton.icon(
+              onPressed: () => Navigator.pop(dialog, true),
+              icon: const Icon(Icons.share),
+              label: const Text('Compartilhar'),
+            ),
+          ],
+        ),
+      );
+      if (share == true) await store.share(file);
     } catch (error) {
       if (mounted) showMessage(context, friendlyError(error));
     } finally {
@@ -146,6 +169,47 @@ class _DocumentsPageState extends State<DocumentsPage> {
           if (busy) const Padding(
             padding: EdgeInsets.only(top: 15),
             child: Center(child: CircularProgressIndicator())),
+          const SizedBox(height: 16),
+          Text('Meus documentos salvos',
+            style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w800)),
+          const SizedBox(height: 6),
+          const Text('Os PDFs ficam na pasta privada do aplicativo. '
+              'Você pode compartilhar sem escolher uma pasta ao gerar.'),
+          FutureBuilder<List<File>>(
+            key: ValueKey(savedRevision),
+            future: store.list(),
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return const Text('Não foi possível listar os documentos.');
+              }
+              if (!snapshot.hasData) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              final saved = snapshot.data!;
+              if (saved.isEmpty) return const ListTile(
+                title: Text('Nenhum documento salvo ainda.'));
+              return Column(children: [
+                for (final file in saved)
+                  ListTile(
+                    leading: const Icon(Icons.picture_as_pdf_outlined),
+                    title: Text(file.uri.pathSegments.last,
+                        maxLines: 1, overflow: TextOverflow.ellipsis),
+                    trailing: IconButton(
+                      tooltip: 'Compartilhar documento',
+                      icon: const Icon(Icons.share_outlined),
+                      onPressed: () async {
+                        try {
+                          await store.share(file);
+                        } catch (e) {
+                          if (context.mounted) showMessage(context, friendlyError(e));
+                        }
+                      },
+                    ),
+                  ),
+              ]);
+            },
+          ),
           const SizedBox(height: 16),
           Text('Documentos não fiscais. Um recibo manual não é confirmação '
             'bancária e não substitui a nota fiscal.',
