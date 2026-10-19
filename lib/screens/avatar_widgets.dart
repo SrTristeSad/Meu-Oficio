@@ -35,7 +35,7 @@ class CustomerAvatar extends StatelessWidget {
       backgroundImage: provider,
       child: provider == null
           ? Text(
-              emoji.isEmpty ? name.characters.first.toUpperCase() : emoji,
+              emoji.isEmpty ? (name.isEmpty ? '?' : name.substring(0, 1).toUpperCase()) : emoji,
               style: TextStyle(fontSize: radius * .86),
             )
           : null,
