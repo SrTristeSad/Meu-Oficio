@@ -172,11 +172,9 @@ class _PixPageState extends State<PixPage> {
             onChanged: (_) => setState(() => payload = null),
           ),
           const SizedBox(height: 13),
-          Text('Escolha um pedido para preencher automaticamente o saldo '
-              'a receber. Você pode editar o valor.', style:
-              Theme.of(context).textTheme.bodySmall),
           ],
           const SizedBox(height: 12),
+          Text('Escolha um pedido para preencher automaticamente o saldo a receber.'),
           DropdownButtonFormField<int?>(
             initialValue: selectedJobId,
             isExpanded: true,
