@@ -131,7 +131,7 @@ class _ClientFormPageState extends State<ClientFormPage> {
         address: address.text,
         clientType: clientType,
         businessName: businessName.text,
-        document: document.text,
+        document: clientType == 'business' ? document.text : '',
         notes: notes.text,
         avatarEmoji: avatarEmoji,
         photoBase64: photoBase64,
@@ -284,7 +284,7 @@ class _ClientFormPageState extends State<ClientFormPage> {
               child: ExpansionTile(
                 initiallyExpanded: editing,
                 title: const Text('Mais informações (opcional)'),
-                subtitle: const Text('E-mail, endereço, documento e anotações'),
+                subtitle: const Text('E-mail, endereço, CNPJ e anotações'),
                 leading: const Icon(Icons.tune_outlined),
                 childrenPadding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
                 children: [
@@ -304,9 +304,17 @@ class _ClientFormPageState extends State<ClientFormPage> {
                     icon: Icons.location_on_outlined,
                     hint: 'Rua, número, bairro e cidade',
                     lines: 2),
-                  field(
-                    controller: document, label: 'CPF / CNPJ',
-                    icon: Icons.badge_outlined),
+                  if (clientType == 'business')
+                    field(
+                      controller: document, label: 'CNPJ (opcional)',
+                      icon: Icons.business_outlined,
+                      keyboardType: TextInputType.number,
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) return null;
+                        final digits = value.replaceAll(RegExp(r'\D'), '');
+                        return digits.length == 14 ? null :
+                            'Informe um CNPJ com 14 dígitos';
+                      }),
                   field(
                     controller: notes, label: 'Anotações sobre o cliente',
                     icon: Icons.notes_outlined,
