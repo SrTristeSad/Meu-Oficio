@@ -107,6 +107,8 @@ void main() {
 
     expect(controller.clients, hasLength(1));
     expect(controller.clients.single.name, 'Maria');
+    expect(find.text('Novo cliente'), findsNothing,
+        reason: 'O formulário deve fechar depois de salvar.');
     expect(find.text('Maria'), findsOneWidget);
 
     await tester.tap(find.text('Serviços').last);
@@ -155,6 +157,8 @@ void main() {
     expect(controller.jobs.single.title, 'Trocar lâmpada');
     expect(controller.jobs.single.iconEmoji, '🔧');
     expect(controller.jobs.single.priceCents, 8000);
+    expect(find.text('Novo pedido'), findsNothing,
+        reason: 'O formulário deve fechar depois de salvar.');
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());
