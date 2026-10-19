@@ -107,6 +107,9 @@ class _DocumentsPageState extends State<DocumentsPage> {
                 period: period,
                 points: widget.controller.chart(period),
                 entries: widget.controller.entries,
+                professionalName: widget.controller.ownerName,
+                businessName: widget.controller.ownerBusiness,
+                cnpj: widget.controller.ownerCnpj,
               ), 'relatorio_meu_oficio.pdf'),
             icon: const Icon(Icons.picture_as_pdf_outlined),
             label: const Text('Exportar relatório PDF'),
@@ -149,7 +152,10 @@ class _DocumentsPageState extends State<DocumentsPage> {
                     Wrap(spacing: 9, runSpacing: 7, children: [
                       OutlinedButton.icon(
                         onPressed: busy ? null : () => _make(
-                            () => PdfDocuments.quote(job),
+                            () => PdfDocuments.quote(job,
+                              professionalName: widget.controller.ownerName,
+                              businessName: widget.controller.ownerBusiness,
+                              cnpj: widget.controller.ownerCnpj),
                             'orcamento_${job.id}.pdf'),
                         icon: const Icon(Icons.description_outlined),
                         label: const Text('Orçamento'),
@@ -157,7 +163,10 @@ class _DocumentsPageState extends State<DocumentsPage> {
                       FilledButton.tonalIcon(
                         onPressed: busy || job.paidCents == 0 ? null
                             : () => _make(
-                              () => PdfDocuments.receipt(job),
+                              () => PdfDocuments.receipt(job,
+                                professionalName: widget.controller.ownerName,
+                                businessName: widget.controller.ownerBusiness,
+                                cnpj: widget.controller.ownerCnpj),
                               'recibo_${job.id}.pdf'),
                         icon: const Icon(Icons.receipt_long_outlined),
                         label: const Text('Recibo'),
