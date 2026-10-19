@@ -9,6 +9,7 @@ import '../core/utils/money.dart';
 import '../core/documents/pdf_documents.dart';
 import '../data/models.dart';
 import 'common.dart';
+import 'finance_entry_page.dart';
 
 class FinancePage extends StatefulWidget {
   const FinancePage({super.key, required this.controller});
@@ -230,116 +231,14 @@ class _SimpleChart extends StatelessWidget {
 
 Future<void> showAddEntrySheet(
     BuildContext context, AppController controller) async {
-  final amount = TextEditingController();
-  final note = TextEditingController();
-  var type = 'income';
-  var busy = false;
-  await showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    builder: (sheetContext) => StatefulBuilder(
-      builder: (sheetContext, setModalState) => Padding(
-        padding: EdgeInsets.fromLTRB(
-            20, 8, 20, MediaQuery.viewInsetsOf(sheetContext).bottom + 20),
-        child: SingleChildScrollView(child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('Novo lançamento',
-              style: Theme.of(sheetContext).textTheme.titleLarge),
-            const SizedBox(height: 14),
-            SegmentedButton<String>(
-              segments: const [
-                ButtonSegment(value: 'income', label: Text('Receita')),
-                ButtonSegment(value: 'expense', label: Text('Despesa')),
-              ],
-              selected: {type},
-              onSelectionChanged: (s) => setModalState(() => type = s.first),
-            ),
-            const SizedBox(height: 14),
-            TextField(controller: amount,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(
-                labelText: 'Valor (R\$) *', hintText: '150,00')),
-            const SizedBox(height: 12),
-            TextField(controller: note,
-              decoration: const InputDecoration(
-                labelText: 'Descrição', hintText: 'Ex.: Compra de material')),
-            const SizedBox(height: 18),
-            FilledButton(
-              onPressed: busy ? null : () async {
-                final cents = Money.parseCents(amount.text);
-                if (cents == null || cents <= 0) {
-                  showMessage(sheetContext, 'Informe um valor positivo.');
-                  return;
-                }
-                setModalState(() => busy = true);
-                try {
-                  await controller.addEntry(type, cents, note.text);
-                  if (sheetContext.mounted) Navigator.pop(sheetContext);
-                  if (context.mounted) showMessage(context, 'Lançamento salvo.');
-                } catch (error) {
-                  if (sheetContext.mounted) {
-                    showMessage(sheetContext, friendlyError(error));
-                    setModalState(() => busy = false);
-                  }
-                }
-              },
-              child: Text(busy ? 'Salvando...' : 'Salvar lançamento'),
-            ),
-          ],
-        )),
-      ),
-    ),
-  );
-  amount.dispose();
-  note.dispose();
+  await Navigator.of(context).push<bool>(MaterialPageRoute(
+    builder: (_) => FinanceEntryPage(controller: controller),
+  ));
 }
-
 
 Future<void> showVoidEntryDialog(
     BuildContext context, AppController controller, FinanceEntry entry) async {
-  final reason = TextEditingController();
-  var busy = false;
-  await showDialog<void>(
-    context: context,
-    builder: (dialogContext) => StatefulBuilder(
-      builder: (dialogContext, setState) => AlertDialog(
-        title: const Text('Corrigir lançamento'),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text('O valor ${Money.format(entry.amountCents)} não será apagado. '
-            'Ficará marcado como estornado, preservando o histórico.'),
-          const SizedBox(height: 12),
-          TextField(controller: reason, autofocus: true,
-            decoration: const InputDecoration(labelText: 'Motivo da correção')),
-        ]),
-        actions: [
-          TextButton(
-            onPressed: busy ? null : () => Navigator.pop(dialogContext),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: busy ? null : () async {
-              setState(() => busy = true);
-              try {
-                await controller.voidEntry(entry.id, reason.text);
-                if (dialogContext.mounted) Navigator.pop(dialogContext);
-                if (context.mounted) {
-                  showMessage(context, 'Lançamento estornado com histórico.');
-                }
-              } catch (error) {
-                if (dialogContext.mounted) {
-                  setState(() => busy = false);
-                  showMessage(dialogContext, friendlyError(error));
-                }
-              }
-            },
-            child: const Text('Confirmar estorno'),
-          ),
-        ],
-      ),
-    ),
-  );
-  reason.dispose();
+  await Navigator.of(context).push<bool>(MaterialPageRoute(
+    builder: (_) => VoidEntryPage(controller: controller, entry: entry),
+  ));
 }
