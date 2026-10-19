@@ -8,7 +8,7 @@ import 'common.dart';
 
 /// Focused daily workspace: large typographic balance, cash-flow distinction
 /// and tactile shortcuts. No fictional chart points or decorative fake data.
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   const HomePage({
     super.key,
     required this.controller,
@@ -18,10 +18,21 @@ class HomePage extends StatelessWidget {
   final ValueChanged<int> navigateTo;
 
   @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  ChartPeriod period = ChartPeriod.month;
+
+  @override
   Widget build(BuildContext context) {
+    final controller = widget.controller;
+    final navigateTo = widget.navigateTo;
     final theme = Theme.of(context);
     final c = theme.colorScheme;
-    final received = controller.monthIncome;
+    final received = controller.amountFor(period, 'income');
+    final spent = controller.amountFor(period, 'expense');
+    final net = received - spent;
     final pending = controller.receivables;
     final active = controller.activeJobs;
     final ratio = received + pending == 0
@@ -66,7 +77,18 @@ class HomePage extends StatelessWidget {
             ]),
           ),
         ]),
-        const SizedBox(height: 21),
+        const SizedBox(height: 18),
+        SegmentedButton<ChartPeriod>(
+          showSelectedIcon: false,
+          segments: const [
+            ButtonSegment(value: ChartPeriod.week, label: Text('Semana')),
+            ButtonSegment(value: ChartPeriod.month, label: Text('Mês')),
+            ButtonSegment(value: ChartPeriod.year, label: Text('Ano')),
+          ],
+          selected: {period},
+          onSelectionChanged: (values) => setState(() => period = values.first),
+        ),
+        const SizedBox(height: 14),
         Container(
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
@@ -101,7 +123,7 @@ class HomePage extends StatelessWidget {
                     const Icon(Icons.bolt_rounded,
                       color: OfDesign.coral, size: 23),
                     const SizedBox(width: 6),
-                    const Text('CAIXA DO MÊS',
+                    const Text('RESULTADO DO PERÍODO',
                       style: TextStyle(color: Color(0xFFB9DECF),
                         fontSize: 11, fontWeight: FontWeight.w800,
                         letterSpacing: 2)),
@@ -110,21 +132,21 @@ class HomePage extends StatelessWidget {
                       color: Color(0xFFB9DECF), size: 18),
                   ]),
                   const SizedBox(height: 18),
-                  const Text('Recebido',
+                  const Text('Lucro líquido registrado',
                     style: TextStyle(color: Colors.white70, fontSize: 14)),
                   const SizedBox(height: 5),
                   FittedBox(
                     fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
-                    child: Text(Money.format(received),
+                    child: Text(Money.format(net),
                       style: const TextStyle(color: Colors.white,
                         fontWeight: FontWeight.w900, fontSize: 40,
                         letterSpacing: -1.6))),
                   const SizedBox(height: 16),
                   Row(children: [
-                    const Text('Resultado após saídas',
+                    const Text('Recebido',
                       style: TextStyle(color: Color(0xFFD8E7E0), fontSize: 12)),
                     const Spacer(),
-                    Text(Money.format(controller.monthResult),
+                    Text(Money.format(received),
                       style: const TextStyle(color: Colors.white,
                         fontWeight: FontWeight.w800)),
                   ]),
@@ -150,14 +172,18 @@ class HomePage extends StatelessWidget {
         Row(children: [
           Expanded(child: _MiniLedger(
             icon: Icons.schedule_rounded,
-            title: 'A receber', amount: Money.format(pending),
+            title: 'A receber (total)', amount: Money.format(pending),
             color: const Color(0xFFE29A55))),
           const SizedBox(width: 9),
           Expanded(child: _MiniLedger(
             icon: Icons.arrow_outward_rounded,
-            title: 'Saídas', amount: Money.format(controller.monthExpense),
+            title: 'Gastos registrados', amount: Money.format(spent),
             color: const Color(0xFF6DAA96))),
         ]),
+        const SizedBox(height: 9),
+        Text('Lucro líquido registrado = recebido menos despesas '
+            'pagas e lançadas no período. Não é previsão de recebimentos.',
+            style: theme.textTheme.bodySmall),
         const SizedBox(height: 23),
         Row(children: [
           Expanded(child: Text('Vamos ao trabalho',
@@ -182,12 +208,12 @@ class HomePage extends StatelessWidget {
         ]),
         const SizedBox(height: 26),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text('Na sua bancada',
+          Text('O que está acontecendo',
             style: theme.textTheme.titleLarge?.copyWith(
               fontWeight: FontWeight.w900)),
           TextButton(
             onPressed: () => navigateTo(2),
-            child: const Text('Todos os serviços →')),
+            child: const Text('Ver pedidos →')),
         ]),
         if (controller.jobs.isEmpty)
           const EmptyMessage(
@@ -197,7 +223,7 @@ class HomePage extends StatelessWidget {
               'Os valores exibidos aqui virão apenas dos seus dados.',
           )
         else
-          for (final job in controller.jobs.take(4))
+          for (final job in controller.jobs.where((j) => j.status == 'open').take(4))
             Container(
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.all(13),
