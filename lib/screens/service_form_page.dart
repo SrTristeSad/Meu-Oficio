@@ -177,6 +177,18 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
     return Scaffold(
       appBar: AppBar(title: Text(
           isEditing ? 'Editar serviço' : 'Novo serviço')),
+      bottomNavigationBar: SafeArea(
+        minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+        child: FilledButton.icon(
+          onPressed: busy ? null : save,
+          icon: busy
+              ? const SizedBox(height: 18, width: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2))
+              : const Icon(Icons.check),
+          label: Text(busy ? 'Salvando...' :
+              (isEditing ? 'Salvar alterações' : 'Cadastrar serviço')),
+        ),
+      ),
       body: Form(
         key: formKey,
         child: ListView(
@@ -337,16 +349,6 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
               icon: Icons.inventory_2_outlined,
               hint: 'Materiais utilizados, peças, ferramentas...',
               maxLines: 3,
-            ),
-            const SizedBox(height: 8),
-            FilledButton.icon(
-              onPressed: busy ? null : save,
-              icon: busy
-                  ? const SizedBox(height: 18, width: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Icon(Icons.check),
-              label: Text(busy ? 'Salvando...' : isEditing
-                  ? 'Salvar alterações' : 'Cadastrar serviço'),
             ),
             const SizedBox(height: 10),
           ],

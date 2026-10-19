@@ -195,6 +195,18 @@ class _ClientFormPageState extends State<ClientFormPage> {
     final editing = widget.existing != null;
     return Scaffold(
       appBar: AppBar(title: Text(editing ? 'Editar cliente' : 'Novo cliente')),
+      bottomNavigationBar: SafeArea(
+        minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+        child: FilledButton.icon(
+          onPressed: busy ? null : save,
+          icon: busy
+              ? const SizedBox(height: 18, width: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2))
+              : const Icon(Icons.check_circle_outline),
+          label: Text(busy ? 'Salvando...' :
+              (editing ? 'Salvar alterações' : 'Cadastrar cliente')),
+        ),
+      ),
       body: Form(
         key: formKey,
         child: ListView(
@@ -314,16 +326,6 @@ class _ClientFormPageState extends State<ClientFormPage> {
                     lines: 3),
                 ],
               ),
-            ),
-            const SizedBox(height: 8),
-            FilledButton.icon(
-              onPressed: busy ? null : save,
-              icon: busy
-                  ? const SizedBox(height: 18, width: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Icon(Icons.check_circle_outline),
-              label: Text(busy ? 'Salvando...' :
-                  (editing ? 'Salvar alterações' : 'Cadastrar cliente')),
             ),
             const SizedBox(height: 14),
           ],

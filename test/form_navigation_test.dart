@@ -50,10 +50,6 @@ void main() {
 
     expect(find.text('Novo cliente'), findsOneWidget);
     await tester.enterText(find.byType(TextFormField).first, 'Maria');
-    await tester.scrollUntilVisible(
-      find.text('Cadastrar cliente'), 300,
-      scrollable: find.byType(Scrollable).last,
-    );
     await tester.tap(find.text('Cadastrar cliente'));
     await tester.pumpAndSettle();
 
@@ -81,10 +77,6 @@ void main() {
     await tester.enterText(find.byType(TextFormField).first, 'Trocar lâmpada');
     await tester.enterText(
       find.byType(TextFormField).at(2), '80,00');
-    await tester.scrollUntilVisible(
-      find.text('Cadastrar serviço'), 350,
-      scrollable: find.byType(Scrollable).last,
-    );
     await tester.tap(find.text('Cadastrar serviço'));
     await tester.pumpAndSettle();
 
