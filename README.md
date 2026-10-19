@@ -46,7 +46,7 @@ A rotina Drive é **manual**. Cada cópia é cifrada no celular com AES-256-GCM;
 
 Valores financeiros usam centavos inteiros. Um serviço com pagamentos não pode ser reduzido para valor menor que o já recebido. Os estornos têm justificativa e as somas ignoram lançamentos estornados. Nenhum comprovante de imagem confirma automaticamente um pagamento.
 
-O formato de backup atual inclui quatro tabelas (clientes, serviços, lançamentos e eventos de auditoria), não inclui anexos e possui limite de 16 MiB.
+O backup criptografado atual inclui clientes, pedidos, materiais, comprovantes, configurações, catálogo e histórico financeiro; limite de 16 MiB. PDFs salvos na pasta interna são arquivos separados e não entram automaticamente nesse backup.
 
 Consulte `docs/ARCHITECTURE.md` e `docs/ROADMAP.md` antes de evoluir os módulos.
 
@@ -78,3 +78,21 @@ O banco SQLite agora é v3 e preserva registros de versões anteriores por migra
 O Pix não verifica o pagamento. Um print, anexo ou QR não é evidência de crédito bancário; confirme sempre no aplicativo do banco antes de registrar recebimento. PDFs não substituem documentos fiscais.
 
 **Ainda é necessário executar `flutter analyze`, `flutter test` e `flutter build apk --debug` para esta revisão**, pois não há Flutter SDK no ambiente de edição. A compilação anterior não valida automaticamente esta versão.
+
+
+## Revisão 0.3.0 — Catálogo, pedidos e perfil (em validação)
+
+- **Catálogo reutilizável:** cadastre serviços e materiais padrão uma vez; cada pedido para Maria, João ou outro cliente copia os padrões e permite negociar preço e materiais individualmente. Serviço avulso continua disponível.
+- **SQLite v5:** adiciona `service_templates`, `service_template_materials` e vínculo opcional `jobs.template_id`; pedidos anteriores continuam sendo pedidos históricos, sem conversão destrutiva. Backup inclui as novas tabelas, com importação de cópias v2–v5.
+- **Financeiro do Início:** alterna semana/mês/ano, destaca lucro líquido registrado (recebido menos despesas lançadas), recebido, despesas com materiais, outras despesas e saldo a receber total. Materiais planejados só viram despesa quando o profissional confirma a compra.
+- **Cadastro profissional:** nome, profissão, nome do negócio, telefone, cidade, CNPJ opcional, avatar ou foto própria; sem campo de CPF. A configuração inicial surge na primeira abertura e depois pode ser editada em Meu perfil.
+- **Avatares:** 60 combinações vetoriais de paleta, cabelo e acessórios, além de foto própria. Os retratos ainda precisam de revisão visual em dispositivos reais.
+- **Documentos:** orçamentos, recibos e relatórios passam a ser salvos em `MeuOficio/Documentos` dentro do armazenamento privado do aplicativo, com compartilhamento explícito depois. Nome profissional e CNPJ opcional aparecem no cabeçalho. Esses PDFs não são documentos fiscais.
+- **Pix:** mostra a chave já configurada, mantém cobrança por pedido e preenche o valor pendente para permitir edição. Não verifica crédito bancário automaticamente.
+- **Navegação:** voltar de outra aba retorna ao Início; na aba Início, exibe confirmação antes de sair.
+- **Categorias:** lista inicial ampliada e categorias personalizadas salvas localmente.
+- **Nota fiscal:** plugin gratuito permanece apenas como ideia futura. Nenhuma emissão fiscal foi implementada.
+
+### Validar antes de usar dados reais
+
+Esta revisão foi atualizada no código do GitHub, mas **Flutter/Dart e Android SDK não estão disponíveis neste ambiente para compilar o APK ou executar a suíte**. No Windows, extraia o ZIP completo, crie um backup recuperável dos dados atuais e execute `BUILDAR.bat`. Se `flutter analyze`, `flutter test` ou `flutter build apk` falhar, não instale sobre sua versão com dados importantes; envie o log para correção. Não executamos GitHub Actions.
