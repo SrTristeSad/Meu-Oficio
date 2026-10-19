@@ -23,6 +23,9 @@ class BackupService {
     'jobs',
     'finance_entries',
     'audit_events',
+    'job_materials',
+    'payment_proofs',
+    'app_settings',
   ];
 
   /// Reads all four tables within one consistent SQLite transaction.
@@ -35,7 +38,7 @@ class BackupService {
       return values;
     }, exclusive: false);
     return {
-      'schema': 3,
+      'schema': 4,
       'created_at': DateTime.now().toUtc().toIso8601String(),
       'tables': rows,
     };
@@ -121,6 +124,11 @@ class BackupService {
       String name) {
     final tables = snapshot['tables'] as Map;
     final raw = tables[name];
+    // Backups from SQLite v2/v3 predate the new v4 tables.
+    if (raw == null && snapshot['schema'] != 4 &&
+        {'job_materials', 'payment_proofs', 'app_settings'}.contains(name)) {
+      return const [];
+    }
     if (raw is! List || raw.length > maxRecordsPerTable) {
       throw const FormatException('Tabela de backup inválida ou muito grande.');
     }
@@ -134,13 +142,16 @@ class BackupService {
   }
 
   static void _validate(Map<String, Object?> snapshot) {
-    if (!{2, 3}.contains(snapshot['schema']) || snapshot['tables'] is! Map) {
+    if (!{2, 3, 4}.contains(snapshot['schema']) || snapshot['tables'] is! Map) {
       throw const FormatException('Estrutura de backup incompatível.');
     }
     final clients = _table(snapshot, 'clients');
     final jobs = _table(snapshot, 'jobs');
     final finance = _table(snapshot, 'finance_entries');
     final audit = _table(snapshot, 'audit_events');
+    final materials = _table(snapshot, 'job_materials');
+    final proofs = _table(snapshot, 'payment_proofs');
+    final settings = _table(snapshot, 'app_settings');
     final clientIds = <int>{};
     final jobIds = <int>{};
 
@@ -154,7 +165,7 @@ class BackupService {
 
     for (final row in clients) {
       checkBase(row);
-      if (snapshot['schema'] == 3 &&
+      if ((snapshot['schema'] as int) >= 3 &&
           (row['email'] is! String ||
           row['address'] is! String ||
           row['client_type'] is! String ||
@@ -175,7 +186,7 @@ class BackupService {
     }
     for (final row in jobs) {
       checkBase(row);
-      if (snapshot['schema'] == 3 &&
+      if ((snapshot['schema'] as int) >= 3 &&
           (row['icon_emoji'] is! String ||
           row['category'] is! String ||
           row['materials'] is! String ||
@@ -210,6 +221,50 @@ class BackupService {
         throw const FormatException('Lançamentos financeiros inválidos.');
       }
     }
+
+    final expenseIds = finance
+        .map((row) => row['id'] as int).toSet();
+    final materialIds = <int>{};
+    for (final row in materials) {
+      checkBase(row);
+      final jobId = row['job_id'];
+      final expenseId = row['expense_entry_id'];
+      if (!materialIds.add(row['id'] as int) ||
+          jobId is! int || !jobIds.contains(jobId) ||
+          row['name'] is! String || (row['name'] as String).trim().isEmpty ||
+          row['quantity_milli'] is! int || (row['quantity_milli'] as int) <= 0 ||
+          row['unit_price_cents'] is! int ||
+          (row['unit_price_cents'] as int) < 0 ||
+          !{'client', 'provider'}.contains(row['payer']) ||
+          (expenseId != null && !expenseIds.contains(expenseId))) {
+        throw const FormatException('Lista de materiais do backup inválida.');
+      }
+    }
+    final proofIds = <int>{};
+    for (final row in proofs) {
+      checkBase(row);
+      final content = row['content_base64'];
+      if (!proofIds.add(row['id'] as int) ||
+          !jobIds.contains(row['job_id']) ||
+          row['file_name'] is! String ||
+          !{'image/jpeg', 'image/png', 'application/pdf'}
+              .contains(row['mime_type']) ||
+          content is! String || content.length > 1800000) {
+        throw const FormatException('Comprovante do backup inválido.');
+      }
+    }
+    final settingIds = <int>{};
+    final keys = <String>{};
+    for (final row in settings) {
+      checkBase(row);
+      if (!settingIds.add(row['id'] as int) ||
+          row['setting_key'] is! String ||
+          !keys.add(row['setting_key'] as String) ||
+          row['setting_value'] is! String) {
+        throw const FormatException('Configuração do backup inválida.');
+      }
+    }
+
     final auditIds = <int>{};
     for (final row in audit) {
       checkBase(row);
