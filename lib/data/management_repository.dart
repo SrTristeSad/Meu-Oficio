@@ -434,7 +434,7 @@ class ManagementRepository {
   }
 
   Future<void> setSetting(String key, String value) async {
-    if (!{'pix_key', 'pix_name', 'pix_city'}.contains(key)) {
+    if (!{'pix_key', 'pix_name', 'pix_city', 'owner_avatar', 'owner_name'}.contains(key)) {
       throw ArgumentError('Configuração inválida.');
     }
     await db.insert('app_settings', {

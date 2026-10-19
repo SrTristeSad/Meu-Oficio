@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import 'portrait_avatar.dart';
+
 /// The optional photo is a small JPEG persisted inside SQLite, so it travels
 /// with the encrypted backup. Emojis are the offline, zero-permission fallback.
 class CustomerAvatar extends StatelessWidget {
@@ -29,16 +31,26 @@ class CustomerAvatar extends StatelessWidget {
         provider = null;
       }
     }
+    if (provider == null && emoji.startsWith('portrait:')) {
+      final id = int.tryParse(emoji.substring('portrait:'.length)) ?? 0;
+      return PortraitAvatar(id: id, size: radius * 2);
+    }
+    if (provider != null) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(radius * .48),
+        child: SizedBox(
+          width: radius * 2,
+          height: radius * 2,
+          child: Image(image: provider, fit: BoxFit.cover),
+        ),
+      );
+    }
     return CircleAvatar(
-      radius: radius,
-      backgroundColor: scheme.primaryContainer,
-      backgroundImage: provider,
-      child: provider == null
-          ? Text(
-              emoji.isEmpty ? (name.isEmpty ? '?' : name.substring(0, 1).toUpperCase()) : emoji,
-              style: TextStyle(fontSize: radius * .86),
-            )
-          : null,
+      radius: radius, backgroundColor: scheme.primaryContainer,
+      child: Text(
+        emoji.isEmpty ? (name.isEmpty ? '?' : name.substring(0, 1).toUpperCase()) : emoji,
+        style: TextStyle(fontSize: radius * .86),
+      ),
     );
   }
 }

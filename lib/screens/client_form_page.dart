@@ -8,6 +8,7 @@ import 'package:image/image.dart' as img;
 import '../app/app_controller.dart';
 import '../data/models.dart';
 import 'avatar_widgets.dart';
+import 'portrait_avatar.dart';
 import 'common.dart';
 
 /// A full-screen form keeps the controllers alive until its route is disposed.
@@ -36,11 +37,6 @@ class _ClientFormPageState extends State<ClientFormPage> {
   late String clientType;
   bool busy = false;
 
-  static const avatarChoices = <String>[
-    '👤', '👩', '👨', '👩🏽', '👨🏽', '👩🏿', '👨🏿', '🧑',
-    '👷', '👩‍💼', '👨‍💼', '🏪', '🏢', '🛒', '🏠', '🤝',
-  ];
-
   @override
   void initState() {
     super.initState();
@@ -52,7 +48,7 @@ class _ClientFormPageState extends State<ClientFormPage> {
     businessName = TextEditingController(text: value?.businessName ?? '');
     document = TextEditingController(text: value?.document ?? '');
     notes = TextEditingController(text: value?.notes ?? '');
-    avatarEmoji = value?.avatarEmoji ?? '👤';
+    avatarEmoji = value?.avatarEmoji ?? 'portrait:0';
     photoBase64 = value?.photoBase64 ?? '';
     clientType = value?.clientType ?? 'person';
   }
@@ -71,23 +67,10 @@ class _ClientFormPageState extends State<ClientFormPage> {
 
 
   Future<void> chooseAvatar() async {
-    final chosen = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Escolher avatar'),
-        content: SingleChildScrollView(
-          child: EmojiChooser(
-            choices: avatarChoices,
-            value: avatarEmoji,
-            onSelected: (value) => Navigator.pop(dialogContext, value),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancelar')),
-        ],
-      ),
+    final chosen = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(builder: (_) =>
+        PortraitGalleryPage(selected: avatarEmoji)),
     );
     if (chosen != null && mounted) {
       setState(() {
@@ -231,7 +214,7 @@ class _ClientFormPageState extends State<ClientFormPage> {
                     style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w600)),
                   const SizedBox(height: 5),
-                  Text('Escolha um avatar ou uma foto do cliente',
+                  Text('Escolha um personagem ilustrado ou a foto do cliente',
                       style: theme.textTheme.bodySmall),
                   const SizedBox(height: 13),
                   Wrap(
@@ -242,7 +225,7 @@ class _ClientFormPageState extends State<ClientFormPage> {
                     OutlinedButton.icon(
                       onPressed: busy ? null : chooseAvatar,
                       icon: const Icon(Icons.face_retouching_natural_outlined),
-                      label: const Text('Escolher avatar'),
+                      label: const Text('Ver galeria'),
                     ),
                     OutlinedButton.icon(
                       onPressed: busy ? null : pickPhoto,
