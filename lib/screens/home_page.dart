@@ -36,6 +36,15 @@ class _HomePageState extends State<HomePage> {
     final net = received - spent;
     final pending = controller.receivables;
     final active = controller.activeJobs;
+    final waitingPayment = controller.jobs.where((job) =>
+        job.outstandingCents > 0).length;
+    final now = DateTime.now();
+    final appointmentsToday = controller.jobs.where((job) {
+      if (job.status != 'open' || job.scheduledAt == null) return false;
+      final day = DateTime.fromMillisecondsSinceEpoch(job.scheduledAt!);
+      return day.year == now.year && day.month == now.month &&
+          day.day == now.day;
+    }).length;
     final ratio = received + pending == 0
         ? 0.0 : received / (received + pending);
 
@@ -227,6 +236,22 @@ class _HomePageState extends State<HomePage> {
             onPressed: () => navigateTo(2),
             child: const Text('Ver pedidos →')),
         ]),
+        if (appointmentsToday > 0)
+          Card(child: ListTile(
+            leading: const Icon(Icons.event_available_outlined),
+            title: Text('$appointmentsToday serviço(s) previsto(s) para hoje'),
+            subtitle: const Text('Veja seus compromissos em Pedidos'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => navigateTo(2),
+          )),
+        if (waitingPayment > 0)
+          Card(child: ListTile(
+            leading: const Icon(Icons.pending_actions_outlined),
+            title: Text('$waitingPayment pedido(s) com pagamento pendente'),
+            subtitle: Text('Saldo total: ${Money.format(pending)}'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => navigateTo(2),
+          )),
         if (controller.jobs.isEmpty)
           const EmptyMessage(
             icon: Icons.handyman_outlined,
