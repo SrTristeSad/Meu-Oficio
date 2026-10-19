@@ -59,6 +59,7 @@ class JobRecord {
     this.materials = '',
     this.location = '',
     this.scheduledAt,
+    this.materialItems = const [],
   });
 
   final int id;
@@ -75,11 +76,29 @@ class JobRecord {
   final String materials;
   final String location;
   final int? scheduledAt;
+  final List<JobMaterial> materialItems;
+
+  int get materialTotalCents =>
+      materialItems.fold(0, (int sum, item) => sum + item.totalCents);
+  int get clientMaterialsCents => materialItems
+      .where((item) => item.payer == 'client')
+      .fold(0, (int sum, item) => sum + item.totalCents);
+  int get providerMaterialsCents => materialItems
+      .where((item) => item.payer == 'provider')
+      .fold(0, (int sum, item) => sum + item.totalCents);
+  int get unrecordedProviderCostsCents => materialItems
+      .where((item) => item.payer == 'provider' && !item.recorded)
+      .fold(0, (int sum, item) => sum + item.totalCents);
+
+  /// Contract value less direct provider-funded parts; projected,
+  /// not a tax/accounting profit statement and not cash already received.
+  int get estimatedNetCents => priceCents - providerMaterialsCents;
 
   int get outstandingCents =>
       status == 'cancelled' ? 0 : (priceCents - paidCents).clamp(0, priceCents).toInt();
 
-  factory JobRecord.fromRow(Map<String, Object?> row) => JobRecord(
+  factory JobRecord.fromRow(Map<String, Object?> row,
+      [List<JobMaterial> items = const []]) => JobRecord(
         id: row['id'] as int,
         clientId: row['client_id'] as int?,
         clientName: row['client_name'] as String? ?? 'Sem cliente',
@@ -94,6 +113,7 @@ class JobRecord {
         materials: row['materials'] as String? ?? '',
         location: row['location'] as String? ?? '',
         scheduledAt: row['scheduled_at'] as int?,
+        materialItems: items,
       );
 }
 
@@ -128,4 +148,73 @@ class FinanceEntry {
         isVoid: row['is_void'] == 1,
         voidReason: row['void_reason'] as String? ?? '',
       );
+}
+
+
+/// Itemized material price/quantity; ownership determines projected outflow.
+/// Recording the actual expense is a separate explicit cash movement.
+class JobMaterial {
+  const JobMaterial({
+    this.id,
+    required this.name,
+    required this.quantityMilli,
+    required this.unitPriceCents,
+    required this.payer,
+    this.expenseEntryId,
+  });
+  final int? id;
+  final String name;
+  final int quantityMilli;
+  final int unitPriceCents;
+  final String payer; // 'client' or 'provider'
+  final int? expenseEntryId;
+
+  int get totalCents =>
+      (quantityMilli * unitPriceCents + 500) ~/ 1000;
+  bool get recorded => expenseEntryId != null;
+
+  factory JobMaterial.fromRow(Map<String, Object?> row) => JobMaterial(
+        id: row['id'] as int?,
+        name: row['name'] as String,
+        quantityMilli: row['quantity_milli'] as int,
+        unitPriceCents: row['unit_price_cents'] as int,
+        payer: row['payer'] as String,
+        expenseEntryId: row['expense_entry_id'] as int?,
+      );
+
+  Map<String, Object?> toRow(int jobId) => {
+    'job_id': jobId,
+    'name': name.trim(),
+    'quantity_milli': quantityMilli,
+    'unit_price_cents': unitPriceCents,
+    'payer': payer,
+    'expense_entry_id': expenseEntryId,
+    'created_at': DateTime.now().millisecondsSinceEpoch,
+  };
+}
+
+class PaymentProof {
+  const PaymentProof({
+    required this.id,
+    required this.jobId,
+    required this.fileName,
+    required this.mimeType,
+    required this.contentBase64,
+    required this.createdAt,
+  });
+  final int id;
+  final int jobId;
+  final String fileName;
+  final String mimeType;
+  final String contentBase64;
+  final int createdAt;
+
+  factory PaymentProof.fromRow(Map<String, Object?> row) => PaymentProof(
+    id: row['id'] as int,
+    jobId: row['job_id'] as int,
+    fileName: row['file_name'] as String,
+    mimeType: row['mime_type'] as String,
+    contentBase64: row['content_base64'] as String,
+    createdAt: row['created_at'] as int,
+  );
 }

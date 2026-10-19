@@ -14,7 +14,7 @@ class AppDatabase {
     final databasePath = await _resolveDatabasePath(pathOverride);
     return openDatabase(
       databasePath,
-      version: 3,
+      version: 4,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -57,13 +57,15 @@ class AppDatabase {
             'CREATE INDEX idx_finance_time ON finance_entries(created_at)');
         await _upgradeTo2(db);
         await _upgradeTo3(db);
+        await _upgradeTo4(db);
       },
       onUpgrade: (db, previous, next) async {
-        if (next != 3 || previous < 1 || previous > 2) {
+        if (next != 4 || previous < 1 || previous > 3) {
           throw StateError('Migração não implementada: $previous -> $next');
         }
         if (previous < 2) await _upgradeTo2(db);
-        await _upgradeTo3(db);
+        if (previous < 3) await _upgradeTo3(db);
+        await _upgradeTo4(db);
       },
     );
   }
@@ -119,5 +121,43 @@ class AppDatabase {
     for (final entry in jobColumns.entries) {
       await db.execute('ALTER TABLE jobs ADD COLUMN ${entry.key} ${entry.value}');
     }
+  }
+
+  /// New job materials, proofs and Pix settings. Nothing from v1-v3 is
+  /// removed; the old free-text materials field stays available.
+  static Future<void> _upgradeTo4(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE job_materials (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        job_id INTEGER NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
+        name TEXT NOT NULL CHECK(length(trim(name)) > 0),
+        quantity_milli INTEGER NOT NULL CHECK(quantity_milli > 0),
+        unit_price_cents INTEGER NOT NULL CHECK(unit_price_cents >= 0),
+        payer TEXT NOT NULL CHECK(payer IN ('client', 'provider')),
+        expense_entry_id INTEGER REFERENCES finance_entries(id) ON DELETE SET NULL,
+        created_at INTEGER NOT NULL
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX idx_materials_job ON job_materials(job_id)',
+    );
+    await db.execute('''
+      CREATE TABLE payment_proofs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        job_id INTEGER NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
+        file_name TEXT NOT NULL,
+        mime_type TEXT NOT NULL CHECK(mime_type IN ('image/jpeg', 'image/png', 'application/pdf')),
+        content_base64 TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE app_settings (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        setting_key TEXT NOT NULL UNIQUE,
+        setting_value TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      )
+    ''');
   }
 }
