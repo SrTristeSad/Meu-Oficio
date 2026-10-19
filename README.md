@@ -55,3 +55,7 @@ Consulte `docs/ARCHITECTURE.md` e `docs/ROADMAP.md` antes de evoluir os módulos
 Execute com duplo clique `scripts/validar_android.bat` na raiz do repositório. A janela **permanece aberta**, verifica Flutter e Android, prepara o scaffolding nativo, executa `flutter analyze`, `flutter test` e tenta gerar `build/app/outputs/flutter-apk/app-debug.apk`.
 
 O log é gravado em `build_logs/validacao_android.log`. Consulte também [as instruções de validação](docs/VALIDACAO_ANDROID.md). O APK de depuração é somente para testes, não para publicação na Google Play.
+
+## Correção de compilação Android — file_picker
+
+A versão 11.x do `file_picker` apresentou uma incompatibilidade com Android Gradle Plugin 9, onde `FilePickerPlugin` não é compilado. Até validar uma atualização mais recente, o projeto fixa **`file_picker: 10.3.10`** e usa a API `FilePicker.platform.pickFiles()`. O script `BUILDAR.bat` agora executa limpeza `flutter clean` antes de reinstalar dependências. Não altere manualmente `GeneratedPluginRegistrant.java`.

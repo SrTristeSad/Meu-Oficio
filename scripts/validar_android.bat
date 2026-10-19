@@ -16,23 +16,26 @@ if errorlevel 1 (
   echo Flutter ausente no PATH >> "%LOG%"
   goto :failed
 )
-echo [1/5] Conferindo ambiente Flutter...
+echo [1/6] Conferindo ambiente Flutter...
 call flutter doctor -v >> "%LOG%" 2>&1
 if errorlevel 1 (
   echo [AVISO] flutter doctor encontrou problemas; veja o relatorio.
 )
-echo [2/5] Gerando arquivos Android, sem sobrescrever seu codigo...
+echo [2/6] Gerando arquivos Android, sem sobrescrever seu codigo...
 call flutter create --platforms=android --project-name meu_oficio --org com.srtriste . >> "%LOG%" 2>&1
 if errorlevel 1 goto :failed
-echo [3/5] Baixando dependencias...
+echo [3/6] Limpando compilacoes antigas e registros de plugin...
+call flutter clean >> "%LOG%" 2>&1
+if errorlevel 1 goto :failed
+echo [4/6] Baixando dependencias e atualizando plugins...
 call flutter pub get >> "%LOG%" 2>&1
 if errorlevel 1 goto :failed
-echo [4/5] Analisando codigo e executando testes...
+echo [5/6] Analisando codigo e executando testes...
 call flutter analyze >> "%LOG%" 2>&1
 if errorlevel 1 goto :failed
 call flutter test >> "%LOG%" 2>&1
 if errorlevel 1 goto :failed
-echo [5/5] Compilando APK Android para depuracao...
+echo [6/6] Compilando APK Android para depuracao...
 call flutter build apk --debug >> "%LOG%" 2>&1
 if errorlevel 1 goto :failed
 echo.
@@ -43,7 +46,7 @@ echo [OK] Processo concluido >> "%LOG%"
 goto :finish
 :failed
 echo.
-echo [FALHOU] A etapa foi interrompida. Nenhum teste foi marcado como aprovado.
+echo [FALHOU] A etapa foi interrompida. Confira quais comandos foram executados no relatorio.
 echo Abra o relatorio para conferir o erro:
 echo %LOG%
 if exist "%LOG%" (

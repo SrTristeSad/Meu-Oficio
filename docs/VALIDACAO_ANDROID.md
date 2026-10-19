@@ -26,3 +26,9 @@ O arquivo `android/app/src/main/AndroidManifest.xml` contém a permissão INTERN
 - PDF com identificação comercial completa e validade do orçamento.
 
 O script **não usa GitHub Actions**, não faz deploy e não envia dados do usuário a servidores próprios.
+
+## Erro corrigido: FilePickerPlugin não encontrado
+
+Se o Java acusar `cannot find symbol com.mr.flutter.plugin.filepicker.FilePickerPlugin`, a versão `file_picker` 11.x pode não compilar Kotlin com certas configurações AGP 9. Nesta versão o `pubspec.yaml` fixa `file_picker: 10.3.10`, e a restauração usa `FilePicker.platform.pickFiles()`, a API suportada. O BAT executa `flutter clean` e `flutter pub get` antes de recompilar, regenerando os registradores de plugins. **Não editar `GeneratedPluginRegistrant.java` manualmente.**
+
+Se estiver reaproveitando uma pasta extraída antiga, é preferível extrair o pacote corrigido em **uma pasta nova**, porque os diretórios `android/`, `build/` e `.dart_tool/` antigos podem conter artefatos incompatíveis.

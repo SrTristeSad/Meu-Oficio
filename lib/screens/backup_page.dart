@@ -132,7 +132,7 @@ class _BackupPageState extends State<BackupPage> {
       });
 
   Future<void> _importLocal() => _run(() async {
-        final picked = await FilePicker.pickFiles(
+        final picked = await FilePicker.platform.pickFiles(
           type: FileType.custom,
           allowedExtensions: ['oficio'],
           allowMultiple: false,
