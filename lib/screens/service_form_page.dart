@@ -1,0 +1,332 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+import '../app/app_controller.dart';
+import '../core/utils/money.dart';
+import '../data/models.dart';
+import 'avatar_widgets.dart';
+import 'client_form_page.dart';
+import 'common.dart';
+
+class ServiceFormPage extends StatefulWidget {
+  const ServiceFormPage({super.key, required this.controller, this.existing});
+
+  final AppController controller;
+  final JobRecord? existing;
+
+  @override
+  State<ServiceFormPage> createState() => _ServiceFormPageState();
+}
+
+class _ServiceFormPageState extends State<ServiceFormPage> {
+  final formKey = GlobalKey<FormState>();
+  late final TextEditingController title;
+  late final TextEditingController price;
+  late final TextEditingController notes;
+  late final TextEditingController materials;
+  late final TextEditingController location;
+  int? clientId;
+  int? scheduledAt;
+  late String iconEmoji;
+  late String category;
+  bool busy = false;
+
+  static const icons = <String>[
+    '🔧', '⚡', '🪛', '🧹', '🎨', '💻', '📱',
+    '🏠', '🚗', '🌿', '🚰', '🧰', '📦', '🔨',
+    '🛠️', '🪴', '💡', '🚿', '🧱', '📷',
+  ];
+  static const categories = <String>[
+    'Geral', 'Manutenção', 'Elétrica', 'Hidráulica',
+    'Limpeza', 'Construção', 'Pintura', 'Informática',
+    'Jardinagem', 'Transporte', 'Montagem', 'Outros',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    final original = widget.existing;
+    title = TextEditingController(text: original?.title ?? '');
+    final cents = original?.priceCents;
+    price = TextEditingController(text: cents == null ? '' :
+      '${cents ~/ 100},${(cents % 100).toString().padLeft(2, '0')}');
+    notes = TextEditingController(text: original?.notes ?? '');
+    materials = TextEditingController(text: original?.materials ?? '');
+    location = TextEditingController(text: original?.location ?? '');
+    clientId = original?.clientId;
+    scheduledAt = original?.scheduledAt;
+    iconEmoji = original?.iconEmoji ?? '🔧';
+    category = original?.category ?? 'Geral';
+    if (!categories.contains(category)) category = 'Outros';
+  }
+
+  @override
+  void dispose() {
+    title.dispose();
+    price.dispose();
+    notes.dispose();
+    materials.dispose();
+    location.dispose();
+    super.dispose();
+  }
+
+  Future<void> selectDate() async {
+    final current = scheduledAt == null
+        ? DateTime.now()
+        : DateTime.fromMillisecondsSinceEpoch(scheduledAt!);
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: current,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+      helpText: 'Data prevista para o serviço',
+    );
+    if (picked != null && mounted) {
+      setState(() => scheduledAt =
+          DateTime(picked.year, picked.month, picked.day, 12)
+              .millisecondsSinceEpoch);
+    }
+  }
+
+  Future<void> save() async {
+    if (busy || !formKey.currentState!.validate()) return;
+    final priceCents = Money.parseCents(price.text);
+    if (priceCents == null) {
+      showMessage(context, 'Informe um valor válido, como 250,00.');
+      return;
+    }
+    setState(() => busy = true);
+    try {
+      await widget.controller.saveServiceProfile(
+        id: widget.existing?.id,
+        title: title.text,
+        priceCents: priceCents,
+        clientId: clientId,
+        notes: notes.text,
+        materials: materials.text,
+        location: location.text,
+        iconEmoji: iconEmoji,
+        category: category,
+        scheduledAt: scheduledAt,
+      );
+      if (!mounted) return;
+      Navigator.pop(context, true);
+    } catch (error) {
+      if (mounted) showMessage(context, friendlyError(error));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Widget field({
+    required TextEditingController controller,
+    required String label,
+    required IconData icon,
+    String? hint,
+    int maxLines = 1,
+    TextInputType? keyboard,
+    String? Function(String?)? validator,
+  }) => Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: TextFormField(
+          controller: controller,
+          keyboardType: keyboard,
+          maxLines: maxLines,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: InputDecoration(
+            labelText: label,
+            hintText: hint,
+            prefixIcon: Icon(icon),
+          ),
+          validator: validator,
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isEditing = widget.existing != null;
+    final selectedClient = widget.controller.clients
+        .where((c) => c.id == clientId);
+    return Scaffold(
+      appBar: AppBar(title: Text(
+          isEditing ? 'Editar serviço' : 'Novo serviço')),
+      body: Form(
+        key: formKey,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 25),
+          children: [
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(children: [
+                  Text(iconEmoji,
+                    style: const TextStyle(fontSize: 56)),
+                  const SizedBox(height: 4),
+                  Text('Ícone do serviço',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 6),
+                  Text('Escolha um símbolo fácil de reconhecer',
+                    style: theme.textTheme.bodySmall),
+                  const SizedBox(height: 14),
+                  EmojiChooser(
+                    choices: icons,
+                    value: iconEmoji,
+                    onSelected: (value) => setState(
+                        () => iconEmoji = value),
+                  ),
+                ]),
+              ),
+            ),
+            const SizedBox(height: 16),
+            field(
+              controller: title,
+              label: 'Nome do serviço *',
+              icon: Icons.handyman_outlined,
+              hint: 'Ex.: Conserto de chuveiro',
+              validator: (value) =>
+                value == null || value.trim().isEmpty
+                    ? 'Informe o nome do serviço'
+                    : null,
+            ),
+            DropdownButtonFormField<String>(
+              initialValue: category,
+              isExpanded: true,
+              decoration: const InputDecoration(
+                labelText: 'Categoria',
+                prefixIcon: Icon(Icons.category_outlined)),
+              items: [
+                for (final item in categories)
+                  DropdownMenuItem(value: item, child: Text(item)),
+              ],
+              onChanged: (value) {
+                if (value != null) setState(() => category = value);
+              },
+            ),
+            const SizedBox(height: 14),
+            field(
+              controller: notes,
+              label: 'Descrição do trabalho',
+              icon: Icons.description_outlined,
+              hint: 'O que será feito? Qual o problema do cliente?',
+              maxLines: 3,
+            ),
+            field(
+              controller: price,
+              label: r'Valor cobrado (R$) *',
+              icon: Icons.payments_outlined,
+              hint: '250,00',
+              keyboard: const TextInputType.numberWithOptions(
+                decimal: true),
+              validator: (value) =>
+                Money.parseCents(value ?? '') == null
+                    ? 'Informe o valor em reais' : null,
+            ),
+            const SizedBox(height: 4),
+            Text('Cliente',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600)),
+            const SizedBox(height: 8),
+            if (selectedClient.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Row(children: [
+                  CustomerAvatar(
+                    name: selectedClient.first.name,
+                    emoji: selectedClient.first.avatarEmoji,
+                    photoBase64: selectedClient.first.photoBase64,
+                    radius: 18,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(selectedClient.first.name)),
+                ]),
+              ),
+            DropdownButtonFormField<int?>(
+              initialValue: clientId,
+              isExpanded: true,
+              decoration: const InputDecoration(
+                labelText: 'Vincular cliente',
+                prefixIcon: Icon(Icons.person_outline)),
+              items: [
+                const DropdownMenuItem<int?>(
+                  value: null, child: Text('Não vincular agora')),
+                for (final client in widget.controller.clients)
+                  DropdownMenuItem<int?>(
+                    value: client.id,
+                    child: Text(client.name,
+                      overflow: TextOverflow.ellipsis)),
+              ],
+              onChanged: (value) => setState(() => clientId = value),
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: busy ? null : () async {
+                  await Navigator.of(context).push<bool>(
+                    MaterialPageRoute(builder: (_) => ClientFormPage(
+                      controller: widget.controller)),
+                  );
+                  if (mounted) setState(() {});
+                },
+                icon: const Icon(Icons.person_add_alt),
+                label: const Text('Cadastrar novo cliente'),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text('Planejamento',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600)),
+            const SizedBox(height: 8),
+            Card(child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 12, vertical: 8),
+              child: Row(children: [
+                const Icon(Icons.calendar_month_outlined),
+                const SizedBox(width: 12),
+                Expanded(child: Text(scheduledAt == null
+                    ? 'Escolher data prevista'
+                    : DateFormat('dd/MM/yyyy').format(
+                      DateTime.fromMillisecondsSinceEpoch(scheduledAt!)))),
+                if (scheduledAt != null)
+                  IconButton(
+                    tooltip: 'Remover data',
+                    onPressed: () => setState(() => scheduledAt = null),
+                    icon: const Icon(Icons.close)),
+                TextButton(
+                  onPressed: selectDate,
+                  child: const Text('Definir')),
+              ]),
+            )),
+            const SizedBox(height: 12),
+            field(
+              controller: location,
+              label: 'Local do atendimento',
+              icon: Icons.location_on_outlined,
+              hint: 'Endereço ou local do serviço',
+              maxLines: 2,
+            ),
+            field(
+              controller: materials,
+              label: 'Materiais / peças necessárias',
+              icon: Icons.inventory_2_outlined,
+              hint: 'Materiais utilizados, peças, ferramentas...',
+              maxLines: 3,
+            ),
+            const SizedBox(height: 8),
+            FilledButton.icon(
+              onPressed: busy ? null : save,
+              icon: busy
+                  ? const SizedBox(height: 18, width: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.check),
+              label: Text(busy ? 'Salvando...' : isEditing
+                  ? 'Salvar alterações' : 'Cadastrar serviço'),
+            ),
+            const SizedBox(height: 10),
+          ],
+        ),
+      ),
+    );
+  }
+}
