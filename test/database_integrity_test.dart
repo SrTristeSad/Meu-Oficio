@@ -4,20 +4,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meu_oficio/core/backup/backup_service.dart';
 import 'package:meu_oficio/data/app_database.dart';
 import 'package:meu_oficio/data/management_repository.dart';
-import 'package:sqflite/sqflite.dart';
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:sqflite/sqflite.dart' as sqflite;
+import 'package:sqflite_common_ffi/sqflite_ffi.dart' as ffi;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() {
-    sqfliteFfiInit();
-    databaseFactory = databaseFactoryFfi;
+    ffi.sqfliteFfiInit();
+    sqflite.databaseFactory = ffi.databaseFactoryFfi;
   });
 
   late Directory tempDir;
   late String databasePath;
-  late Database database;
+  late sqflite.Database database;
   late ManagementRepository repository;
 
   setUp(() async {
@@ -133,8 +133,8 @@ void main() {
   test('migração real do esquema v1 preserva registros', () async {
     await database.close();
     // Replace the fresh v2 fixture with an actual older on-disk database.
-    await databaseFactoryFfi.deleteDatabase(databasePath);
-    final old = await databaseFactoryFfi.openDatabase(databasePath);
+    await ffi.databaseFactoryFfi.deleteDatabase(databasePath);
+    final old = await ffi.databaseFactoryFfi.openDatabase(databasePath);
     await old.execute('''
       CREATE TABLE clients (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
