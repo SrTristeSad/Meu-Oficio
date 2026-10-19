@@ -157,6 +157,9 @@ class _PixPageState extends State<PixPage> {
               prefixIcon: Icon(Icons.key_outlined)),
             onChanged: (_) => setState(() => payload = null),
           ),
+          const SizedBox(height: 6),
+          const Text('Por privacidade, use e-mail, telefone, CNPJ ou chave '
+              'aleatória. CPF não é aceito como chave neste aplicativo.'),
           const SizedBox(height: 11),
           TextField(
             controller: nameInput,

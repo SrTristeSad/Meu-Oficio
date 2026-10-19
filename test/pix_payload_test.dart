@@ -18,6 +18,13 @@ void main() {
     expect(RegExp(r'6304[0-9A-F]{4}$').hasMatch(data), isTrue);
   });
 
+  test('não registra CPF como chave Pix', () {
+    expect(PixPayload.isValidKey('12345678909'), isFalse);
+    expect(PixPayload.isValidKey('04.252.011/0001-10'), isFalse);
+    expect(PixPayload.isValidKey('04252011000110'), isTrue);
+    expect(PixPayload.isValidKey('00000000E08G12'), isTrue);
+  });
+
   test('não cria código com chave ou valor Pix inválido', () {
     expect(() => PixPayload.generate(
       key: 'nao-e-pix', merchantName: 'Loja', city: 'Recife',
