@@ -35,3 +35,14 @@
 - [x] Rotas próprias para criar/editar/receber/estornar, sem modal descartado prematuramente.
 - [x] Migrador v1/v2→v3, snapshots v2/v3 e testes adicionados.
 - [ ] Testar em Android após executar o build e capturar possíveis erros de navegação.
+
+## Revisão visual e financeira v4 (código enviado; validar no Android)
+- [x] Identidade visual própria em papel quente/verde profundo e cartões de trabalho.
+- [x] Doze retratos ilustrados originais em galeria de escolha, com foto opcional para clientes e perfil local.
+- [x] Materiais listados, preço unitário, quantidade e pagador; projeção de saída e lucro estimado por serviço.
+- [x] Registrar saída real somente sob confirmação; proteger peças já pagas de edição silenciosa.
+- [x] Ferramenta de PDF, QR Pix estático e anexos de comprovantes no menu Mais.
+- [x] Remover menus de funcionalidades não implementadas; rede local fica como plugin opcional, não aplicativo-base.
+- [ ] Executar análise, testes e build APK da versão v4 no Windows.
+- [ ] Validar QR Pix em banco real, sem marcar automaticamente valores recebidos.
+- [ ] Testar migrações v1/v2/v3→v4 e restauração cifrada com anexos.
