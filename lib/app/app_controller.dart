@@ -20,11 +20,16 @@ class AppController extends ChangeNotifier {
   List<ClientRecord> clients = const [];
   List<JobRecord> jobs = const [];
   List<FinanceEntry> entries = const [];
+  String ownerName = '';
+  String ownerAvatar = 'portrait:0';
 
   Future<void> refresh() async {
     clients = await repository.clients();
     jobs = await repository.jobs();
     entries = await repository.entries();
+    ownerName = await repository.getSetting('owner_name');
+    final savedAvatar = await repository.getSetting('owner_avatar');
+    ownerAvatar = savedAvatar.isEmpty ? 'portrait:0' : savedAvatar;
     notifyListeners();
   }
 
@@ -119,6 +124,13 @@ class AppController extends ChangeNotifier {
     await refresh();
   }
 
+
+  Future<void> updateOwnerProfile(String name, String avatar) async {
+    if (name.trim().length > 70) throw ArgumentError('Nome muito longo.');
+    await repository.setSetting('owner_name', name);
+    await repository.setSetting('owner_avatar', avatar);
+    await refresh();
+  }
 
   Future<int> recordMaterialOutflow(int jobId) async {
     final total = await repository.recordProviderMaterialOutflow(jobId);
