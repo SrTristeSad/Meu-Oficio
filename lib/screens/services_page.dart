@@ -1,375 +1,284 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:printing/printing.dart';
 
 import '../app/app_controller.dart';
-import '../core/utils/money.dart';
 import '../core/documents/pdf_documents.dart';
+import '../core/utils/money.dart';
 import '../data/models.dart';
 import 'common.dart';
+import 'service_form_page.dart';
+import 'service_payment_page.dart';
 
-class ServicesPage extends StatelessWidget {
+class ServicesPage extends StatefulWidget {
   const ServicesPage({super.key, required this.controller});
+
   final AppController controller;
 
   @override
+  State<ServicesPage> createState() => _ServicesPageState();
+}
+
+class _ServicesPageState extends State<ServicesPage> {
+  String search = '';
+  String status = 'all';
+
+  @override
   Widget build(BuildContext context) {
-    final jobs = controller.jobs;
+    final controller = widget.controller;
+    final needle = search.trim().toLowerCase();
+    final jobs = controller.jobs.where((job) {
+      final matches = status == 'all' || job.status == status;
+      return matches &&
+          (job.title.toLowerCase().contains(needle) ||
+          job.clientName.toLowerCase().contains(needle) ||
+          job.category.toLowerCase().contains(needle));
+    }).toList();
+
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
       children: [
-        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text('${controller.activeJobs} serviços em aberto',
-              style: Theme.of(context).textTheme.bodyMedium),
+        TextField(
+          onChanged: (text) => setState(() => search = text),
+          decoration: const InputDecoration(
+            hintText: 'Buscar serviço, cliente ou categoria',
+            prefixIcon: Icon(Icons.search),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Meus serviços',
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold)),
+              Text('${controller.activeJobs} em andamento',
+                style: Theme.of(context).textTheme.bodySmall),
+            ],
+          )),
           FilledButton.icon(
             onPressed: () => showAddServiceSheet(context, controller),
             icon: const Icon(Icons.add),
             label: const Text('Novo'),
           ),
         ]),
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(children: [
+            _statusChip('Todos', 'all'),
+            _statusChip('Em aberto', 'open'),
+            _statusChip('Concluídos', 'completed'),
+            _statusChip('Cancelados', 'cancelled'),
+          ]),
+        ),
+        const SizedBox(height: 8),
         if (jobs.isEmpty)
-          const EmptyMessage(
+          EmptyMessage(
             icon: Icons.handyman_outlined,
-            title: 'Organize seus serviços',
-            description: 'Registre o primeiro trabalho, vincule um cliente '
-                'e acompanhe os valores pendentes.',
+            title: search.isEmpty && status == 'all'
+                ? 'Vamos cadastrar seu primeiro serviço'
+                : 'Nenhum serviço encontrado',
+            description: search.isEmpty && status == 'all'
+                ? 'Dê um nome, escolha um emoji e registre os detalhes do trabalho.'
+                : 'Experimente outra busca ou categoria de situação.',
           )
         else
-          ...jobs.map((job) => _ServiceCard(
-            key: ValueKey(job.id), job: job, controller: controller)),
+          for (final job in jobs)
+            _ServiceCard(
+              key: ValueKey(job.id),
+              job: job,
+              controller: controller,
+            ),
       ],
     );
   }
+
+  Widget _statusChip(String label, String value) => Padding(
+    padding: const EdgeInsets.only(right: 7),
+    child: FilterChip(
+      label: Text(label),
+      selected: status == value,
+      onSelected: (_) => setState(() => status = value),
+    ),
+  );
 }
 
 class _ServiceCard extends StatelessWidget {
-  const _ServiceCard({super.key, required this.job, required this.controller});
+  const _ServiceCard({
+    super.key,
+    required this.job,
+    required this.controller,
+  });
 
   final JobRecord job;
   final AppController controller;
 
+  Future<void> _shareQuote(BuildContext context) async {
+    try {
+      final bytes = await PdfDocuments.quote(job);
+      await Printing.sharePdf(
+          bytes: bytes, filename: 'orcamento_${job.id}.pdf');
+    } catch (error) {
+      if (context.mounted) showMessage(context, friendlyError(error));
+    }
+  }
+
+  Future<void> _shareReceipt(BuildContext context) async {
+    try {
+      final bytes = await PdfDocuments.receipt(job);
+      await Printing.sharePdf(
+          bytes: bytes, filename: 'recibo_${job.id}.pdf');
+    } catch (error) {
+      if (context.mounted) showMessage(context, friendlyError(error));
+    }
+  }
+
+  Future<void> _updateStatus(BuildContext context, String action) async {
+    if (action == 'edit') {
+      await showEditServiceSheet(context, controller, job);
+      return;
+    }
+    try {
+      await controller.updateJobStatus(job.id, action);
+    } catch (error) {
+      if (context.mounted) showMessage(context, friendlyError(error));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final label = job.status == 'completed' ? 'Concluído'
-        : job.status == 'cancelled' ? 'Cancelado' : 'Em aberto';
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 10, 8, 14),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Expanded(
-              child: Text(job.title,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600))),
-            PopupMenuButton<String>(
-              tooltip: 'Alterar situação',
-              onSelected: (status) async {
-                if (status == 'edit') {
-                  await showEditServiceSheet(context, controller, job);
-                  return;
-                }
-                try {
-                  await controller.updateJobStatus(job.id, status);
-                } catch (error) {
-                  if (context.mounted) {
-                    showMessage(context, friendlyError(error));
-                  }
-                }
-              },
-              itemBuilder: (context) => const [
-                PopupMenuItem(value: 'edit', child: Text('Editar serviço')),
-                PopupMenuItem(value: 'open', child: Text('Em aberto')),
-                PopupMenuItem(value: 'completed', child: Text('Concluído')),
-                PopupMenuItem(value: 'cancelled', child: Text('Cancelar serviço')),
-              ],
-            ),
-          ]),
-          Text(job.clientName,
-              style: TextStyle(color: scheme.onSurfaceVariant)),
-          if (job.notes.isNotEmpty) ...[
-            const SizedBox(height: 7),
-            Text(job.notes, maxLines: 2, overflow: TextOverflow.ellipsis),
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final statusText = switch (job.status) {
+      'completed' => 'Concluído',
+      'cancelled' => 'Cancelado',
+      _ => 'Em aberto',
+    };
+
+    return Card(child: ExpansionTile(
+      key: PageStorageKey('job-${job.id}'),
+      leading: CircleAvatar(
+        radius: 24,
+        backgroundColor: scheme.primaryContainer,
+        child: Text(job.iconEmoji.isEmpty ? '🔧' : job.iconEmoji,
+            style: const TextStyle(fontSize: 23)),
+      ),
+      title: Row(children: [
+        Expanded(child: Text(
+          job.title,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        )),
+        PopupMenuButton<String>(
+          tooltip: 'Ações do serviço',
+          onSelected: (action) => _updateStatus(context, action),
+          itemBuilder: (_) => const [
+            PopupMenuItem(value: 'edit',
+                child: Text('Editar serviço')),
+            PopupMenuItem(value: 'open',
+                child: Text('Marcar em aberto')),
+            PopupMenuItem(value: 'completed',
+                child: Text('Marcar concluído')),
+            PopupMenuItem(value: 'cancelled',
+                child: Text('Cancelar serviço')),
           ],
-          const SizedBox(height: 10),
-          Wrap(spacing: 12, runSpacing: 6, children: [
-            Chip(label: Text(label)),
-            Text(Money.format(job.priceCents),
-                style: const TextStyle(fontWeight: FontWeight.bold)),
-          ]),
-          const SizedBox(height: 5),
-          Text('Recebido: ${Money.format(job.paidCents)} • '
-              'Pendente: ${Money.format(job.outstandingCents)}',
-              style: Theme.of(context).textTheme.bodySmall),
-          Row(children: [
-            TextButton.icon(
-              onPressed: () async {
-                try {
-                  final bytes = await PdfDocuments.quote(job);
-                  await Printing.sharePdf(
-                    bytes: bytes, filename: 'orcamento_${job.id}.pdf');
-                } catch (error) {
-                  if (context.mounted) {
-                    showMessage(context, friendlyError(error));
-                  }
-                }
-              },
-              icon: const Icon(Icons.picture_as_pdf_outlined),
-              label: const Text('Orçamento'),
+          icon: const Icon(Icons.more_vert),
+        ),
+      ]),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(job.clientName, maxLines: 1,
+              overflow: TextOverflow.ellipsis),
+          const SizedBox(height: 4),
+          Text(
+            '${Money.format(job.priceCents)} • $statusText',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: scheme.primary,
+              fontWeight: FontWeight.w600,
             ),
-            if (job.paidCents > 0)
-              TextButton.icon(
-                onPressed: () async {
-                  try {
-                    final bytes = await PdfDocuments.receipt(job);
-                    await Printing.sharePdf(
-                      bytes: bytes, filename: 'recibo_${job.id}.pdf');
-                  } catch (error) {
-                    if (context.mounted) {
-                      showMessage(context, friendlyError(error));
-                    }
-                  }
-                },
-                icon: const Icon(Icons.receipt_long_outlined),
-                label: const Text('Recibo'),
-              ),
-          ]),
-          if (job.outstandingCents > 0 && job.status != 'cancelled')
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                onPressed: () => showRegisterPaymentSheet(context, controller, job),
-                icon: const Icon(Icons.payments_outlined),
-                label: const Text('Registrar pagamento'),
-              ),
+          ),
+        ],
+      ),
+      childrenPadding: const EdgeInsets.fromLTRB(15, 0, 15, 14),
+      children: [
+        const Divider(height: 1),
+        if (job.category.isNotEmpty)
+          _detail(Icons.category_outlined, 'Categoria', job.category),
+        if (job.notes.isNotEmpty)
+          _detail(Icons.notes_outlined, 'Descrição', job.notes),
+        if (job.scheduledAt != null)
+          _detail(Icons.calendar_month_outlined, 'Data prevista',
+            DateFormat('dd/MM/yyyy').format(
+              DateTime.fromMillisecondsSinceEpoch(job.scheduledAt!))),
+        if (job.location.isNotEmpty)
+          _detail(Icons.location_on_outlined, 'Local', job.location),
+        if (job.materials.isNotEmpty)
+          _detail(Icons.inventory_2_outlined, 'Materiais', job.materials),
+        const SizedBox(height: 8),
+        Row(children: [
+          Expanded(child: Text(
+            'Recebido: ${Money.format(job.paidCents)}',
+            style: theme.textTheme.bodySmall)),
+          Expanded(child: Text(
+            'Pendente: ${Money.format(job.outstandingCents)}',
+            style: theme.textTheme.bodySmall,
+            textAlign: TextAlign.end)),
+        ]),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 6, children: [
+          OutlinedButton.icon(
+            onPressed: () => _shareQuote(context),
+            icon: const Icon(Icons.picture_as_pdf_outlined),
+            label: const Text('Orçamento'),
+          ),
+          if (job.paidCents > 0)
+            OutlinedButton.icon(
+              onPressed: () => _shareReceipt(context),
+              icon: const Icon(Icons.receipt_long_outlined),
+              label: const Text('Recibo'),
+            ),
+          if (job.status != 'cancelled' && job.outstandingCents > 0)
+            FilledButton.tonalIcon(
+              onPressed: () => showRegisterPaymentSheet(
+                context, controller, job),
+              icon: const Icon(Icons.payments_outlined),
+              label: const Text('Receber'),
             ),
         ]),
-      ),
-    );
+      ],
+    ));
   }
+
+  Widget _detail(IconData icon, String title, String value) => ListTile(
+        dense: true,
+        contentPadding: EdgeInsets.zero,
+        leading: Icon(icon, size: 21),
+        title: Text(title),
+        subtitle: Text(value),
+      );
 }
 
 Future<void> showAddServiceSheet(
     BuildContext context, AppController controller) async {
-  final title = TextEditingController();
-  final price = TextEditingController();
-  final notes = TextEditingController();
-  int? clientId;
-  var busy = false;
+  await Navigator.of(context).push<bool>(MaterialPageRoute(
+    builder: (_) => ServiceFormPage(controller: controller),
+  ));
+}
 
-  await showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    builder: (sheetContext) => StatefulBuilder(
-      builder: (sheetContext, setModalState) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          20, 8, 20, MediaQuery.viewInsetsOf(sheetContext).bottom + 20),
-        child: SingleChildScrollView(child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('Novo serviço',
-                style: Theme.of(sheetContext).textTheme.titleLarge),
-            const SizedBox(height: 15),
-            TextField(controller: title,
-              decoration: const InputDecoration(labelText: 'Descrição *')),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<int?>(
-              initialValue: clientId,
-              decoration: const InputDecoration(labelText: 'Cliente'),
-              items: [
-                const DropdownMenuItem<int?>(
-                    value: null, child: Text('Sem cliente')),
-                ...controller.clients.map((client) => DropdownMenuItem<int?>(
-                  value: client.id, child: Text(client.name))),
-              ],
-              onChanged: (value) => setModalState(() => clientId = value),
-            ),
-            const SizedBox(height: 12),
-            TextField(controller: price,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(
-                  labelText: 'Valor do serviço (R\$) *', hintText: '150,00')),
-            const SizedBox(height: 12),
-            TextField(controller: notes, maxLines: 2,
-              decoration: const InputDecoration(labelText: 'Observações')),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: busy ? null : () async {
-                final cents = Money.parseCents(price.text);
-                if (cents == null) {
-                  showMessage(sheetContext, 'Informe um valor válido, como 150,00.');
-                  return;
-                }
-                setModalState(() => busy = true);
-                try {
-                  await controller.addJob(title.text, cents, clientId, notes.text);
-                  if (sheetContext.mounted) Navigator.pop(sheetContext);
-                  if (context.mounted) showMessage(context, 'Serviço salvo.');
-                } catch (error) {
-                  if (sheetContext.mounted) {
-                    showMessage(sheetContext, friendlyError(error));
-                    setModalState(() => busy = false);
-                  }
-                }
-              },
-              child: Text(busy ? 'Salvando...' : 'Salvar serviço'),
-            ),
-          ],
-        )),
-      ),
-    ),
-  );
-  title.dispose();
-  price.dispose();
-  notes.dispose();
+Future<void> showEditServiceSheet(
+    BuildContext context, AppController controller, JobRecord job) async {
+  await Navigator.of(context).push<bool>(MaterialPageRoute(
+    builder: (_) => ServiceFormPage(controller: controller, existing: job),
+  ));
 }
 
 Future<void> showRegisterPaymentSheet(
     BuildContext context, AppController controller, JobRecord job) async {
-  final amount = TextEditingController();
-  var checkedBank = false;
-  var busy = false;
-  await showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    builder: (sheetContext) => StatefulBuilder(
-      builder: (sheetContext, setModalState) => Padding(
-        padding: EdgeInsets.fromLTRB(
-            20, 8, 20, MediaQuery.viewInsetsOf(sheetContext).bottom + 20),
-        child: SingleChildScrollView(child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('Receber pagamento',
-              style: Theme.of(sheetContext).textTheme.titleLarge),
-            const SizedBox(height: 8),
-            Text(job.title),
-            Text('Saldo pendente: ${Money.format(job.outstandingCents)}'),
-            const SizedBox(height: 15),
-            TextField(
-              controller: amount,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(
-                labelText: 'Valor efetivamente recebido (R\$)',
-                hintText: '150,00',
-              ),
-            ),
-            const SizedBox(height: 12),
-            CheckboxListTile(
-              value: checkedBank,
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Conferi o crédito no meu banco ou em dinheiro'),
-              subtitle: const Text('Uma imagem do comprovante não confirma o pagamento.'),
-              onChanged: (v) => setModalState(() => checkedBank = v ?? false),
-            ),
-            FilledButton(
-              onPressed: !checkedBank || busy ? null : () async {
-                final cents = Money.parseCents(amount.text);
-                if (cents == null || cents <= 0) {
-                  showMessage(sheetContext, 'Informe um pagamento positivo.');
-                  return;
-                }
-                setModalState(() => busy = true);
-                try {
-                  await controller.registerPayment(job.id, cents);
-                  if (sheetContext.mounted) Navigator.pop(sheetContext);
-                  if (context.mounted) {
-                    showMessage(context, 'Recebimento registrado manualmente.');
-                  }
-                } catch (error) {
-                  if (sheetContext.mounted) {
-                    showMessage(sheetContext, friendlyError(error));
-                    setModalState(() => busy = false);
-                  }
-                }
-              },
-              child: Text(busy ? 'Registrando...' : 'Registrar recebimento'),
-            ),
-          ],
-        )),
-      ),
-    ),
-  );
-  amount.dispose();
-}
-
-
-Future<void> showEditServiceSheet(
-    BuildContext context, AppController controller, JobRecord job) async {
-  final title = TextEditingController(text: job.title);
-  final price = TextEditingController(
-    text: '${job.priceCents ~/ 100},${(job.priceCents % 100).toString().padLeft(2, '0')}',
-  );
-  final notes = TextEditingController(text: job.notes);
-  int? clientId = job.clientId;
-  var busy = false;
-  await showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    builder: (sheetContext) => StatefulBuilder(
-      builder: (sheetContext, setModalState) => Padding(
-        padding: EdgeInsets.fromLTRB(
-            20, 10, 20, MediaQuery.viewInsetsOf(sheetContext).bottom + 20),
-        child: SingleChildScrollView(child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('Editar serviço', style: Theme.of(sheetContext).textTheme.titleLarge),
-            const SizedBox(height: 14),
-            TextField(controller: title,
-                decoration: const InputDecoration(labelText: 'Descrição *')),
-            const SizedBox(height: 10),
-            DropdownButtonFormField<int?>(
-              initialValue: clientId,
-              decoration: const InputDecoration(labelText: 'Cliente'),
-              items: [
-                const DropdownMenuItem<int?>(
-                    value: null, child: Text('Sem cliente')),
-                ...controller.clients.map((client) => DropdownMenuItem<int?>(
-                    value: client.id, child: Text(client.name))),
-              ],
-              onChanged: (value) => setModalState(() => clientId = value),
-            ),
-            const SizedBox(height: 10),
-            TextField(controller: price,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(labelText: 'Valor (R\$) *')),
-            const SizedBox(height: 10),
-            TextField(controller: notes, maxLines: 2,
-              decoration: const InputDecoration(labelText: 'Observações')),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: busy ? null : () async {
-                final cents = Money.parseCents(price.text);
-                if (cents == null) {
-                  showMessage(sheetContext, 'Informe um valor válido.');
-                  return;
-                }
-                setModalState(() => busy = true);
-                try {
-                  await controller.updateJob(
-                    job.id, title.text, cents, clientId, notes.text);
-                  if (sheetContext.mounted) Navigator.pop(sheetContext);
-                  if (context.mounted) showMessage(context, 'Serviço atualizado.');
-                } catch (error) {
-                  if (sheetContext.mounted) {
-                    setModalState(() => busy = false);
-                    showMessage(sheetContext, friendlyError(error));
-                  }
-                }
-              },
-              child: Text(busy ? 'Salvando...' : 'Salvar alterações'),
-            ),
-          ],
-        )),
-      ),
-    ),
-  );
-  title.dispose();
-  price.dispose();
-  notes.dispose();
+  await Navigator.of(context).push<bool>(MaterialPageRoute(
+    builder: (_) => ServicePaymentPage(controller: controller, job: job),
+  ));
 }
