@@ -40,3 +40,15 @@ Versão de referência: PR #1, branch `feat/flutter-foundation`. **Nenhum dos ca
 Confirmação automática Pix, envio de comprovantes por internet, backup automático, loja de plugins e rede Wi-Fi entre dispositivos. Não usar os casos futuros como pré-requisito para os testes do núcleo já entregue.
 
 **Critério de publicação:** nenhum erro de compilação/teste, nenhuma perda de dados em migração/restauração e fluxo financeiro validado em aparelhos reais. Não publicar caso algum teste crítico falhe.
+
+## Testar lançamento v4
+
+1. Atualize o app sem desinstalar e confirme que clientes, serviços, estornos e fotos anteriores permanecem intactos.
+2. Cadastre serviço de R$ 200,00 com resistência de R$ 48,00 e fio (2,5 x R$ 12,00) pagos pelo prestador, e parafuso de R$ 5,00 x 3 pago pelo cliente.
+3. Confira: **saída prevista R$ 78,00**, **material do cliente R$ 15,00**, **lucro estimado R$ 122,00**; antes de confirmar compra, o Financeiro não deve apresentar despesa desses itens.
+4. Confirme o desembolso: Financeiro registra uma única saída de R$ 78,00. A repetição do comando deve ser negada e os itens pagos não podem ser excluídos silenciosamente.
+5. Estorne a despesa e confirme que as peças ficam disponíveis para novo lançamento, mantendo o estorno no histórico.
+6. Salve Pix com chave própria, gere QR, teste Copia e Cola num app bancário de teste (não efetue transação sem querer) e nunca marque como recebido automaticamente.
+7. Anexe imagem e PDF a um serviço; recupere-os após backup/restauração e teste limite de 1,25 MB por arquivo.
+8. Confira abertura de PDF pelo menu Mais, escolha de retratos em Clientes e Meu perfil, e inexistência do item de dispositivos de rede local no Mais.
+9. Rode `BUILDAR.bat` e só distribua o APK se análise, testes e build passarem. NÃO use GitHub Actions.

@@ -15,7 +15,7 @@ Aplicativo Android de gestão de trabalhadores autônomos, **offline-first**, co
 - Envio e consulta manual de backups cifrados à `appDataFolder` do próprio usuário no Google Drive, sujeito à configuração OAuth.
 - Contratos de módulos/plugins e comunicação em rede local: **preparados, ainda não operacionais**.
 
-**Ainda não há Pix operacional, anexos, sincronização Wi-Fi, plugin comercial, compra interna ou backup automático.** O programa não processa nem guarda dinheiro de terceiros. Os PDFs gerados não são notas fiscais.
+**Há QR Pix estático offline, anexos de comprovantes locais e PDFs. Ainda não há confirmação bancária automática, sincronização Wi-Fi, compra interna ou backup automático.** O programa não processa nem guarda dinheiro de terceiros. Os PDFs gerados não são notas fiscais.
 
 ## Como preparar Android localmente
 
@@ -63,3 +63,18 @@ A versão 11.x do `file_picker` apresentou uma incompatibilidade com Android Gra
 ## Formulários completos e correção de navegação
 
 O banco SQLite agora é v3 e preserva registros de versões anteriores por migração. Clientes aceitam avatar por emoji ou foto opcional reduzida, contato, endereço e anotações. Serviços aceitam nome, emoji, categoria, descrição, materiais, local e data prevista. A criação/edição e os lançamentos financeiros usam páginas próprias, sem descartar controladores antes da desmontagem. Consulte [detalhes e testes](docs/FORMULARIOS_E_MIGRACAO_V3.md). Essas alterações precisam de validação Android real.
+
+## Versão 0.2 — Materiais, cobranças e visual
+
+- O serviço agora mantém uma lista individual de peças: nome, quantidade, custo unitário, pagador (cliente/prestador), saída prevista e **lucro líquido estimado**, calculado como preço contratado menos peças bancadas pelo prestador. Outros custos indiretos e impostos não entram nessa estimativa.
+- Só ao confirmar que o prestador pagou as peças ocorre um lançamento de saída no Financeiro. Edições de despesas lançadas exigem estorno, evitando dupla contagem.
+- Em Mais: **Documentos e relatórios PDF**, **Pix e comprovantes** (BR Code QR/Copia e Cola usando a chave do profissional e anexos PNG/JPG/PDF), e **Backup**. Esses itens abrem telas funcionais.
+- A rede local não aparece no aplicativo-base: ficou reservada a um plugin opcional em `lib/plugins/local_network/` e não opera até ser implementada e instalada.
+- Avatares: 12 retratos vetoriais originais em galeria de seleção, ou imagem própria para clientes. Perfil profissional local com nome e avatar.
+- Tema renovado, com papéis claros, verde-petróleo, coral e listas personalizadas.
+- Banco migrado de v1/v2/v3 para **SQLite v4**; backup de dados versão 4 aceita importação de backups antigos v2/v3. Fotos e anexos entram no backup, com limite total de 16 MiB.
+- Versão Android **0.2.0+2**: compilada localmente com `BUILDAR.bat`, projetada para atualizar a instalação existente sem apagar dados. **Não desinstale o app anterior** antes de confirmar que seu backup é recuperável.
+
+O Pix não verifica o pagamento. Um print, anexo ou QR não é evidência de crédito bancário; confirme sempre no aplicativo do banco antes de registrar recebimento. PDFs não substituem documentos fiscais.
+
+**Ainda é necessário executar `flutter analyze`, `flutter test` e `flutter build apk --debug` para esta revisão**, pois não há Flutter SDK no ambiente de edição. A compilação anterior não valida automaticamente esta versão.

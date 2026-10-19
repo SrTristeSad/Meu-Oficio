@@ -407,13 +407,19 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
               hint: 'Endereço ou local do serviço',
               maxLines: 2,
             ),
-            field(
-              controller: materials,
-              label: 'Materiais / peças necessárias',
-              icon: Icons.inventory_2_outlined,
-              hint: 'Materiais utilizados, peças, ferramentas...',
-              maxLines: 3,
-            ),
+            if (materials.text.isNotEmpty)
+              ExpansionTile(
+                title: const Text('Anotações antigas de materiais'),
+                subtitle: const Text('Texto livre salvo antes da lista de peças'),
+                children: [
+                  field(
+                    controller: materials,
+                    label: 'Notas anteriores de materiais',
+                    icon: Icons.notes_outlined,
+                    maxLines: 3,
+                  ),
+                ],
+              ),
 
             const SizedBox(height: 17),
             Row(children: [

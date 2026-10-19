@@ -132,7 +132,7 @@ class HomePage extends StatelessWidget {
                   ClipRRect(
                     borderRadius: BorderRadius.circular(12),
                     child: LinearProgressIndicator(
-                      value: ratio.clamp(0.0, 1.0),
+                      value: ratio.clamp(0.0, 1.0).toDouble(),
                       minHeight: 6,
                       backgroundColor: Colors.white.withAlpha(39),
                       valueColor: const AlwaysStoppedAnimation<Color>(
