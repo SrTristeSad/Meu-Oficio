@@ -7,6 +7,7 @@ import '../data/models.dart';
 import 'avatar_widgets.dart';
 import 'client_form_page.dart';
 import 'common.dart';
+import 'material_editor_page.dart';
 
 class ServiceFormPage extends StatefulWidget {
   const ServiceFormPage({super.key, required this.controller, this.existing});
@@ -29,6 +30,7 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
   int? scheduledAt;
   late String iconEmoji;
   late String category;
+  late List<JobMaterial> materialItems;
   bool busy = false;
 
   static const icons = <String>[
@@ -50,19 +52,27 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
     final cents = original?.priceCents;
     price = TextEditingController(text: cents == null ? '' :
       '${cents ~/ 100},${(cents % 100).toString().padLeft(2, '0')}');
+    price.addListener(_onPriceChanged);
     notes = TextEditingController(text: original?.notes ?? '');
     materials = TextEditingController(text: original?.materials ?? '');
     location = TextEditingController(text: original?.location ?? '');
     clientId = original?.clientId;
     scheduledAt = original?.scheduledAt;
     iconEmoji = original?.iconEmoji ?? '🔧';
+    materialItems = List<JobMaterial>.from(
+        original?.materialItems ?? const <JobMaterial>[]);
     category = original?.category ?? 'Geral';
     if (!categories.contains(category)) category = 'Outros';
+  }
+
+  void _onPriceChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
     title.dispose();
+    price.removeListener(_onPriceChanged);
     price.dispose();
     notes.dispose();
     materials.dispose();
@@ -113,6 +123,53 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
     }
   }
 
+
+  Future<void> openMaterial([int? index]) async {
+    final selected = await Navigator.push<JobMaterial>(
+      context,
+      MaterialPageRoute(builder: (_) =>
+        MaterialEditorPage(existing: index == null ? null : materialItems[index])),
+    );
+    if (selected != null && mounted) {
+      setState(() {
+        if (index == null) {
+          materialItems.add(selected);
+        } else {
+          materialItems[index] = selected;
+        }
+      });
+    }
+  }
+
+  int get providerCost => materialItems
+      .where((item) => item.payer == 'provider')
+      .fold(0, (int sum, item) => sum + item.totalCents);
+
+  int get clientCost => materialItems
+      .where((item) => item.payer == 'client')
+      .fold(0, (int sum, item) => sum + item.totalCents);
+
+  Widget _costTile(String title, int cents, IconData icon, Color color) =>
+      Expanded(child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: color.withAlpha(20),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(icon, color: color, size: 20),
+          const SizedBox(height: 9),
+          Text(title, style: const TextStyle(fontSize: 12)),
+          const SizedBox(height: 3),
+          FittedBox(
+            alignment: Alignment.centerLeft, fit: BoxFit.scaleDown,
+            child: Text(Money.format(cents),
+              style: TextStyle(
+                color: color, fontSize: 19, fontWeight: FontWeight.w800)),
+          ),
+        ]),
+      ));
+
   Future<void> save() async {
     if (busy || !formKey.currentState!.validate()) return;
     final priceCents = Money.parseCents(price.text);
@@ -133,6 +190,7 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
         iconEmoji: iconEmoji,
         category: category,
         scheduledAt: scheduledAt,
+        materialItems: List.unmodifiable(materialItems),
       );
       if (!mounted) return;
       Navigator.pop(context, true);
@@ -356,6 +414,80 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
               hint: 'Materiais utilizados, peças, ferramentas...',
               maxLines: 3,
             ),
+
+            const SizedBox(height: 17),
+            Row(children: [
+              Expanded(child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Peças e materiais',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800)),
+                  const Text('Detalhe quem fornece cada item',
+                    style: TextStyle(fontSize: 12)),
+                ],
+              )),
+              FilledButton.tonalIcon(
+                onPressed: busy ? null : () => openMaterial(),
+                icon: const Icon(Icons.add),
+                label: const Text('Peça'),
+              ),
+            ]),
+            const SizedBox(height: 10),
+            if (materialItems.isEmpty)
+              Container(
+                padding: const EdgeInsets.all(17),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: const Row(children: [
+                  Icon(Icons.inventory_2_outlined),
+                  SizedBox(width: 10),
+                  Expanded(child: Text('Nenhuma peça adicionada. '
+                      'Toque em Peça para montar sua lista.')),
+                ]),
+              ),
+            for (var i = 0; i < materialItems.length; i++)
+              Card(child: ListTile(
+                leading: CircleAvatar(
+                  child: Text(materialItems[i].payer == 'provider' ? '🧰' : '📦')),
+                title: Text(materialItems[i].name),
+                subtitle: Text(
+                  '${(materialItems[i].quantityMilli / 1000).toStringAsFixed(2)} × '
+                  '${Money.format(materialItems[i].unitPriceCents)}'
+                  '\n${materialItems[i].payer == 'provider' ? 'Pago pelo prestador' : 'Pago pelo cliente'}'
+                  '${materialItems[i].recorded ? ' • Saída registrada' : ''}'),
+                isThreeLine: true,
+                trailing: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(Money.format(materialItems[i].totalCents),
+                      style: const TextStyle(fontWeight: FontWeight.bold)),
+                    if (!materialItems[i].recorded)
+                      InkWell(
+                        onTap: () => setState(() => materialItems.removeAt(i)),
+                        child: const Icon(Icons.close, size: 20),
+                      ),
+                  ],
+                ),
+                onTap: () => openMaterial(i),
+              )),
+            const SizedBox(height: 13),
+            Row(children: [
+              _costTile('Saída prevista', providerCost,
+                Icons.south_west_rounded, const Color(0xFFB45B38)),
+              const SizedBox(width: 8),
+              _costTile('Lucro estimado',
+                (Money.parseCents(price.text) ?? 0) - providerCost,
+                Icons.trending_up, const Color(0xFF21786B)),
+            ]),
+            const SizedBox(height: 6),
+            Text('Material comprado pelo cliente: ${Money.format(clientCost)}. '
+              'Não é despesa do prestador. A saída no Financeiro só será '
+              'registrada quando você confirmar a compra.',
+              style: theme.textTheme.bodySmall),
             const SizedBox(height: 10),
           ],
         ),
