@@ -38,6 +38,15 @@ class _ServicesPageState extends State<ServicesPage> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
       children: [
+        Text('MEUS TRABALHOS',
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: Theme.of(context).colorScheme.primary,
+            letterSpacing: 1.45, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 6),
+        Text('Cada serviço conta.',
+          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+            fontWeight: FontWeight.w900)),
+        const SizedBox(height: 15),
         TextField(
           onChanged: (text) => setState(() => search = text),
           decoration: const InputDecoration(
@@ -238,6 +247,14 @@ class _ServiceCard extends StatelessWidget {
               fontWeight: FontWeight.w600,
             ),
           ),
+          if (job.providerMaterialsCents > 0) ...[
+            const SizedBox(height: 3),
+            Text('Lucro estimado: ${Money.format(job.estimatedNetCents)}',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: job.estimatedNetCents >= 0
+                    ? scheme.primary : scheme.error,
+                fontWeight: FontWeight.w800)),
+          ],
         ],
       ),
       childrenPadding: const EdgeInsets.fromLTRB(15, 0, 15, 14),
