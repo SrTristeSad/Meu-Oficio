@@ -26,6 +26,7 @@ class _ServicesPageState extends State<ServicesPage> {
   String search = '';
   String status = 'all';
   bool showCatalog = true;
+  String catalogSearch = '';
 
   @override
   Widget build(BuildContext context) {
@@ -152,6 +153,14 @@ class _ServicesPageState extends State<ServicesPage> {
           label: const Text('Criar pedido avulso'),
         ),
         const SizedBox(height: 13),
+        TextField(
+          onChanged: (value) => setState(() => catalogSearch = value),
+          decoration: const InputDecoration(
+            hintText: 'Buscar no meu catálogo',
+            prefixIcon: Icon(Icons.search_outlined),
+          ),
+        ),
+        const SizedBox(height: 10),
         if (controller.templates.isEmpty)
           const EmptyMessage(
             icon: Icons.handyman_outlined,
@@ -160,7 +169,11 @@ class _ServicesPageState extends State<ServicesPage> {
                 'quantas vezes precisar. Seus pedidos antigos '
                 'continuam disponíveis na aba Pedidos.',
           ),
-        for (final template in controller.templates)
+        for (final template in controller.templates.where((item) {
+          final query = catalogSearch.trim().toLowerCase();
+          return item.title.toLowerCase().contains(query) ||
+              item.category.toLowerCase().contains(query);
+        }))
           Card(child: Padding(
             padding: const EdgeInsets.all(12),
             child: Column(children: [

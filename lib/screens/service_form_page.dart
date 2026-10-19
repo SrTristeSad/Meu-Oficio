@@ -10,11 +10,12 @@ import 'common.dart';
 import 'material_editor_page.dart';
 
 class ServiceFormPage extends StatefulWidget {
-  const ServiceFormPage({super.key, required this.controller, this.existing, this.template});
+  const ServiceFormPage({super.key, required this.controller, this.existing, this.template, this.initialClientId});
 
   final AppController controller;
   final JobRecord? existing;
   final ServiceTemplate? template;
+  final int? initialClientId;
 
   @override
   State<ServiceFormPage> createState() => _ServiceFormPageState();
@@ -28,6 +29,7 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
   late final TextEditingController materials;
   late final TextEditingController location;
   int? clientId;
+  int? selectedTemplateId;
   int? scheduledAt;
   late String iconEmoji;
   late String category;
@@ -59,7 +61,8 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
     notes = TextEditingController(text: original?.notes ?? template?.notes ?? '');
     materials = TextEditingController(text: original?.materials ?? template?.materials ?? '');
     location = TextEditingController(text: original?.location ?? '');
-    clientId = original?.clientId;
+    clientId = original?.clientId ?? widget.initialClientId;
+    selectedTemplateId = original?.templateId ?? widget.template?.id;
     scheduledAt = original?.scheduledAt;
     iconEmoji = original?.iconEmoji ?? template?.iconEmoji ?? '🔧';
     materialItems = original != null ? List<JobMaterial>.from(original.materialItems) :
@@ -189,7 +192,7 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
         title: title.text,
         priceCents: priceCents,
         clientId: clientId,
-        templateId: widget.template?.id,
+        templateId: selectedTemplateId,
         notes: notes.text,
         materials: materials.text,
         location: location.text,
@@ -262,6 +265,53 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
           key: const ValueKey('service_form_list'),
           padding: const EdgeInsets.fromLTRB(18, 8, 18, 25),
           children: [
+            if (!isEditing && widget.controller.templates.isNotEmpty) ...[
+              Text('Escolha um serviço do seu catálogo',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800)),
+              const SizedBox(height: 7),
+              DropdownButtonFormField<int?>(
+                key: ValueKey('template-$selectedTemplateId'),
+                initialValue: selectedTemplateId,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Serviço padrão (opcional)',
+                  prefixIcon: Icon(Icons.grid_view_outlined),
+                ),
+                items: [
+                  const DropdownMenuItem<int?>(
+                    value: null, child: Text('Pedido avulso')),
+                  for (final template in widget.controller.templates)
+                    DropdownMenuItem<int?>(
+                      value: template.id,
+                      child: Text(template.title,
+                        overflow: TextOverflow.ellipsis)),
+                ],
+                onChanged: (id) {
+                  setState(() {
+                    selectedTemplateId = id;
+                    if (id == null) return;
+                    final service = widget.controller.templates
+                        .firstWhere((template) => template.id == id);
+                    title.text = service.title;
+                    price.text = '${service.priceCents ~/ 100},'
+                        '${(service.priceCents % 100).toString().padLeft(2, '0')}';
+                    notes.text = service.notes;
+                    materials.text = service.materials;
+                    iconEmoji = service.iconEmoji;
+                    category = service.category;
+                    materialItems = service.materialItems.map((material) =>
+                      JobMaterial(
+                        name: material.name,
+                        quantityMilli: material.quantityMilli,
+                        unitPriceCents: material.unitPriceCents,
+                        payer: material.payer,
+                      )).toList();
+                  });
+                },
+              ),
+              const SizedBox(height: 15),
+            ],
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(16),

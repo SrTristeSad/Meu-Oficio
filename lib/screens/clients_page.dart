@@ -5,6 +5,7 @@ import '../core/utils/money.dart';
 import '../data/models.dart';
 import 'avatar_widgets.dart';
 import 'client_form_page.dart';
+import 'service_form_page.dart';
 import 'common.dart';
 
 class ClientsPage extends StatefulWidget {
@@ -230,6 +231,15 @@ class ClientDetailsPage extends StatelessWidget {
                   ),
                 ]),
               )),
+              const SizedBox(height: 10),
+              FilledButton.icon(
+                onPressed: () => Navigator.push(context,
+                  MaterialPageRoute<bool>(builder: (_) =>
+                    ServiceFormPage(controller: controller,
+                      initialClientId: client.id))),
+                icon: const Icon(Icons.add_task_outlined),
+                label: const Text('Novo pedido para este cliente'),
+              ),
               const SizedBox(height: 12),
               Text('Contato e endereço',
                 style: theme.textTheme.titleMedium?.copyWith(
