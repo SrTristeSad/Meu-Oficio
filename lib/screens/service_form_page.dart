@@ -297,6 +297,7 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
                     : null,
             ),
             DropdownButtonFormField<String>(
+              key: ValueKey('category-$category'),
               initialValue: category,
               isExpanded: true,
               decoration: const InputDecoration(
@@ -380,6 +381,7 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
                 ]),
               ),
             DropdownButtonFormField<int?>(
+              key: ValueKey('client-$clientId'),
               initialValue: clientId,
               isExpanded: true,
               decoration: const InputDecoration(
