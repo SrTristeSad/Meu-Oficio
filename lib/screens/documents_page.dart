@@ -185,6 +185,11 @@ class _DocumentsPageState extends State<DocumentsPage> {
           const SizedBox(height: 6),
           const Text('Os PDFs ficam na pasta privada do aplicativo. '
               'Você pode compartilhar sem escolher uma pasta ao gerar.'),
+          const SizedBox(height: 4),
+          Text('Importante: estes PDFs não estão incluídos no backup '
+              'criptografado atual. Compartilhe cópias para guardá-los '
+              'antes de trocar de aparelho ou desinstalar.',
+              style: theme.textTheme.bodySmall),
           FutureBuilder<List<File>>(
             key: ValueKey(savedRevision),
             future: store.list(),

@@ -106,6 +106,21 @@ class _OwnerProfilePageState extends State<OwnerProfilePage> {
     }
   }
 
+  Future<void> _skip() async {
+    if (saving) return;
+    setState(() => saving = true);
+    try {
+      await widget.controller.repository.setSetting('owner_onboarded', 'yes');
+      await widget.controller.refresh();
+      if (mounted) Navigator.pop(context, true);
+    } catch (error) {
+      if (mounted) {
+        showMessage(context, friendlyError(error));
+        setState(() => saving = false);
+      }
+    }
+  }
+
   Future<void> _save() async {
     if (saving) return;
     setState(() => saving = true);
@@ -149,12 +164,19 @@ class _OwnerProfilePageState extends State<OwnerProfilePage> {
           ? 'Bem-vindo ao Meu Ofício' : 'Meu perfil profissional')),
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.fromLTRB(17, 8, 17, 14),
-        child: FilledButton.icon(
-          onPressed: saving ? null : _save,
-          icon: const Icon(Icons.check),
-          label: Text(saving ? 'Salvando...' :
-              (widget.firstRun ? 'Começar a trabalhar' : 'Salvar meu perfil')),
-        ),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          SizedBox(width: double.infinity, child: FilledButton.icon(
+            onPressed: saving ? null : _save,
+            icon: const Icon(Icons.check),
+            label: Text(saving ? 'Salvando...' :
+                (widget.firstRun ? 'Começar a trabalhar' : 'Salvar meu perfil')),
+          )),
+          if (widget.firstRun)
+            TextButton(
+              onPressed: saving ? null : _skip,
+              child: const Text('Pular por enquanto'),
+            ),
+        ]),
       ),
       body: ListView(
         padding: const EdgeInsets.all(18),

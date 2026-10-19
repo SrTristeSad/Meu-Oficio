@@ -78,6 +78,8 @@ class _BackupPageState extends State<BackupPage> {
     }
   }
 
+  // A backup captures the structured SQLite records, not standalone PDF files.
+  // Those must be exported individually from Meus documentos.
   Future<Directory> _recoveryDirectory() async {
     final home = await getApplicationDocumentsDirectory();
     final folder = Directory('${home.path}/recovery');
