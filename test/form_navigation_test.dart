@@ -7,6 +7,8 @@ import 'package:meu_oficio/app/app_controller.dart';
 import 'package:meu_oficio/data/app_database.dart';
 import 'package:meu_oficio/data/management_repository.dart';
 import 'package:meu_oficio/screens/shell.dart';
+import 'package:meu_oficio/screens/client_form_page.dart';
+import 'package:meu_oficio/screens/service_form_page.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart' as ffi;
 
@@ -116,7 +118,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('client_create')));
     await advance(tester);
 
-    expect(find.text('Novo cliente'), findsOneWidget);
+    expect(find.byType(ClientFormPage), findsOneWidget);
     final name = find.byKey(const ValueKey('client_name_input'));
     await showInput(tester, name);
     await tester.enterText(name, 'Maria');
@@ -126,15 +128,15 @@ void main() {
     await submitAndWaitForClose(
       tester,
       button: find.byKey(const ValueKey('client_submit')),
-      form: find.text('Novo cliente'),
+      form: find.byType(ClientFormPage),
       saved: () => controller.clients.length == 1,
       operation: 'cadastro do cliente',
     );
 
     expect(controller.clients, hasLength(1));
     expect(controller.clients.single.name, 'Maria');
-    expect(find.text('Novo cliente'), findsNothing,
-        reason: 'O formulário deve fechar depois de salvar.');
+    expect(find.byType(ClientFormPage), findsNothing,
+        reason: 'O formulário do cliente deve fechar depois de salvar.');
     expect(find.text('Maria'), findsOneWidget);
 
     await tester.tap(find.text('Serviços').last);
@@ -159,7 +161,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('service_create')));
     await advance(tester);
 
-    expect(find.text('Novo pedido'), findsOneWidget);
+    expect(find.byType(ServiceFormPage), findsOneWidget);
 
     final serviceName = find.byKey(const ValueKey('service_name_input'));
     await showInput(tester, serviceName);
@@ -178,7 +180,7 @@ void main() {
     await submitAndWaitForClose(
       tester,
       button: find.byKey(const ValueKey('service_submit')),
-      form: find.text('Novo pedido'),
+      form: find.byType(ServiceFormPage),
       saved: () => controller.jobs.length == 1,
       operation: 'cadastro do pedido',
     );
@@ -187,8 +189,8 @@ void main() {
     expect(controller.jobs.single.title, 'Trocar lâmpada');
     expect(controller.jobs.single.iconEmoji, '🔧');
     expect(controller.jobs.single.priceCents, 8000);
-    expect(find.text('Novo pedido'), findsNothing,
-        reason: 'O formulário deve fechar depois de salvar.');
+    expect(find.byType(ServiceFormPage), findsNothing,
+        reason: 'O formulário do pedido deve fechar depois de salvar.');
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());
