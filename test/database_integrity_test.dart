@@ -1,0 +1,180 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:meu_oficio/core/backup/backup_service.dart';
+import 'package:meu_oficio/data/app_database.dart';
+import 'package:meu_oficio/data/management_repository.dart';
+import 'package:sqflite/sqflite.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(() {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  });
+
+  late Directory tempDir;
+  late String databasePath;
+  late Database database;
+  late ManagementRepository repository;
+
+  setUp(() async {
+    tempDir = await Directory.systemTemp.createTemp('meu_oficio_db_');
+    databasePath = '${tempDir.path}/tested.sqlite';
+    database = await const AppDatabase().open(pathOverride: databasePath);
+    repository = ManagementRepository(database);
+  });
+
+  tearDown(() async {
+    await database.close();
+    await tempDir.delete(recursive: true);
+  });
+
+  test('registro parcial, estorno e restrições de saldo', () async {
+    final clientId = await repository.addClient(name: 'Carlos');
+    final serviceId = await repository.addJob(
+      title: 'Manutenção',
+      priceCents: 15000,
+      clientId: clientId,
+    );
+
+    final paymentId = await repository.registerJobPayment(
+      jobId: serviceId,
+      amountCents: 6000,
+    );
+    expect((await repository.jobs()).single.paidCents, 6000);
+    expect((await repository.jobs()).single.outstandingCents, 9000);
+
+    await expectLater(
+      repository.registerJobPayment(jobId: serviceId, amountCents: 9001),
+      throwsStateError,
+    );
+    await expectLater(
+      repository.updateJob(
+        id: serviceId,
+        title: 'Manutenção',
+        priceCents: 4000,
+        clientId: clientId,
+        notes: '',
+      ),
+      throwsStateError,
+    );
+    await expectLater(
+      repository.updateJobStatus(serviceId, 'cancelled'),
+      throwsStateError,
+    );
+    expect((await repository.jobs()).single.status, 'open');
+
+    await repository.voidEntry(paymentId, 'Pagamento digitado errado');
+    expect((await repository.jobs()).single.paidCents, 0);
+    expect((await repository.jobs()).single.outstandingCents, 15000);
+    final payment = (await repository.entries()).single;
+    expect(payment.isVoid, isTrue);
+    expect(payment.voidReason, 'Pagamento digitado errado');
+
+    await repository.updateJobStatus(serviceId, 'cancelled');
+    expect((await repository.jobs()).single.status, 'cancelled');
+
+    final log = await database.query('audit_events');
+    expect(log.where((event) => event['action'] == 'void'), hasLength(1));
+  });
+
+  test('edições preservam IDs e geram auditoria', () async {
+    final id = await repository.addClient(name: 'Cliente inicial');
+    await repository.updateClient(
+      id: id, name: 'Cliente atualizado', phone: '11999999999', notes: 'Observações',
+    );
+    expect((await repository.clients()).single.name, 'Cliente atualizado');
+    final log = await database.query('audit_events');
+    expect(log.single['record_id'], id);
+    expect(log.single['record_type'], 'client');
+  });
+
+  test('restauração válida substitui tudo e preserva pagamentos', () async {
+    final clientId = await repository.addClient(name: 'Original');
+    final serviceId = await repository.addJob(
+        title: 'Serviço', priceCents: 10000, clientId: clientId);
+    await repository.registerJobPayment(
+        jobId: serviceId, amountCents: 4000);
+
+    final backup = BackupService(database);
+    final snapshot = await backup.snapshot();
+
+    await repository.addClient(name: 'Apagar na restauração');
+    await backup.restore(snapshot);
+
+    expect((await repository.clients()), hasLength(1));
+    expect((await repository.jobs()).single.paidCents, 4000);
+    expect((await repository.jobs()).single.outstandingCents, 6000);
+  });
+
+  test('erro no meio da restauração não apaga banco anterior', () async {
+    await repository.addClient(name: 'Registro importante');
+    final original = await BackupService(database).snapshot();
+    final broken = Map<String, Object?>.from(original);
+    final tables = Map<String, Object?>.from(original['tables'] as Map);
+    final clients = (tables['clients'] as List)
+        .map((item) => Map<String, Object?>.from(item as Map))
+        .toList();
+    clients.first['invalid_column'] = 1;
+    tables['clients'] = clients;
+    broken['tables'] = tables;
+
+    await expectLater(
+      BackupService(database).restore(broken),
+      throwsA(isA<Exception>()),
+    );
+
+    expect((await repository.clients()).single.name, 'Registro importante');
+  });
+
+  test('migração real do esquema v1 preserva registros', () async {
+    await database.close();
+    final old = await databaseFactoryFfi.openDatabase(databasePath);
+    await old.execute('''
+      CREATE TABLE clients (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL, phone TEXT NOT NULL DEFAULT '',
+        notes TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL)
+    ''');
+    await old.execute('''
+      CREATE TABLE jobs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        client_id INTEGER REFERENCES clients(id) ON DELETE SET NULL,
+        title TEXT NOT NULL,
+        price_cents INTEGER NOT NULL CHECK(price_cents >= 0),
+        status TEXT NOT NULL DEFAULT 'open',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL)
+    ''');
+    await old.execute('''
+      CREATE TABLE finance_entries (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        job_id INTEGER REFERENCES jobs(id) ON DELETE RESTRICT,
+        type TEXT NOT NULL,
+        amount_cents INTEGER NOT NULL,
+        note TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL)
+    ''');
+    await old.insert('clients', {
+      'id': 1, 'name': 'Preservado', 'phone': '',
+      'notes': '', 'created_at': 123,
+    });
+    await old.insert('finance_entries', {
+      'id': 7, 'job_id': null, 'type': 'income',
+      'amount_cents': 9900, 'note': '', 'created_at': 124,
+    });
+    await old.setVersion(1);
+    await old.close();
+
+    database = await const AppDatabase().open(pathOverride: databasePath);
+    repository = ManagementRepository(database);
+    expect(await database.getVersion(), 2);
+    expect((await repository.clients()).single.name, 'Preservado');
+    expect((await repository.entries()).single.amountCents, 9900);
+    expect((await repository.entries()).single.isVoid, isFalse);
+    expect(await database.query('audit_events'), isEmpty);
+  });
+}
