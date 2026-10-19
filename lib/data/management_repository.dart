@@ -67,6 +67,59 @@ class ManagementRepository {
     )).toList(growable: false);
   }
 
+
+  Future<List<ServiceTemplate>> serviceTemplates() async {
+    final rows = await db.query('service_templates',
+        orderBy: 'title COLLATE NOCASE ASC');
+    final materialRows = await db.query('service_template_materials', orderBy: 'id ASC');
+    final byTemplate = <int, List<JobMaterial>>{};
+    for (final row in materialRows) {
+      (byTemplate[row['template_id'] as int] ??= []).add(JobMaterial.fromRow(row));
+    }
+    return rows.map((row) => ServiceTemplate.fromRow(row,
+      List.unmodifiable(byTemplate[row['id'] as int] ?? const <JobMaterial>[]),
+    )).toList(growable: false);
+  }
+
+  Future<void> saveServiceTemplate({
+    int? id, required String title, required int priceCents,
+    required String notes, required String category,
+    required String iconEmoji, required String materials,
+    required List<JobMaterial> materialItems,
+  }) async {
+    _validateJob(title, priceCents, null);
+    _validateMaterials(materialItems);
+    await db.transaction((txn) async {
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final record = <String, Object?>{
+        'title': title.trim(), 'price_cents': priceCents,
+        'notes': notes.trim(), 'category': category.trim(),
+        'icon_emoji': iconEmoji, 'materials': materials.trim(),
+      };
+      int templateId;
+      if (id == null) {
+        templateId = await txn.insert('service_templates', {
+          ...record, 'created_at': now,
+        });
+      } else {
+        final count = await txn.update('service_templates', record,
+            where: 'id = ?', whereArgs: [id]);
+        if (count == 0) throw StateError('Serviço do catálogo não encontrado.');
+        templateId = id;
+        await txn.delete('service_template_materials',
+            where: 'template_id = ?', whereArgs: [id]);
+      }
+      for (final item in materialItems) {
+        await txn.insert('service_template_materials', {
+          'template_id': templateId, 'name': item.name.trim(),
+          'quantity_milli': item.quantityMilli,
+          'unit_price_cents': item.unitPriceCents,
+          'payer': item.payer, 'created_at': now,
+        });
+      }
+    });
+  }
+
   Future<List<FinanceEntry>> entries() async {
     final rows =
         await db.query('finance_entries', orderBy: 'created_at DESC, id DESC');
@@ -105,6 +158,7 @@ class ManagementRepository {
     required String title,
     required int priceCents,
     int? clientId,
+    int? templateId,
     String notes = '',
     String iconEmoji = '🔧',
     String category = '',
@@ -118,6 +172,7 @@ class ManagementRepository {
     return db.transaction((txn) async {
       final id = await txn.insert('jobs', {
       'client_id': clientId,
+      'template_id': templateId,
       'title': title.trim(),
       'price_cents': priceCents,
       'notes': notes.trim(),
@@ -434,7 +489,9 @@ class ManagementRepository {
   }
 
   Future<void> setSetting(String key, String value) async {
-    if (!{'pix_key', 'pix_name', 'pix_city', 'owner_avatar', 'owner_name'}.contains(key)) {
+    if (!{'pix_key', 'pix_name', 'pix_city', 'owner_avatar', 'owner_name',
+      'owner_profession', 'owner_business', 'owner_cnpj', 'owner_phone',
+      'owner_city', 'owner_photo_base64', 'owner_onboarded', 'custom_categories'}.contains(key)) {
       throw ArgumentError('Configuração inválida.');
     }
     await db.insert('app_settings', {

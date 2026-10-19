@@ -14,7 +14,7 @@ class AppDatabase {
     final databasePath = await _resolveDatabasePath(pathOverride);
     return openDatabase(
       databasePath,
-      version: 4,
+      version: 5,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -58,14 +58,16 @@ class AppDatabase {
         await _upgradeTo2(db);
         await _upgradeTo3(db);
         await _upgradeTo4(db);
+        await _upgradeTo5(db);
       },
       onUpgrade: (db, previous, next) async {
-        if (next != 4 || previous < 1 || previous > 3) {
+        if (next != 5 || previous < 1 || previous > 4) {
           throw StateError('Migração não implementada: $previous -> $next');
         }
         if (previous < 2) await _upgradeTo2(db);
         if (previous < 3) await _upgradeTo3(db);
-        await _upgradeTo4(db);
+        if (previous < 4) await _upgradeTo4(db);
+        await _upgradeTo5(db);
       },
     );
   }
@@ -159,5 +161,34 @@ class AppDatabase {
         created_at INTEGER NOT NULL
       )
     ''');
+  }
+  /// Catalog entries remain independent from historical orders.
+  static Future<void> _upgradeTo5(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE service_templates (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        title TEXT NOT NULL,
+        price_cents INTEGER NOT NULL CHECK(price_cents >= 0),
+        notes TEXT NOT NULL DEFAULT '',
+        category TEXT NOT NULL DEFAULT 'Geral',
+        icon_emoji TEXT NOT NULL DEFAULT '🔧',
+        materials TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE service_template_materials (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        template_id INTEGER NOT NULL REFERENCES service_templates(id) ON DELETE CASCADE,
+        name TEXT NOT NULL,
+        quantity_milli INTEGER NOT NULL CHECK(quantity_milli > 0),
+        unit_price_cents INTEGER NOT NULL CHECK(unit_price_cents >= 0),
+        payer TEXT NOT NULL CHECK(payer IN ('client', 'provider')),
+        created_at INTEGER NOT NULL
+      )
+    ''');
+    await db.execute('CREATE INDEX idx_template_materials ON service_template_materials(template_id)');
+    await db.execute('ALTER TABLE jobs ADD COLUMN template_id INTEGER REFERENCES service_templates(id) ON DELETE SET NULL');
+    await db.execute('CREATE INDEX idx_jobs_template ON jobs(template_id)');
   }
 }

@@ -43,6 +43,35 @@ class ClientRecord {
       );
 }
 
+/// Reusable service definition; creating an order copies the current defaults.
+class ServiceTemplate {
+  const ServiceTemplate({
+    required this.id, required this.title, required this.priceCents,
+    required this.notes, required this.category, required this.iconEmoji,
+    required this.materials, required this.createdAt, this.materialItems = const [],
+  });
+  final int id;
+  final String title;
+  final int priceCents;
+  final String notes;
+  final String category;
+  final String iconEmoji;
+  final String materials;
+  final int createdAt;
+  final List<JobMaterial> materialItems;
+  factory ServiceTemplate.fromRow(Map<String, Object?> row,
+      [List<JobMaterial> items = const []]) => ServiceTemplate(
+    id: row['id'] as int, title: row['title'] as String,
+    priceCents: row['price_cents'] as int,
+    notes: row['notes'] as String? ?? '',
+    category: row['category'] as String? ?? 'Geral',
+    iconEmoji: row['icon_emoji'] as String? ?? '🔧',
+    materials: row['materials'] as String? ?? '',
+    createdAt: row['created_at'] as int,
+    materialItems: items,
+  );
+}
+
 class JobRecord {
   const JobRecord({
     required this.id,
@@ -59,6 +88,7 @@ class JobRecord {
     this.materials = '',
     this.location = '',
     this.scheduledAt,
+    this.templateId,
     this.materialItems = const [],
   });
 
@@ -76,6 +106,7 @@ class JobRecord {
   final String materials;
   final String location;
   final int? scheduledAt;
+  final int? templateId;
   final List<JobMaterial> materialItems;
 
   int get materialTotalCents =>
@@ -113,6 +144,7 @@ class JobRecord {
         materials: row['materials'] as String? ?? '',
         location: row['location'] as String? ?? '',
         scheduledAt: row['scheduled_at'] as int?,
+        templateId: row['template_id'] as int?,
         materialItems: items,
       );
 }
