@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:printing/printing.dart';
+
 
 import '../app/app_controller.dart';
 import '../core/documents/pdf_documents.dart';
+import '../core/documents/document_store.dart';
 import '../core/utils/money.dart';
 import '../data/models.dart';
 import 'common.dart';
@@ -248,21 +249,32 @@ class _ServiceCard extends StatelessWidget {
     }
   }
 
-  Future<void> _shareQuote(BuildContext context) async {
+  Future<void> _saveDocument(BuildContext context, bool receipt) async {
     try {
-      final bytes = await PdfDocuments.quote(job);
-      await Printing.sharePdf(
-          bytes: bytes, filename: 'orcamento_${job.id}.pdf');
-    } catch (error) {
-      if (context.mounted) showMessage(context, friendlyError(error));
-    }
-  }
-
-  Future<void> _shareReceipt(BuildContext context) async {
-    try {
-      final bytes = await PdfDocuments.receipt(job);
-      await Printing.sharePdf(
-          bytes: bytes, filename: 'recibo_${job.id}.pdf');
+      final store = const DocumentStore();
+      final bytes = receipt
+          ? await PdfDocuments.receipt(job) : await PdfDocuments.quote(job);
+      final file = await store.save(
+          '${receipt ? 'recibo' : 'orcamento'}_${job.id}.pdf', bytes);
+      if (!context.mounted) return;
+      final share = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: const Text('Documento salvo'),
+          content: const Text('O PDF foi guardado em Meu Ofício / Documentos. '
+              'Deseja compartilhar agora?'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialog, false),
+              child: const Text('Depois')),
+            FilledButton.icon(
+              onPressed: () => Navigator.pop(dialog, true),
+              icon: const Icon(Icons.share),
+              label: const Text('Compartilhar'),
+            ),
+          ],
+        ),
+      );
+      if (share == true) await store.share(file);
     } catch (error) {
       if (context.mounted) showMessage(context, friendlyError(error));
     }
@@ -425,13 +437,13 @@ class _ServiceCard extends StatelessWidget {
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 6, children: [
           OutlinedButton.icon(
-            onPressed: () => _shareQuote(context),
+            onPressed: () => _saveDocument(context, false),
             icon: const Icon(Icons.picture_as_pdf_outlined),
             label: const Text('Orçamento'),
           ),
           if (job.paidCents > 0)
             OutlinedButton.icon(
-              onPressed: () => _shareReceipt(context),
+              onPressed: () => _saveDocument(context, true),
               icon: const Icon(Icons.receipt_long_outlined),
               label: const Text('Recibo'),
             ),
