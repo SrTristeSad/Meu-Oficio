@@ -136,12 +136,19 @@ class _HomePageState extends State<HomePage> {
                   const Text('Lucro líquido registrado',
                     style: TextStyle(color: Colors.white70, fontSize: 14)),
                   const SizedBox(height: 5),
-                  FittedBox(
-                    fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
-                    child: Text(Money.format(net),
-                      style: const TextStyle(color: Colors.white,
-                        fontWeight: FontWeight.w900, fontSize: 40,
-                        letterSpacing: -1.6))),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 220),
+                    switchInCurve: Curves.easeOutCubic,
+                    child: FittedBox(
+                      key: ValueKey('${period.name}-$net'),
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(Money.format(net),
+                        style: const TextStyle(color: Colors.white,
+                          fontWeight: FontWeight.w900, fontSize: 40,
+                          letterSpacing: -1.6)),
+                    ),
+                  ),
                   const SizedBox(height: 16),
                   Row(children: [
                     const Text('Recebido',
