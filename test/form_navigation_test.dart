@@ -31,6 +31,7 @@ void main() {
       pathOverride: '${folder.path}/forms.sqlite',
     );
     controller = AppController(ManagementRepository(db));
+    await controller.repository.setSetting('owner_onboarded', 'yes');
     await controller.refresh();
   });
 
@@ -100,10 +101,12 @@ void main() {
 
     await tester.tap(find.text('Serviços').last);
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Pedidos').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('service_create')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Novo serviço'), findsOneWidget);
+    expect(find.text('Novo pedido'), findsOneWidget);
 
     final serviceName = find.byKey(const ValueKey('service_name_input'));
     await showInput(tester, serviceName);
