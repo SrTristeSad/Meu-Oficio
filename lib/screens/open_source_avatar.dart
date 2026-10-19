@@ -5,7 +5,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 /// Official DiceBear generator + Open Peeps (Pablo Stanley, CC0 1.0).
 /// Everything is rendered on-device; no remote avatar service is called.
-/// The old portrait:<n> IDs continue to work through PortraitAvatar.
+/// Old `portrait:<n>` IDs continue to work through `PortraitAvatar`.
 class OpenPeepsAvatar extends StatelessWidget {
   const OpenPeepsAvatar({super.key, required this.id, this.size = 64});
 
