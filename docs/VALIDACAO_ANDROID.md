@@ -50,3 +50,31 @@ operações em isolate ainda estavam pendentes, provocando
 Se os dois testes passarem, execute `BUILDAR.bat` para validar **toda** a
 suíte e gerar o APK. Os testes não foram desativados e ainda conferem os
 valores efetivamente persistidos no banco de teste.
+
+## A etapa 6 parece congelada
+
+Quando o BAT chega a `[6/6] Compilando APK Android para depuração`,
+o Gradle pode ficar vários minutos trabalhando na primeira compilação.
+O script anterior redirecionava **toda** a saída para o log, por isso
+a janela parecia congelada. Isso não significa necessariamente erro.
+
+Nesta versão, `BUILDAR.bat` chama um auxiliar PowerShell que imprime
+mensagens de acompanhamento a cada ~15 segundos enquanto o processo
+estiver em execução, preservando o log `build_logs/validacao_android.log`.
+
+Para conferir o processo em execução na versão antiga, abra
+outra janela PowerShell na raiz do projeto e rode:
+
+```powershell
+Get-Content .\build_logs\validacao_android.log -Tail 30 -Wait
+```
+
+A primeira compilação pode levar 5–20 minutos ou mais dependendo
+do PC, downloads e cache. Não encerre a janela só porque não aparece
+texto novo. Confira atividade de CPU/disco e novas linhas no log.
+
+Além disso, a versão nova **preserva o cache de compilação** entre
+execuções. Apenas use `LIMPAR_E_BUILDAR.bat` para forçar `flutter clean`
+quando houver corrupção de cache ou incompatibilidade de plugins.
+O APK de teste, quando compilado com sucesso, fica em
+`build/app/outputs/flutter-apk/app-debug.apk`.

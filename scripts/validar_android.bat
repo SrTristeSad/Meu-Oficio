@@ -26,10 +26,17 @@ set "STEP=flutter create"
 echo [2/6] Gerando arquivos Android, sem sobrescrever seu codigo...
 call flutter create --platforms=android --project-name meu_oficio --org com.srtriste . >> "%LOG%" 2>&1
 if errorlevel 1 goto :failed
-set "STEP=flutter clean"
-echo [3/6] Limpando compilacoes antigas e registros de plugin...
-call flutter clean >> "%LOG%" 2>&1
-if errorlevel 1 goto :failed
+set "STEP=cache de compilacao"
+echo [3/6] Conferindo cache de compilacao...
+if /I "%LIMPAR_BUILD%"=="1" (
+  echo [INFO] Limpeza completa solicitada.
+  set "STEP=flutter clean"
+  call flutter clean >> "%LOG%" 2>&1
+  if errorlevel 1 goto :failed
+) else (
+  echo [INFO] Preservando cache para acelerar builds posteriores.
+  echo Cache preservado; para limpar use LIMPAR_E_BUILDAR.bat. >> "%LOG%"
+)
 set "STEP=flutter pub get"
 echo [4/6] Baixando dependencias e atualizando plugins...
 call flutter pub get >> "%LOG%" 2>&1
@@ -42,9 +49,16 @@ set "STEP=flutter test"
 call flutter test --reporter expanded >> "%LOG%" 2>&1
 if errorlevel 1 goto :failed
 echo [6/6] Compilando APK Android para depuracao...
+echo [INFO] Esta etapa pode levar 5 a 20 minutos no primeiro build.
+echo [INFO] Aguardando o Gradle; vou mostrar atualizacoes periodicas.
 set "STEP=flutter build apk"
-call flutter build apk --debug >> "%LOG%" 2>&1
+powershell -NoProfile -ExecutionPolicy Bypass -File "scripts\compilar_apk_com_progresso.ps1" -LogPath "%LOG%"
 if errorlevel 1 goto :failed
+if not exist "build\app\outputs\flutter-apk\app-debug.apk" (
+  echo [ERRO] O comando terminou, mas nao encontrei app-debug.apk.
+  echo [ERRO] Arquivo APK ausente >> "%LOG%"
+  goto :failed
+)
 echo.
 echo [OK] Analise e testes aprovados, APK gerado.
 echo APK: build\app\outputs\flutter-apk\app-debug.apk
