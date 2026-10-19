@@ -70,6 +70,31 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
     super.dispose();
   }
 
+
+  Future<void> chooseIcon() async {
+    final chosen = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Ícone do serviço'),
+        content: SingleChildScrollView(
+          child: EmojiChooser(
+            choices: icons,
+            value: iconEmoji,
+            onSelected: (value) => Navigator.pop(dialogContext, value),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancelar')),
+        ],
+      ),
+    );
+    if (chosen != null && mounted) {
+      setState(() => iconEmoji = chosen);
+    }
+  }
+
   Future<void> selectDate() async {
     final current = scheduledAt == null
         ? DateTime.now()
@@ -169,12 +194,11 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
                   const SizedBox(height: 6),
                   Text('Escolha um símbolo fácil de reconhecer',
                     style: theme.textTheme.bodySmall),
-                  const SizedBox(height: 14),
-                  EmojiChooser(
-                    choices: icons,
-                    value: iconEmoji,
-                    onSelected: (value) => setState(
-                        () => iconEmoji = value),
+                  const SizedBox(height: 13),
+                  OutlinedButton.icon(
+                    onPressed: busy ? null : chooseIcon,
+                    icon: const Icon(Icons.emoji_emotions_outlined),
+                    label: const Text('Trocar ícone'),
                   ),
                 ]),
               ),

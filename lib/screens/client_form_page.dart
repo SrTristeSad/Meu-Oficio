@@ -69,6 +69,34 @@ class _ClientFormPageState extends State<ClientFormPage> {
     super.dispose();
   }
 
+
+  Future<void> chooseAvatar() async {
+    final chosen = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Escolher avatar'),
+        content: SingleChildScrollView(
+          child: EmojiChooser(
+            choices: avatarChoices,
+            value: avatarEmoji,
+            onSelected: (value) => Navigator.pop(dialogContext, value),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancelar')),
+        ],
+      ),
+    );
+    if (chosen != null && mounted) {
+      setState(() {
+        avatarEmoji = chosen;
+        photoBase64 = '';
+      });
+    }
+  }
+
   Future<void> pickPhoto() async {
     if (busy) return;
     try {
@@ -189,16 +217,16 @@ class _ClientFormPageState extends State<ClientFormPage> {
                   Text('Escolha um avatar ou uma foto do cliente',
                       style: theme.textTheme.bodySmall),
                   const SizedBox(height: 13),
-                  EmojiChooser(
-                    choices: avatarChoices,
-                    value: photoBase64.isNotEmpty ? '' : avatarEmoji,
-                    onSelected: (value) => setState(() {
-                      avatarEmoji = value;
-                      photoBase64 = '';
-                    }),
-                  ),
-                  const SizedBox(height: 12),
-                  Wrap(spacing: 9, children: [
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 9,
+                    runSpacing: 7,
+                    children: [
+                    OutlinedButton.icon(
+                      onPressed: busy ? null : chooseAvatar,
+                      icon: const Icon(Icons.face_retouching_natural_outlined),
+                      label: const Text('Escolher avatar'),
+                    ),
                     OutlinedButton.icon(
                       onPressed: busy ? null : pickPhoto,
                       icon: const Icon(Icons.add_photo_alternate_outlined),
@@ -251,30 +279,41 @@ class _ClientFormPageState extends State<ClientFormPage> {
               controller: phone, label: 'Telefone / WhatsApp',
               icon: Icons.phone_outlined, keyboardType: TextInputType.phone,
               hint: '(00) 90000-0000'),
-            field(
-              controller: email, label: 'E-mail',
-              icon: Icons.mail_outline,
-              keyboardType: TextInputType.emailAddress,
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) return null;
-                final s = value.trim();
-                return s.contains('@') && s.split('@').last.contains('.')
-                    ? null : 'Informe um e-mail válido';
-              }),
-            field(
-              controller: address, label: 'Endereço do cliente',
-              icon: Icons.location_on_outlined,
-              hint: 'Rua, número, bairro e cidade',
-              lines: 2),
-            field(
-              controller: document, label: 'CPF / CNPJ (opcional)',
-              icon: Icons.badge_outlined,
-              keyboardType: TextInputType.text),
-            field(
-              controller: notes, label: 'Anotações sobre o cliente',
-              icon: Icons.notes_outlined,
-              hint: 'Preferências, orientações, informações úteis',
-              lines: 3),
+            Card(
+              child: ExpansionTile(
+                initiallyExpanded: editing,
+                title: const Text('Mais informações (opcional)'),
+                subtitle: const Text('E-mail, endereço, documento e anotações'),
+                leading: const Icon(Icons.tune_outlined),
+                childrenPadding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
+                children: [
+                  field(
+                    controller: email, label: 'E-mail',
+                    icon: Icons.mail_outline,
+                    keyboardType: TextInputType.emailAddress,
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) return null;
+                      final valueTrimmed = value.trim();
+                      return valueTrimmed.contains('@') &&
+                              valueTrimmed.split('@').last.contains('.')
+                          ? null : 'Informe um e-mail válido';
+                    }),
+                  field(
+                    controller: address, label: 'Endereço do cliente',
+                    icon: Icons.location_on_outlined,
+                    hint: 'Rua, número, bairro e cidade',
+                    lines: 2),
+                  field(
+                    controller: document, label: 'CPF / CNPJ',
+                    icon: Icons.badge_outlined),
+                  field(
+                    controller: notes, label: 'Anotações sobre o cliente',
+                    icon: Icons.notes_outlined,
+                    hint: 'Preferências, orientações, informações úteis',
+                    lines: 3),
+                ],
+              ),
+            ),
             const SizedBox(height: 8),
             FilledButton.icon(
               onPressed: busy ? null : save,
