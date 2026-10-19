@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -48,21 +49,42 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
   }
 
-  /// Let the local SQLite operation finish on the real async event loop,
-  /// then assert that the controller (and therefore the UI) actually updated.
-  Future<void> waitForWrite(
-    WidgetTester tester,
-    bool Function() complete,
-    String operation,
-  ) async {
-    await tester.runAsync(() async {
-      for (var i = 0; i < 100 && !complete(); i++) {
-        await Future<void>.delayed(const Duration(milliseconds: 20));
+  /// Wait until refresh() has completed, rather than the intermediate
+  /// assignment to controller.clients/jobs. The forms close only after the
+  /// whole refresh returns, so observing the list size alone races Navigator.pop.
+  Future<void> submitAndWaitForClose(
+    WidgetTester tester, {
+    required Finder button,
+    required Finder form,
+    required bool Function() saved,
+    required String operation,
+  }) async {
+    final refreshed = Completer<void>();
+    void onRefresh() {
+      if (saved() && !refreshed.isCompleted) refreshed.complete();
+    }
+
+    controller.addListener(onRefresh);
+    try {
+      await tester.tap(button);
+      await tester.runAsync(() async {
+        await refreshed.future.timeout(const Duration(seconds: 8));
+      });
+
+      // The listener fires at notifyListeners(), just before the save Future
+      // resolves and Navigator.pop starts the route's exit animation.
+      for (var frame = 0; frame < 12; frame++) {
+        await advance(tester);
+        if (form.evaluate().isEmpty) break;
       }
-    });
-    await advance(tester);
-    expect(complete(), isTrue,
-        reason: 'O $operation não terminou em até 2 segundos.');
+
+      expect(saved(), isTrue,
+          reason: 'O $operation não foi persistido no SQLite.');
+      expect(form, findsNothing,
+          reason: 'O formulário deve fechar depois de concluir $operation.');
+    } finally {
+      controller.removeListener(onRefresh);
+    }
   }
 
   Future<void> showInput(
@@ -101,9 +123,13 @@ void main() {
     await closeKeyboard(tester);
 
     expect(tester.widget<TextFormField>(name).controller!.text, 'Maria');
-    await tester.tap(find.byKey(const ValueKey('client_submit')));
-    await waitForWrite(tester, () => controller.clients.length == 1,
-        'cadastro do cliente');
+    await submitAndWaitForClose(
+      tester,
+      button: find.byKey(const ValueKey('client_submit')),
+      form: find.text('Novo cliente'),
+      saved: () => controller.clients.length == 1,
+      operation: 'cadastro do cliente',
+    );
 
     expect(controller.clients, hasLength(1));
     expect(controller.clients.single.name, 'Maria');
@@ -149,9 +175,13 @@ void main() {
 
     expect(tester.widget<TextFormField>(price).controller!.text, '80,00');
 
-    await tester.tap(find.byKey(const ValueKey('service_submit')));
-    await waitForWrite(tester, () => controller.jobs.length == 1,
-        'cadastro do pedido');
+    await submitAndWaitForClose(
+      tester,
+      button: find.byKey(const ValueKey('service_submit')),
+      form: find.text('Novo pedido'),
+      saved: () => controller.jobs.length == 1,
+      operation: 'cadastro do pedido',
+    );
 
     expect(controller.jobs, hasLength(1));
     expect(controller.jobs.single.title, 'Trocar lâmpada');
