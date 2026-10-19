@@ -18,18 +18,38 @@ class AppController extends ChangeNotifier {
   final ManagementRepository repository;
 
   List<ClientRecord> clients = const [];
+  List<ServiceTemplate> templates = const [];
   List<JobRecord> jobs = const [];
   List<FinanceEntry> entries = const [];
   String ownerName = '';
   String ownerAvatar = 'portrait:0';
+  String ownerProfession = '';
+  String ownerBusiness = '';
+  String ownerCnpj = '';
+  String ownerPhone = '';
+  String ownerCity = '';
+  String ownerPhotoBase64 = '';
+  bool ownerOnboarded = false;
+  List<String> customCategories = const [];
 
   Future<void> refresh() async {
     clients = await repository.clients();
+    templates = await repository.serviceTemplates();
     jobs = await repository.jobs();
     entries = await repository.entries();
     ownerName = await repository.getSetting('owner_name');
     final savedAvatar = await repository.getSetting('owner_avatar');
     ownerAvatar = savedAvatar.isEmpty ? 'portrait:0' : savedAvatar;
+    ownerProfession = await repository.getSetting('owner_profession');
+    ownerBusiness = await repository.getSetting('owner_business');
+    ownerCnpj = await repository.getSetting('owner_cnpj');
+    ownerPhone = await repository.getSetting('owner_phone');
+    ownerCity = await repository.getSetting('owner_city');
+    ownerPhotoBase64 = await repository.getSetting('owner_photo_base64');
+    ownerOnboarded = (await repository.getSetting('owner_onboarded')) == 'yes';
+    final categories = await repository.getSetting('custom_categories');
+    customCategories = categories.isEmpty ? const [] :
+        categories.split('|').where((c) => c.isNotEmpty).toList();
     notifyListeners();
   }
 
@@ -98,6 +118,7 @@ class AppController extends ChangeNotifier {
     required String title,
     required int priceCents,
     required int? clientId,
+    int? templateId,
     required String notes,
     required String iconEmoji,
     required String category,
@@ -109,7 +130,7 @@ class AppController extends ChangeNotifier {
     if (id == null) {
       await repository.addJob(
         title: title, priceCents: priceCents, clientId: clientId,
-        notes: notes, iconEmoji: iconEmoji, category: category,
+        templateId: templateId, notes: notes, iconEmoji: iconEmoji, category: category,
         materials: materials, location: location, scheduledAt: scheduledAt,
         materialItems: materialItems,
       );
@@ -124,6 +145,56 @@ class AppController extends ChangeNotifier {
     await refresh();
   }
 
+
+
+  Future<void> saveTemplate({
+    int? id, required String title, required int priceCents,
+    required String notes, required String iconEmoji,
+    required String category, required String materials,
+    required List<JobMaterial> materialItems,
+  }) async {
+    await repository.saveServiceTemplate(
+      id: id, title: title, priceCents: priceCents,
+      notes: notes, iconEmoji: iconEmoji, category: category,
+      materials: materials, materialItems: materialItems,
+    );
+    await refresh();
+  }
+
+  Future<void> saveOwnerBusiness({
+    required String name, required String avatar,
+    required String profession, required String business,
+    required String cnpj, required String phone, required String city,
+    required String photoBase64,
+  }) async {
+    if (name.trim().isEmpty) throw ArgumentError('Informe seu nome profissional.');
+    final clean = cnpj.replaceAll(RegExp(r'\D'), '');
+    if (clean.isNotEmpty && clean.length != 14) {
+      throw ArgumentError('O CNPJ deve ter 14 dígitos.');
+    }
+    if (photoBase64.length > 400000) throw ArgumentError('Foto muito grande.');
+    for (final pair in <String, String>{
+      'owner_name': name, 'owner_avatar': avatar,
+      'owner_profession': profession, 'owner_business': business,
+      'owner_cnpj': clean, 'owner_phone': phone,
+      'owner_city': city, 'owner_photo_base64': photoBase64,
+      'owner_onboarded': 'yes',
+    }.entries) {
+      await repository.setSetting(pair.key, pair.value);
+    }
+    await refresh();
+  }
+
+  Future<void> addCategory(String category) async {
+    final clean = category.trim();
+    if (clean.isEmpty || clean.length > 45 || clean.contains('|')) {
+      throw ArgumentError('Informe uma categoria válida.');
+    }
+    if (customCategories.any((c) => c.toLowerCase() == clean.toLowerCase())) return;
+    await repository.setSetting('custom_categories',
+        [...customCategories, clean].join('|'));
+    await refresh();
+  }
 
   Future<void> updateOwnerProfile(String name, String avatar) async {
     if (name.trim().length > 70) throw ArgumentError('Nome muito longo.');
@@ -190,6 +261,19 @@ class AppController extends ChangeNotifier {
       .fold(0, (sum, e) => sum + e.amountCents);
 
   int get monthResult => monthIncome - monthExpense;
+
+  int amountFor(ChartPeriod period, String type) {
+    final now = DateTime.now();
+    final start = switch (period) {
+      ChartPeriod.week => DateTime(now.year, now.month,
+          now.day - now.weekday + 1),
+      ChartPeriod.month => DateTime(now.year, now.month),
+      ChartPeriod.year => DateTime(now.year),
+    };
+    return entries.where((e) => !e.isVoid && e.type == type &&
+        e.createdAt >= start.millisecondsSinceEpoch)
+        .fold(0, (int sum, e) => sum + e.amountCents);
+  }
 
   int get receivables =>
       jobs.fold(0, (sum, job) => sum + job.outstandingCents);

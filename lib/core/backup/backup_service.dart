@@ -26,6 +26,8 @@ class BackupService {
     'job_materials',
     'payment_proofs',
     'app_settings',
+    'service_templates',
+    'service_template_materials',
   ];
 
   /// Reads all four tables within one consistent SQLite transaction.
@@ -38,7 +40,7 @@ class BackupService {
       return values;
     }, exclusive: false);
     return {
-      'schema': 4,
+      'schema': 5,
       'created_at': DateTime.now().toUtc().toIso8601String(),
       'tables': rows,
     };
@@ -125,8 +127,11 @@ class BackupService {
     final tables = snapshot['tables'] as Map;
     final raw = tables[name];
     // Backups from SQLite v2/v3 predate the new v4 tables.
-    if (raw == null && snapshot['schema'] != 4 &&
-        {'job_materials', 'payment_proofs', 'app_settings'}.contains(name)) {
+    if (raw == null && (
+        (snapshot['schema'] as int) < 4 &&
+          {'job_materials', 'payment_proofs', 'app_settings'}.contains(name) ||
+        (snapshot['schema'] as int) < 5 &&
+          {'service_templates', 'service_template_materials'}.contains(name))) {
       return const [];
     }
     if (raw is! List || raw.length > maxRecordsPerTable) {
@@ -141,8 +146,19 @@ class BackupService {
     ];
   }
 
+  static void _validateTemplate(Map<String, Object?> row) {
+    if (row['id'] is! int || (row['id'] as int) <= 0 ||
+        row['created_at'] is! int ||
+        row['title'] is! String || (row['title'] as String).trim().isEmpty ||
+        row['price_cents'] is! int || (row['price_cents'] as int) < 0 ||
+        row['notes'] is! String || row['category'] is! String ||
+        row['icon_emoji'] is! String || row['materials'] is! String) {
+      throw const FormatException('Dados de catálogo inválidos.');
+    }
+  }
+
   static void _validate(Map<String, Object?> snapshot) {
-    if (!{2, 3, 4}.contains(snapshot['schema']) || snapshot['tables'] is! Map) {
+    if (!{2, 3, 4, 5}.contains(snapshot['schema']) || snapshot['tables'] is! Map) {
       throw const FormatException('Estrutura de backup incompatível.');
     }
     final clients = _table(snapshot, 'clients');
@@ -152,6 +168,27 @@ class BackupService {
     final materials = _table(snapshot, 'job_materials');
     final proofs = _table(snapshot, 'payment_proofs');
     final settings = _table(snapshot, 'app_settings');
+    final templates = _table(snapshot, 'service_templates');
+    final templateMaterials = _table(snapshot, 'service_template_materials');
+    final templateIds = <int>{};
+    for (final row in templates) {
+      _validateTemplate(row);
+      if (!templateIds.add(row['id'] as int)) {
+        throw const FormatException('Serviço repetido no catálogo.');
+      }
+    }
+    final templateMaterialIds = <int>{};
+    for (final row in templateMaterials) {
+      final id = row['id'];
+      if (id is! int || id <= 0 || !templateMaterialIds.add(id) ||
+          row['created_at'] is! int || !templateIds.contains(row['template_id']) ||
+          row['name'] is! String ||
+          row['quantity_milli'] is! int || (row['quantity_milli'] as int) <= 0 ||
+          row['unit_price_cents'] is! int || (row['unit_price_cents'] as int) < 0 ||
+          !{'client', 'provider'}.contains(row['payer'])) {
+        throw const FormatException('Material do catálogo inválido.');
+      }
+    }
     final clientIds = <int>{};
     final jobIds = <int>{};
 
@@ -186,6 +223,10 @@ class BackupService {
     }
     for (final row in jobs) {
       checkBase(row);
+      if ((snapshot['schema'] as int) >= 5 &&
+          row['template_id'] != null && !templateIds.contains(row['template_id'])) {
+        throw const FormatException('Pedido referencia catálogo desconhecido.');
+      }
       if ((snapshot['schema'] as int) >= 3 &&
           (row['icon_emoji'] is! String ||
           row['category'] is! String ||
@@ -284,10 +325,18 @@ class BackupService {
     _validate(snapshot);
     await db.transaction((txn) async {
       // Delete in dependency order, insert in reverse order.
-      for (final table in _tables.reversed) {
+      for (final table in [
+        'payment_proofs', 'job_materials', 'finance_entries', 'jobs',
+        'service_template_materials', 'service_templates',
+        'audit_events', 'clients', 'app_settings',
+      ]) {
         await txn.delete(table);
       }
-      for (final table in _tables) {
+      for (final table in [
+        'clients', 'service_templates', 'jobs', 'finance_entries',
+        'audit_events', 'job_materials', 'payment_proofs',
+        'app_settings', 'service_template_materials',
+      ]) {
         final data = _table(snapshot, table);
         final batch = txn.batch();
         for (final row in data) {
