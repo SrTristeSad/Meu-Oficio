@@ -8,7 +8,7 @@ Aplicativo Android de gestão de trabalhadores autônomos, **offline-first**, co
 
 - Interface Flutter com tema claro/escuro, painel Início, Clientes, Serviços, Finanças e Mais.
 - SQLite: cadastro e edição de clientes/serviços, status, valores a receber, receitas, despesas e pagamentos parciais.
-- Migração SQLite v1→v2: estornos marcados e auditados, sem apagar a história financeira.
+- Migrações SQLite v1→v2→v3: estornos marcados e auditados, sem apagar a história financeira.
 - Gráficos semanais, mensais e anuais com receitas/despesas reais.
 - Geração de orçamento, recibo de **recebimento registrado manualmente** e relatório financeiro em **PDF offline**, compartilháveis.
 - Backups portáteis criptografados (.oficio), restauração completa com confirmação e cópia pré-restauração local.

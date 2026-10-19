@@ -4,7 +4,7 @@
 Flutter + SQLite local. `AppController` mantém visualizações atualizadas quando cadastros mudam. Persistência fica no repositório; o núcleo segue operável sem login, rede ou plugins.
 
 ## Integridade financeira
-Banco v2 com migração explícita v1→v2. Valores são guardados em centavos inteiros. Recebimento vinculado a serviço usa transação SQL. Lançamentos errados são marcados como estornados (`is_void=1`), preservando valor, motivo e auditoria. Somatórias excluem estornos. Cancelamentos com pagamentos ativos são bloqueados.
+Banco v3, com migrações sequenciais v1→v2→v3 e v2→v3. Valores são guardados em centavos inteiros. Recebimento vinculado a serviço usa transação SQL. Lançamentos errados são marcados como estornados (`is_void=1`), preservando valor, motivo e auditoria. Somatórias excluem estornos. Cancelamentos com pagamentos ativos são bloqueados.
 
 ## PDF offline
 `PdfDocuments`: orçamento, recibo de pagamento declarado pelo profissional e relatório por período. O pacote `printing` compartilha PDFs; não há dependência de fontes baixadas da internet. Documentos não são fiscais e não constituem verificação bancária.
@@ -19,3 +19,8 @@ Banco v2 com migração explícita v1→v2. Valores são guardados em centavos i
 
 ## Restrições
 Não usar Docker nem GitHub Actions. Não guardar, transferir ou intermediar dinheiro dos autônomos. Manter funcionalidades essenciais gratuitas. Validação no Android físico é requisito antes do primeiro lançamento.
+
+## Clientes e serviços (SQLite v3)
+Os novos campos de identificação visual, contato, materiais e planejamento usam ALTER TABLE com defaults para não descartar históricos anteriores. Avatares emoji são textos Unicode; fotos opcionais são JPEG reduzidos e guardados em base64 dentro de clients, portanto acompanham o backup. A auditoria não armazena a foto anterior.
+
+O `MaterialApp` controla o tema, enquanto formulários de cadastro, edição e pagamento são páginas com `State.dispose` próprio, evitando descartar controladores durante a animação de fechamento de modal.
