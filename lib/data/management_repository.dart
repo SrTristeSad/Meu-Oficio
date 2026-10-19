@@ -47,6 +47,13 @@ class ManagementRepository {
   }
 
   Future<List<JobRecord>> jobs() async {
+    final materials = await db.query('job_materials',
+        orderBy: 'id ASC');
+    final byJob = <int, List<JobMaterial>>{};
+    for (final row in materials) {
+      (byJob[row['job_id'] as int] ??= []).add(
+          JobMaterial.fromRow(row));
+    }
     final rows = await db.rawQuery('''
       SELECT j.*, c.name AS client_name,
         COALESCE((SELECT SUM(e.amount_cents) FROM finance_entries e
@@ -55,7 +62,9 @@ class ManagementRepository {
       LEFT JOIN clients c ON c.id = j.client_id
       ORDER BY j.created_at DESC
     ''');
-    return rows.map(JobRecord.fromRow).toList(growable: false);
+    return rows.map((row) => JobRecord.fromRow(
+      row, List.unmodifiable(byJob[row['id'] as int] ?? const <JobMaterial>[]),
+    )).toList(growable: false);
   }
 
   Future<List<FinanceEntry>> entries() async {
@@ -102,9 +111,12 @@ class ManagementRepository {
     String materials = '',
     String location = '',
     int? scheduledAt,
-  }) {
+    List<JobMaterial> materialItems = const [],
+  }) async {
     _validateJob(title, priceCents, scheduledAt);
-    return db.insert('jobs', {
+    _validateMaterials(materialItems);
+    return db.transaction((txn) async {
+      final id = await txn.insert('jobs', {
       'client_id': clientId,
       'title': title.trim(),
       'price_cents': priceCents,
@@ -116,6 +128,9 @@ class ManagementRepository {
       'scheduled_at': scheduledAt,
       'status': 'open',
       'created_at': DateTime.now().millisecondsSinceEpoch,
+      });
+      await _replaceMaterials(txn, id, materialItems);
+      return id;
     });
   }
 
@@ -165,8 +180,10 @@ class ManagementRepository {
     String materials = '',
     String location = '',
     int? scheduledAt,
+    List<JobMaterial>? materialItems,
   }) async {
     _validateJob(title, priceCents, scheduledAt);
+    if (materialItems != null) _validateMaterials(materialItems);
     await db.transaction((transaction) async {
       final previous = await transaction.query('jobs',
           where: 'id = ?', whereArgs: [id], limit: 1);
@@ -189,6 +206,9 @@ class ManagementRepository {
         'materials': materials.trim(), 'location': location.trim(),
         'scheduled_at': scheduledAt,
       }, where: 'id = ?', whereArgs: [id]);
+      if (materialItems != null) {
+        await _replaceMaterials(transaction, id, materialItems);
+      }
       await _audit(transaction, 'update', 'job', id, previous.first);
     });
   }
@@ -217,6 +237,8 @@ class ManagementRepository {
       if (rows.first['is_void'] == 1) {
         throw StateError('Este lançamento já foi estornado.');
       }
+      await transaction.update('job_materials', {'expense_entry_id': null},
+          where: 'expense_entry_id = ?', whereArgs: [id]);
       await transaction.update('finance_entries', {
         'is_void': 1,
         'void_reason': reason.trim(),
@@ -309,5 +331,142 @@ class ManagementRepository {
         'created_at': DateTime.now().millisecondsSinceEpoch,
       });
     });
+  }
+
+  static void _validateMaterials(List<JobMaterial> items) {
+    if (items.length > 150) {
+      throw ArgumentError('Um serviço aceita até 150 itens.');
+    }
+    for (final item in items) {
+      if (item.name.trim().isEmpty || item.name.length > 100 ||
+          item.quantityMilli <= 0 || item.quantityMilli > 100000000 ||
+          item.unitPriceCents < 0 || item.unitPriceCents > 1000000000 ||
+          !{'client', 'provider'}.contains(item.payer)) {
+        throw ArgumentError('Peça, quantidade, custo ou pagador inválido.');
+      }
+    }
+  }
+
+  /// Purchased material rows cannot be changed or removed silently.
+  /// Deleting unpurchased rows and reinserting their new order happens in
+  /// one transaction with the job edit.
+  static Future<void> _replaceMaterials(
+      Transaction txn, int jobId, List<JobMaterial> items) async {
+    final previous = await txn.query('job_materials',
+        where: 'job_id = ?', whereArgs: [jobId]);
+    final locked = previous
+        .where((e) => e['expense_entry_id'] != null).toList();
+    final retained = <int>{};
+    for (final item in items) {
+      if (item.id == null) continue;
+      final found = previous.where((e) => e['id'] == item.id);
+      if (found.isEmpty) {
+        throw StateError('A lista mudou. Abra novamente o serviço.');
+      }
+      final old = found.first;
+      if (old['expense_entry_id'] != null) {
+        if (old['name'] != item.name.trim() ||
+            old['quantity_milli'] != item.quantityMilli ||
+            old['unit_price_cents'] != item.unitPriceCents ||
+            old['payer'] != item.payer) {
+          throw StateError('Estorne a despesa antes de alterar uma peça já paga.');
+        }
+        retained.add(item.id!);
+      }
+    }
+    for (final row in locked) {
+      if (!retained.contains(row['id'])) {
+        throw StateError('Estorne a despesa antes de retirar uma peça já paga.');
+      }
+    }
+    await txn.delete('job_materials',
+        where: 'job_id = ? AND expense_entry_id IS NULL', whereArgs: [jobId]);
+    for (final item in items) {
+      if (item.id != null && retained.contains(item.id)) continue;
+      final row = item.toRow(jobId)..remove('expense_entry_id');
+      await txn.insert('job_materials', row);
+    }
+  }
+
+  /// Logs cash outflow only on explicit user confirmation; projected cost
+  /// is never silently counted as money spent. Idempotent for paid items.
+  Future<int> recordProviderMaterialOutflow(int jobId) async {
+    return db.transaction((txn) async {
+      final job = await txn.query('jobs',
+          where: 'id = ?', whereArgs: [jobId], limit: 1);
+      if (job.isEmpty) throw StateError('Serviço não encontrado.');
+      if (job.single['status'] == 'cancelled') {
+        throw StateError('Reabra o serviço antes de registrar a compra.');
+      }
+      final rows = await txn.query('job_materials',
+        where: "job_id = ? AND payer = 'provider' AND expense_entry_id IS NULL",
+        whereArgs: [jobId],
+      );
+      final total = rows.fold<int>(0, (sum, row) =>
+        sum + ((row['quantity_milli'] as int) *
+            (row['unit_price_cents'] as int) + 500) ~/ 1000);
+      if (total <= 0) {
+        throw StateError('Não há peças pagas pelo prestador pendentes.');
+      }
+      final expenseId = await txn.insert('finance_entries', {
+        'job_id': jobId, 'type': 'expense',
+        'amount_cents': total,
+        'note': 'Peças do serviço: ${job.single['title']}',
+        'created_at': DateTime.now().millisecondsSinceEpoch,
+      });
+      for (final row in rows) {
+        await txn.update('job_materials',
+          {'expense_entry_id': expenseId},
+          where: 'id = ? AND expense_entry_id IS NULL',
+          whereArgs: [row['id']],
+        );
+      }
+      await _audit(txn, 'materials_outflow', 'job', jobId,
+          {'expense_id': expenseId, 'total_cents': total});
+      return total;
+    });
+  }
+
+  Future<String> getSetting(String key) async {
+    final rows = await db.query('app_settings', columns: ['setting_value'],
+      where: 'setting_key = ?', whereArgs: [key], limit: 1);
+    return rows.isEmpty ? '' : rows.first['setting_value'] as String;
+  }
+
+  Future<void> setSetting(String key, String value) async {
+    if (!{'pix_key', 'pix_name', 'pix_city'}.contains(key)) {
+      throw ArgumentError('Configuração inválida.');
+    }
+    await db.insert('app_settings', {
+      'setting_key': key, 'setting_value': value.trim(),
+      'created_at': DateTime.now().millisecondsSinceEpoch,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<List<PaymentProof>> proofsForJob(int jobId) async {
+    final rows = await db.query('payment_proofs', where: 'job_id = ?',
+        whereArgs: [jobId], orderBy: 'created_at DESC');
+    return rows.map(PaymentProof.fromRow).toList(growable: false);
+  }
+
+  Future<void> addProof({
+    required int jobId, required String filename,
+    required String mimeType, required String base64Content,
+  }) async {
+    if (!{'image/png', 'image/jpeg', 'application/pdf'}.contains(mimeType) ||
+        base64Content.length > 1800000 || base64Content.isEmpty) {
+      throw ArgumentError('Arquivo inválido ou acima de 1,3 MB.');
+    }
+    await db.insert('payment_proofs', {
+      'job_id': jobId,
+      'file_name': filename,
+      'mime_type': mimeType,
+      'content_base64': base64Content,
+      'created_at': DateTime.now().millisecondsSinceEpoch,
+    });
+  }
+
+  Future<void> deleteProof(int id) async {
+    await db.delete('payment_proofs', where: 'id = ?', whereArgs: [id]);
   }
 }
