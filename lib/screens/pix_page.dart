@@ -24,6 +24,7 @@ class _PixPageState extends State<PixPage> {
   int? selectedJobId;
   String? payload;
   bool creating = false;
+  bool editingPix = true;
 
   @override
   void initState() {
@@ -41,8 +42,11 @@ class _PixPageState extends State<PixPage> {
     if (mounted) {
       setState(() {
         keyInput.text = values[0];
-        nameInput.text = values[1];
-        cityInput.text = values[2];
+        nameInput.text = values[1].isEmpty
+            ? widget.controller.ownerName : values[1];
+        cityInput.text = values[2].isEmpty
+            ? widget.controller.ownerCity : values[2];
+        editingPix = values[0].isEmpty || values[1].isEmpty || values[2].isEmpty;
       });
     }
   }
@@ -95,7 +99,10 @@ class _PixPageState extends State<PixPage> {
       await repo.setSetting('pix_key', keyInput.text);
       await repo.setSetting('pix_name', nameInput.text);
       await repo.setSetting('pix_city', cityInput.text);
-      if (mounted) setState(() => payload = code);
+      if (mounted) setState(() {
+        payload = code;
+        editingPix = false;
+      });
     } catch (error) {
       if (mounted) showMessage(context, friendlyError(error));
     } finally {
@@ -129,6 +136,17 @@ class _PixPageState extends State<PixPage> {
               ]),
           ),
           const SizedBox(height: 17),
+          if (!editingPix)
+            Card(child: ListTile(
+              leading: const Icon(Icons.verified_outlined),
+              title: const Text('Sua chave Pix está pronta'),
+              subtitle: Text(keyInput.text,
+                  maxLines: 1, overflow: TextOverflow.ellipsis),
+              trailing: TextButton(
+                onPressed: () => setState(() => editingPix = true),
+                child: const Text('Editar')),
+            )),
+          if (editingPix) ...[
           TextField(
             controller: keyInput,
             decoration: const InputDecoration(
@@ -157,6 +175,7 @@ class _PixPageState extends State<PixPage> {
           Text('Escolha um pedido para preencher automaticamente o saldo '
               'a receber. Você pode editar o valor.', style:
               Theme.of(context).textTheme.bodySmall),
+          ],
           const SizedBox(height: 12),
           DropdownButtonFormField<int?>(
             initialValue: selectedJobId,
