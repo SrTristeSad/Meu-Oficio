@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../app/app_controller.dart';
 import 'clients_page.dart';
@@ -6,6 +7,7 @@ import 'finance_page.dart';
 import 'home_page.dart';
 import 'more_page.dart';
 import 'services_page.dart';
+import 'profile_page.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({
@@ -24,6 +26,40 @@ class _AppShellState extends State<AppShell> {
   int tab = 0;
 
   @override
+  void initState() {
+    super.initState();
+    if (!widget.controller.ownerOnboarded) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) Navigator.push(context, MaterialPageRoute<void>(
+          builder: (_) => OwnerProfilePage(
+            controller: widget.controller, firstRun: true)));
+      });
+    }
+  }
+
+  Future<void> _handleBack() async {
+    if (tab != 0) {
+      setState(() => tab = 0);
+      return;
+    }
+    final exit = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('Sair do Meu Ofício?'),
+        content: const Text('Seus dados já salvos continuarão no aparelho.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog, false),
+              child: const Text('Continuar trabalhando')),
+          FilledButton(onPressed: () => Navigator.pop(dialog, true),
+              child: const Text('Sair')),
+        ],
+      ),
+    );
+    if (exit == true) SystemNavigator.pop();
+  }
+
+
+  @override
   Widget build(BuildContext context) {
     const labels = ['Início', 'Clientes', 'Serviços', 'Financeiro', 'Mais'];
     final brightness = Theme.of(context).brightness;
@@ -31,7 +67,12 @@ class _AppShellState extends State<AppShell> {
 
     return AnimatedBuilder(
         animation: controller,
-        builder: (context, _) => Scaffold(
+        builder: (context, _) => PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, result) {
+            if (!didPop) _handleBack();
+          },
+          child: Scaffold(
           appBar: AppBar(
             titleSpacing: 20,
             title: Row(children: [
@@ -106,7 +147,7 @@ class _AppShellState extends State<AppShell> {
                   selectedIcon: Icon(Icons.grid_view), label: 'Mais'),
             ],
           ),
-        ),
+        )),
     );
   }
 }
