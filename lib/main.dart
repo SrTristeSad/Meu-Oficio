@@ -1,0 +1,69 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+
+import 'app/app_controller.dart';
+import 'app/design.dart';
+import 'data/app_database.dart';
+import 'data/management_repository.dart';
+import 'screens/shell.dart';
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const MeuOficioBootstrap());
+}
+
+class MeuOficioBootstrap extends StatefulWidget {
+  const MeuOficioBootstrap({super.key});
+
+  @override
+  State<MeuOficioBootstrap> createState() => _MeuOficioBootstrapState();
+}
+
+class _MeuOficioBootstrapState extends State<MeuOficioBootstrap> {
+  late final Future<AppController> controller = _initialize();
+
+  Future<AppController> _initialize() async {
+    final database = await const AppDatabase().open();
+    final app = AppController(ManagementRepository(database));
+    await app.refresh();
+    return app;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<AppController>(
+      future: controller,
+      builder: (context, snapshot) {
+        return MaterialApp(
+          debugShowCheckedModeBanner: false,
+          title: 'Meu Ofício',
+          theme: OfDesign.theme(Brightness.light),
+          darkTheme: OfDesign.theme(Brightness.dark),
+          locale: const Locale('pt', 'BR'),
+          supportedLocales: const [Locale('pt', 'BR')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          home: switch (snapshot.connectionState) {
+            ConnectionState.done when snapshot.hasData =>
+              AppShell(controller: snapshot.data!),
+            ConnectionState.done => Scaffold(
+                body: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      'Não foi possível abrir os dados locais. '
+                      'Nenhum registro foi apagado.\n\n'
+                      '${snapshot.error}',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+              ),
+            _ => const Scaffold(
+                body: Center(child: CircularProgressIndicator()),
+              ),
+          },
+        );
+      },
+    );
+  }
+}
