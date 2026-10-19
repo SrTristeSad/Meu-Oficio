@@ -95,6 +95,10 @@ class HomePage extends StatelessWidget {
         else
           ...controller.jobs.take(3).map((job) => Card(
             child: ListTile(
+              leading: CircleAvatar(
+                child: Text(job.iconEmoji,
+                  style: const TextStyle(fontSize: 23)),
+              ),
               title: Text(job.title),
               subtitle: Text(job.clientName),
               trailing: Column(

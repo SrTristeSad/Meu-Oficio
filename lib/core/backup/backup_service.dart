@@ -35,7 +35,7 @@ class BackupService {
       return values;
     }, exclusive: false);
     return {
-      'schema': 2,
+      'schema': 3,
       'created_at': DateTime.now().toUtc().toIso8601String(),
       'tables': rows,
     };
@@ -134,7 +134,7 @@ class BackupService {
   }
 
   static void _validate(Map<String, Object?> snapshot) {
-    if (snapshot['schema'] != 2 || snapshot['tables'] is! Map) {
+    if (!{2, 3}.contains(snapshot['schema']) || snapshot['tables'] is! Map) {
       throw const FormatException('Estrutura de backup incompatível.');
     }
     final clients = _table(snapshot, 'clients');
@@ -154,6 +154,17 @@ class BackupService {
 
     for (final row in clients) {
       checkBase(row);
+      if (snapshot['schema'] == 3 &&
+          (row['email'] is! String ||
+          row['address'] is! String ||
+          row['client_type'] is! String ||
+          row['business_name'] is! String ||
+          row['document'] is! String ||
+          row['avatar_emoji'] is! String ||
+          row['photo_base64'] is! String ||
+          (row['photo_base64'] as String).length > 400000)) {
+        throw const FormatException('Dados adicionais de cliente inválidos.');
+      }
       if (!clientIds.add(row['id'] as int) ||
           row['name'] is! String ||
           (row['name'] as String).trim().isEmpty ||
@@ -164,6 +175,14 @@ class BackupService {
     }
     for (final row in jobs) {
       checkBase(row);
+      if (snapshot['schema'] == 3 &&
+          (row['icon_emoji'] is! String ||
+          row['category'] is! String ||
+          row['materials'] is! String ||
+          row['location'] is! String ||
+          (row['scheduled_at'] != null && row['scheduled_at'] is! int))) {
+        throw const FormatException('Dados adicionais de serviço inválidos.');
+      }
       final clientId = row['client_id'];
       if (!jobIds.add(row['id'] as int) ||
           (clientId != null && !clientIds.contains(clientId)) ||
