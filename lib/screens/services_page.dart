@@ -9,6 +9,7 @@ import '../data/models.dart';
 import 'common.dart';
 import 'service_form_page.dart';
 import 'service_payment_page.dart';
+import 'service_template_page.dart';
 
 class ServicesPage extends StatefulWidget {
   const ServicesPage({super.key, required this.controller});
@@ -22,10 +23,12 @@ class ServicesPage extends StatefulWidget {
 class _ServicesPageState extends State<ServicesPage> {
   String search = '';
   String status = 'all';
+  bool showCatalog = true;
 
   @override
   Widget build(BuildContext context) {
     final controller = widget.controller;
+    if (showCatalog) return _catalog(controller);
     final needle = search.trim().toLowerCase();
     final jobs = controller.jobs.where((job) {
       final matches = status == 'all' || job.status == status;
@@ -38,12 +41,14 @@ class _ServicesPageState extends State<ServicesPage> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
       children: [
-        Text('MEUS TRABALHOS',
+        _modePicker(),
+        const SizedBox(height: 18),
+        Text('PEDIDOS DOS CLIENTES',
           style: Theme.of(context).textTheme.labelSmall?.copyWith(
             color: Theme.of(context).colorScheme.primary,
             letterSpacing: 1.45, fontWeight: FontWeight.w900)),
         const SizedBox(height: 6),
-        Text('Cada serviço conta.',
+        Text('Cada cliente, um pedido.',
           style: Theme.of(context).textTheme.headlineSmall?.copyWith(
             fontWeight: FontWeight.w900)),
         const SizedBox(height: 15),
@@ -59,7 +64,7 @@ class _ServicesPageState extends State<ServicesPage> {
           Expanded(child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Meus serviços',
+              Text('Pedidos registrados',
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.bold)),
               Text('${controller.activeJobs} em andamento',
@@ -70,7 +75,7 @@ class _ServicesPageState extends State<ServicesPage> {
             key: const ValueKey('service_create'),
             onPressed: () => showAddServiceSheet(context, controller),
             icon: const Icon(Icons.add),
-            label: const Text('Novo'),
+            label: const Text('Novo pedido'),
           ),
         ]),
         const SizedBox(height: 10),
@@ -88,10 +93,10 @@ class _ServicesPageState extends State<ServicesPage> {
           EmptyMessage(
             icon: Icons.handyman_outlined,
             title: search.isEmpty && status == 'all'
-                ? 'Vamos cadastrar seu primeiro serviço'
+                ? 'Registre seu primeiro pedido'
                 : 'Nenhum serviço encontrado',
             description: search.isEmpty && status == 'all'
-                ? 'Dê um nome, escolha um emoji e registre os detalhes do trabalho.'
+                ? 'Escolha um serviço do catálogo ou crie um pedido avulso.'
                 : 'Experimente outra busca ou categoria de situação.',
           )
         else
@@ -101,6 +106,88 @@ class _ServicesPageState extends State<ServicesPage> {
               job: job,
               controller: controller,
             ),
+      ],
+    );
+  }
+
+
+  Widget _modePicker() => SegmentedButton<bool>(
+    segments: const [
+      ButtonSegment(value: true, icon: Icon(Icons.grid_view_rounded),
+          label: Text('Meus serviços')),
+      ButtonSegment(value: false, icon: Icon(Icons.receipt_long_outlined),
+          label: Text('Pedidos')),
+    ],
+    selected: {showCatalog},
+    onSelectionChanged: (v) => setState(() => showCatalog = v.first),
+  );
+
+  Widget _catalog(AppController controller) {
+    final theme = Theme.of(context);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+      children: [
+        _modePicker(),
+        const SizedBox(height: 18),
+        Text('Serviços que você oferece',
+          style: theme.textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w900)),
+        const SizedBox(height: 5),
+        const Text('Cadastre cada tipo de serviço uma vez. Depois '
+            'crie pedidos para Maria, João ou qualquer cliente '
+            'sem preencher tudo de novo.'),
+        const SizedBox(height: 16),
+        FilledButton.icon(
+          onPressed: () => Navigator.push(context,
+            MaterialPageRoute<void>(builder: (_) =>
+              ServiceTemplatePage(controller: controller))),
+          icon: const Icon(Icons.add), label: const Text('Cadastrar serviço'),
+        ),
+        const SizedBox(height: 11),
+        OutlinedButton.icon(
+          onPressed: () => showAddServiceSheet(context, controller),
+          icon: const Icon(Icons.edit_note),
+          label: const Text('Criar pedido avulso'),
+        ),
+        const SizedBox(height: 13),
+        if (controller.templates.isEmpty)
+          const EmptyMessage(
+            icon: Icons.handyman_outlined,
+            title: 'Seu catálogo começa aqui',
+            description: 'Cadastre o que você faz e use o serviço '
+                'quantas vezes precisar. Seus pedidos antigos '
+                'continuam disponíveis na aba Pedidos.',
+          ),
+        for (final template in controller.templates)
+          Card(child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(children: [
+              ListTile(
+                leading: CircleAvatar(child: Text(template.iconEmoji)),
+                title: Text(template.title,
+                    style: const TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: Text('${template.category} • '
+                    '${Money.format(template.priceCents)} sugeridos'),
+                trailing: IconButton(
+                  tooltip: 'Editar serviço padrão',
+                  icon: const Icon(Icons.edit_outlined),
+                  onPressed: () => Navigator.push(context,
+                    MaterialPageRoute<void>(builder: (_) =>
+                      ServiceTemplatePage(controller: controller,
+                        existing: template))),
+                ),
+              ),
+              Row(children: [
+                Expanded(child: FilledButton.tonalIcon(
+                  onPressed: () => Navigator.push(context,
+                    MaterialPageRoute<void>(builder: (_) =>
+                      ServiceFormPage(controller: controller, template: template))),
+                  icon: const Icon(Icons.person_add_alt),
+                  label: const Text('Novo pedido de cliente'),
+                )),
+              ]),
+            ]),
+          )),
       ],
     );
   }
@@ -219,17 +306,17 @@ class _ServiceCard extends StatelessWidget {
           style: const TextStyle(fontWeight: FontWeight.w600),
         )),
         PopupMenuButton<String>(
-          tooltip: 'Ações do serviço',
+          tooltip: 'Ações do pedido',
           onSelected: (action) => _updateStatus(context, action),
           itemBuilder: (_) => const [
             PopupMenuItem(value: 'edit',
-                child: Text('Editar serviço')),
+                child: Text('Editar pedido')),
             PopupMenuItem(value: 'open',
                 child: Text('Marcar em aberto')),
             PopupMenuItem(value: 'completed',
                 child: Text('Marcar concluído')),
             PopupMenuItem(value: 'cancelled',
-                child: Text('Cancelar serviço')),
+                child: Text('Cancelar pedido')),
           ],
           icon: const Icon(Icons.more_vert),
         ),
