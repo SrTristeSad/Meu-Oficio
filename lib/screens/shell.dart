@@ -30,7 +30,7 @@ class _AppShellState extends State<AppShell> {
     super.initState();
     if (!widget.controller.ownerOnboarded) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) Navigator.push(context, MaterialPageRoute<void>(
+        if (mounted) Navigator.push(context, MaterialPageRoute<bool>(
           builder: (_) => OwnerProfilePage(
             controller: widget.controller, firstRun: true)));
       });
