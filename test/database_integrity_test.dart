@@ -203,6 +203,76 @@ void main() {
     expect((await repository.jobs()).single.iconEmoji, '🔧');
   });
 
+
+  test('migração v2→v3 preserva cadastros e informações financeiras', () async {
+    await database.close();
+    await ffi.databaseFactoryFfi.deleteDatabase(databasePath);
+    final old = await ffi.databaseFactoryFfi.openDatabase(databasePath);
+    await old.execute('''
+      CREATE TABLE clients (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL, phone TEXT NOT NULL DEFAULT '',
+        notes TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL
+      )
+    ''');
+    await old.execute('''
+      CREATE TABLE jobs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        client_id INTEGER REFERENCES clients(id),
+        title TEXT NOT NULL, price_cents INTEGER NOT NULL,
+        status TEXT NOT NULL DEFAULT 'open',
+        notes TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL
+      )
+    ''');
+    await old.execute('''
+      CREATE TABLE finance_entries (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        job_id INTEGER REFERENCES jobs(id),
+        type TEXT NOT NULL, amount_cents INTEGER NOT NULL,
+        note TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL,
+        is_void INTEGER NOT NULL DEFAULT 0,
+        void_reason TEXT NOT NULL DEFAULT '', voided_at INTEGER
+      )
+    ''');
+    await old.execute('''
+      CREATE TABLE audit_events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        action TEXT NOT NULL, record_type TEXT NOT NULL,
+        record_id INTEGER NOT NULL, details TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      )
+    ''');
+    await old.insert('clients', {
+      'id': 1, 'name': 'Cliente na v2', 'phone': '7199999',
+      'notes': '', 'created_at': 300,
+    });
+    await old.insert('jobs', {
+      'id': 1, 'client_id': 1, 'title': 'Manutenção anterior',
+      'price_cents': 9500, 'status': 'open',
+      'notes': '', 'created_at': 301,
+    });
+    await old.insert('finance_entries', {
+      'id': 2, 'job_id': 1, 'type': 'income',
+      'amount_cents': 4000, 'note': '', 'created_at': 302,
+    });
+    await old.setVersion(2);
+    await old.close();
+
+    database = await const AppDatabase().open(pathOverride: databasePath);
+    repository = ManagementRepository(database);
+
+    expect(await database.getVersion(), 3);
+    final client = (await repository.clients()).single;
+    expect(client.name, 'Cliente na v2');
+    expect(client.avatarEmoji, '👤');
+    expect(client.phone, '7199999');
+    final job = (await repository.jobs()).single;
+    expect(job.title, 'Manutenção anterior');
+    expect(job.iconEmoji, '🔧');
+    expect(job.paidCents, 4000);
+    expect(job.outstandingCents, 5500);
+  });
+
   test('migração real do esquema v1 preserva registros', () async {
     await database.close();
     // Replace the fresh v2 fixture with an actual older on-disk database.
