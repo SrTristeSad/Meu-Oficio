@@ -16,26 +16,33 @@ if errorlevel 1 (
   echo Flutter ausente no PATH >> "%LOG%"
   goto :failed
 )
+set "STEP=flutter doctor"
 echo [1/6] Conferindo ambiente Flutter...
 call flutter doctor -v >> "%LOG%" 2>&1
 if errorlevel 1 (
   echo [AVISO] flutter doctor encontrou problemas; veja o relatorio.
 )
+set "STEP=flutter create"
 echo [2/6] Gerando arquivos Android, sem sobrescrever seu codigo...
 call flutter create --platforms=android --project-name meu_oficio --org com.srtriste . >> "%LOG%" 2>&1
 if errorlevel 1 goto :failed
+set "STEP=flutter clean"
 echo [3/6] Limpando compilacoes antigas e registros de plugin...
 call flutter clean >> "%LOG%" 2>&1
 if errorlevel 1 goto :failed
+set "STEP=flutter pub get"
 echo [4/6] Baixando dependencias e atualizando plugins...
 call flutter pub get >> "%LOG%" 2>&1
 if errorlevel 1 goto :failed
 echo [5/6] Analisando codigo e executando testes...
+set "STEP=flutter analyze"
 call flutter analyze >> "%LOG%" 2>&1
 if errorlevel 1 goto :failed
-call flutter test >> "%LOG%" 2>&1
+set "STEP=flutter test"
+call flutter test --reporter expanded >> "%LOG%" 2>&1
 if errorlevel 1 goto :failed
 echo [6/6] Compilando APK Android para depuracao...
+set "STEP=flutter build apk"
 call flutter build apk --debug >> "%LOG%" 2>&1
 if errorlevel 1 goto :failed
 echo.
@@ -46,11 +53,12 @@ echo [OK] Processo concluido >> "%LOG%"
 goto :finish
 :failed
 echo.
-echo [FALHOU] A etapa foi interrompida. Confira quais comandos foram executados no relatorio.
+echo [FALHOU] Etapa: %STEP%
+echo O comando indicado falhou. Veja o relatorio completo.
 echo Abra o relatorio para conferir o erro:
 echo %LOG%
 if exist "%LOG%" (
-  powershell -NoProfile -Command "Get-Content '%LOG%' -Tail 35" 2>nul
+  powershell -NoProfile -Command "Get-Content '%LOG%' -Encoding utf8 -Tail 95" 2>nul
 )
 :finish
 echo.
