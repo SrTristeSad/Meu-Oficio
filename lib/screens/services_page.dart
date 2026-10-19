@@ -367,7 +367,7 @@ class _ServiceCard extends StatelessWidget {
               fontWeight: FontWeight.w600,
             ),
           ),
-          if (job.providerMaterialsCents > 0) ...[
+          if (job.providerMaterialsCents > 0 || job.extraExpensesCents > 0) ...[
             const SizedBox(height: 3),
             Text('Lucro estimado: ${Money.format(job.estimatedNetCents)}',
               style: theme.textTheme.labelSmall?.copyWith(
