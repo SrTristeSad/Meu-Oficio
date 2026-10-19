@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 
 import 'portrait_avatar.dart';
+import 'open_source_avatar.dart';
 
 /// The optional photo is a small JPEG persisted inside SQLite, so it travels
 /// with the encrypted backup. Emojis are the offline, zero-permission fallback.
@@ -29,6 +30,12 @@ class CustomerAvatar extends StatelessWidget {
         provider = MemoryImage(base64Decode(photoBase64));
       } on FormatException {
         provider = null;
+      }
+    }
+    if (provider == null && emoji.startsWith('dice:peeps:')) {
+      final id = int.tryParse(emoji.substring('dice:peeps:'.length));
+      if (id != null && id >= 0 && id < OpenPeepsAvatar.gallerySize) {
+        return OpenPeepsAvatar(id: id, size: radius * 2);
       }
     }
     if (provider == null && emoji.startsWith('portrait:')) {

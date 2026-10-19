@@ -8,7 +8,7 @@ import 'package:image/image.dart' as img;
 import '../app/app_controller.dart';
 import 'avatar_widgets.dart';
 import 'common.dart';
-import 'portrait_avatar.dart';
+import 'open_source_avatar.dart';
 
 class OwnerProfilePage extends StatefulWidget {
   const OwnerProfilePage({
@@ -67,7 +67,7 @@ class _OwnerProfilePageState extends State<OwnerProfilePage> {
   Future<void> _choose() async {
     final selected = await Navigator.push<String>(
       context,
-      MaterialPageRoute(builder: (_) => PortraitGalleryPage(selected: avatar)),
+      MaterialPageRoute(builder: (_) => OpenAvatarGalleryPage(selected: avatar)),
     );
     if (selected != null && mounted) {
       setState(() {

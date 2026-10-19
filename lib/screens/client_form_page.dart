@@ -8,7 +8,7 @@ import 'package:image/image.dart' as img;
 import '../app/app_controller.dart';
 import '../data/models.dart';
 import 'avatar_widgets.dart';
-import 'portrait_avatar.dart';
+import 'open_source_avatar.dart';
 import 'common.dart';
 
 /// A full-screen form keeps the controllers alive until its route is disposed.
@@ -48,7 +48,7 @@ class _ClientFormPageState extends State<ClientFormPage> {
     businessName = TextEditingController(text: value?.businessName ?? '');
     document = TextEditingController(text: value?.document ?? '');
     notes = TextEditingController(text: value?.notes ?? '');
-    avatarEmoji = value?.avatarEmoji ?? 'portrait:0';
+    avatarEmoji = value?.avatarEmoji ?? 'dice:peeps:0';
     photoBase64 = value?.photoBase64 ?? '';
     clientType = value?.clientType ?? 'person';
   }
@@ -70,7 +70,7 @@ class _ClientFormPageState extends State<ClientFormPage> {
     final chosen = await Navigator.push<String>(
       context,
       MaterialPageRoute(builder: (_) =>
-        PortraitGalleryPage(selected: avatarEmoji)),
+        OpenAvatarGalleryPage(selected: avatarEmoji)),
     );
     if (chosen != null && mounted) {
       setState(() {

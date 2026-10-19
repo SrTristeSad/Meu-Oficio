@@ -22,7 +22,7 @@ class AppController extends ChangeNotifier {
   List<JobRecord> jobs = const [];
   List<FinanceEntry> entries = const [];
   String ownerName = '';
-  String ownerAvatar = 'portrait:0';
+  String ownerAvatar = 'dice:peeps:0';
   String ownerProfession = '';
   String ownerBusiness = '';
   String ownerCnpj = '';
@@ -39,7 +39,7 @@ class AppController extends ChangeNotifier {
     entries = await repository.entries();
     ownerName = await repository.getSetting('owner_name');
     final savedAvatar = await repository.getSetting('owner_avatar');
-    ownerAvatar = savedAvatar.isEmpty ? 'portrait:0' : savedAvatar;
+    ownerAvatar = savedAvatar.isEmpty ? 'dice:peeps:0' : savedAvatar;
     ownerProfession = await repository.getSetting('owner_profession');
     ownerBusiness = await repository.getSetting('owner_business');
     ownerCnpj = await repository.getSetting('owner_cnpj');
