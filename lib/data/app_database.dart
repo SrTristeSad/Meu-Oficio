@@ -14,7 +14,7 @@ class AppDatabase {
     final databasePath = await _resolveDatabasePath(pathOverride);
     return openDatabase(
       databasePath,
-      version: 2,
+      version: 3,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -56,13 +56,14 @@ class AppDatabase {
         await db.execute(
             'CREATE INDEX idx_finance_time ON finance_entries(created_at)');
         await _upgradeTo2(db);
+        await _upgradeTo3(db);
       },
       onUpgrade: (db, previous, next) async {
-        if (previous == 1 && next == 2) {
-          await _upgradeTo2(db);
-          return;
+        if (next != 3 || previous < 1 || previous > 2) {
+          throw StateError('Migração não implementada: $previous -> $next');
         }
-        throw StateError('Migração não implementada: $previous -> $next');
+        if (previous < 2) await _upgradeTo2(db);
+        await _upgradeTo3(db);
       },
     );
   }
@@ -91,5 +92,32 @@ class AppDatabase {
     await db.execute(
       'CREATE INDEX idx_audit_events_created ON audit_events(created_at)',
     );
+  }
+
+  /// All new fields have safe defaults so previous customer and service
+  /// records remain usable after upgrading to database v3.
+  static Future<void> _upgradeTo3(DatabaseExecutor db) async {
+    const clientColumns = <String, String>{
+      'email': "TEXT NOT NULL DEFAULT ''",
+      'address': "TEXT NOT NULL DEFAULT ''",
+      'client_type': "TEXT NOT NULL DEFAULT 'person'",
+      'business_name': "TEXT NOT NULL DEFAULT ''",
+      'document': "TEXT NOT NULL DEFAULT ''",
+      'avatar_emoji': "TEXT NOT NULL DEFAULT '👤'",
+      'photo_base64': "TEXT NOT NULL DEFAULT ''",
+    };
+    for (final entry in clientColumns.entries) {
+      await db.execute('ALTER TABLE clients ADD COLUMN ${entry.key} ${entry.value}');
+    }
+    const jobColumns = <String, String>{
+      'icon_emoji': "TEXT NOT NULL DEFAULT '🔧'",
+      'category': "TEXT NOT NULL DEFAULT ''",
+      'materials': "TEXT NOT NULL DEFAULT ''",
+      'location': "TEXT NOT NULL DEFAULT ''",
+      'scheduled_at': 'INTEGER',
+    };
+    for (final entry in jobColumns.entries) {
+      await db.execute('ALTER TABLE jobs ADD COLUMN ${entry.key} ${entry.value}');
+    }
   }
 }

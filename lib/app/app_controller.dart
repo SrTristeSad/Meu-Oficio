@@ -56,6 +56,66 @@ class AppController extends ChangeNotifier {
     await refresh();
   }
 
+
+  Future<void> saveClientProfile({
+    int? id,
+    required String name,
+    required String phone,
+    required String notes,
+    required String email,
+    required String address,
+    required String clientType,
+    required String businessName,
+    required String document,
+    required String avatarEmoji,
+    required String photoBase64,
+  }) async {
+    if (id == null) {
+      await repository.addClient(
+        name: name, phone: phone, notes: notes,
+        email: email, address: address, clientType: clientType,
+        businessName: businessName, document: document,
+        avatarEmoji: avatarEmoji, photoBase64: photoBase64,
+      );
+    } else {
+      await repository.updateClient(
+        id: id, name: name, phone: phone, notes: notes,
+        email: email, address: address, clientType: clientType,
+        businessName: businessName, document: document,
+        avatarEmoji: avatarEmoji, photoBase64: photoBase64,
+      );
+    }
+    await refresh();
+  }
+
+  Future<void> saveServiceProfile({
+    int? id,
+    required String title,
+    required int priceCents,
+    required int? clientId,
+    required String notes,
+    required String iconEmoji,
+    required String category,
+    required String materials,
+    required String location,
+    required int? scheduledAt,
+  }) async {
+    if (id == null) {
+      await repository.addJob(
+        title: title, priceCents: priceCents, clientId: clientId,
+        notes: notes, iconEmoji: iconEmoji, category: category,
+        materials: materials, location: location, scheduledAt: scheduledAt,
+      );
+    } else {
+      await repository.updateJob(
+        id: id, title: title, priceCents: priceCents, clientId: clientId,
+        notes: notes, iconEmoji: iconEmoji, category: category,
+        materials: materials, location: location, scheduledAt: scheduledAt,
+      );
+    }
+    await refresh();
+  }
+
   Future<void> voidEntry(int id, String reason) async {
     await repository.voidEntry(id, reason);
     await refresh();

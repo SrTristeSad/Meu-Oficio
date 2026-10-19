@@ -5,6 +5,13 @@ class ClientRecord {
     required this.phone,
     required this.notes,
     required this.createdAt,
+    this.email = '',
+    this.address = '',
+    this.clientType = 'person',
+    this.businessName = '',
+    this.document = '',
+    this.avatarEmoji = '👤',
+    this.photoBase64 = '',
   });
 
   final int id;
@@ -12,6 +19,13 @@ class ClientRecord {
   final String phone;
   final String notes;
   final int createdAt;
+  final String email;
+  final String address;
+  final String clientType;
+  final String businessName;
+  final String document;
+  final String avatarEmoji;
+  final String photoBase64;
 
   factory ClientRecord.fromRow(Map<String, Object?> row) => ClientRecord(
         id: row['id'] as int,
@@ -19,6 +33,13 @@ class ClientRecord {
         phone: row['phone'] as String? ?? '',
         notes: row['notes'] as String? ?? '',
         createdAt: row['created_at'] as int,
+        email: row['email'] as String? ?? '',
+        address: row['address'] as String? ?? '',
+        clientType: row['client_type'] as String? ?? 'person',
+        businessName: row['business_name'] as String? ?? '',
+        document: row['document'] as String? ?? '',
+        avatarEmoji: row['avatar_emoji'] as String? ?? '👤',
+        photoBase64: row['photo_base64'] as String? ?? '',
       );
 }
 
@@ -33,6 +54,11 @@ class JobRecord {
     required this.createdAt,
     required this.notes,
     required this.paidCents,
+    this.iconEmoji = '🔧',
+    this.category = '',
+    this.materials = '',
+    this.location = '',
+    this.scheduledAt,
   });
 
   final int id;
@@ -44,6 +70,11 @@ class JobRecord {
   final int createdAt;
   final String notes;
   final int paidCents;
+  final String iconEmoji;
+  final String category;
+  final String materials;
+  final String location;
+  final int? scheduledAt;
 
   int get outstandingCents =>
       status == 'cancelled' ? 0 : (priceCents - paidCents).clamp(0, priceCents).toInt();
@@ -58,6 +89,11 @@ class JobRecord {
         createdAt: row['created_at'] as int,
         notes: row['notes'] as String? ?? '',
         paidCents: (row['paid_cents'] as int?) ?? 0,
+        iconEmoji: row['icon_emoji'] as String? ?? '🔧',
+        category: row['category'] as String? ?? '',
+        materials: row['materials'] as String? ?? '',
+        location: row['location'] as String? ?? '',
+        scheduledAt: row['scheduled_at'] as int?,
       );
 }
 
