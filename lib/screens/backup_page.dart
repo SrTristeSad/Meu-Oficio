@@ -134,19 +134,27 @@ class _BackupPageState extends State<BackupPage> {
 
   Future<void> _importLocal() => _run(() async {
         final picked = await FilePicker.pickFiles(
-          type: FileType.any,
+          type: FileType.custom,
+          allowedExtensions: ['oficio'],
           allowMultiple: false,
-          withData: true,
+          withData: false,
         );
         if (picked == null || picked.files.isEmpty) return;
         final file = picked.files.single;
         if (!file.name.toLowerCase().endsWith('.oficio')) {
           throw const FormatException('Selecione um arquivo .oficio.');
         }
-        final bytes = file.bytes ??
-            (file.path == null
-                ? throw const FormatException('Arquivo indisponível.')
-                : await File(file.path!).readAsBytes());
+        final path = file.path;
+        if (path == null) {
+          throw const FormatException('O arquivo não está disponível localmente.');
+        }
+        final selected = File(path);
+        if (await selected.length() > BackupService.maxFileBytes) {
+          throw const FormatException(
+            'Backup maior que o limite permitido de 16 MiB.',
+          );
+        }
+        final bytes = await selected.readAsBytes();
         await _confirmRestore(bytes);
       });
 

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:cryptography/cryptography.dart';
 import 'package:meu_oficio/core/backup/backup_service.dart';
 
 void main() {
@@ -39,7 +40,7 @@ void main() {
         sample(), 'uma senha muito longa');
     await expectLater(
         BackupService.decryptSnapshot(bytes, 'outra senha bem longa'),
-        throwsA(anything));
+        throwsA(isA<SecretBoxAuthenticationError>()));
     final wrapper = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
     final original = wrapper['body'] as String;
     wrapper['body'] = original.substring(0, 5) +
@@ -47,7 +48,7 @@ void main() {
     final tampered = utf8.encode(jsonEncode(wrapper));
     await expectLater(
         BackupService.decryptSnapshot(tampered, 'uma senha muito longa'),
-        throwsA(anything));
+        throwsA(isA<SecretBoxAuthenticationError>()));
   });
 
   test('recusa senha curta', () async {

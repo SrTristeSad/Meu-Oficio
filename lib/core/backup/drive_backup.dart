@@ -100,36 +100,49 @@ class DriveBackup {
     return id;
   }
 
-  /// Private backup list, sorted by creation time. Deliberately no delete API.
+  /// Enumerate all available backup pages without silently hiding older
+  /// versions. The application itself never deletes cloud backups.
   Future<List<DriveBackupFile>> list() async {
     final token = await _authorizationToken();
-    final uri = Uri.https('www.googleapis.com', '/drive/v3/files', {
-      'spaces': 'appDataFolder',
-      'pageSize': '100',
-      'orderBy': 'createdTime desc',
-      'fields': 'nextPageToken,files(id,name,size,createdTime)',
-    });
-    final response = await http.get(uri, headers: {
-      'Authorization': 'Bearer $token',
-    });
-    if (response.statusCode != 200) {
-      throw StateError('Não foi possível consultar o Drive: HTTP ${response.statusCode}.');
-    }
-    final body = jsonDecode(response.body) as Map<String, dynamic>;
-    final files = (body['files'] as List<dynamic>? ?? const []);
-    return [
-      for (final item in files)
-        if (item is Map<String, dynamic> &&
-            item['id'] is String &&
-            item['name'] is String &&
-            (item['name'] as String).startsWith('meu_oficio_') &&
-            (item['name'] as String).endsWith('.oficio'))
-          DriveBackupFile(
-            id: item['id'] as String,
-            name: item['name'] as String,
-            createdAt: DateTime.tryParse(item['createdTime'] as String? ?? ''),
-          ),
-    ];
+    final all = <DriveBackupFile>[];
+    String? pageToken;
+
+    do {
+      final query = <String, String>{
+        'spaces': 'appDataFolder',
+        'pageSize': '100',
+        'orderBy': 'createdTime desc',
+        'fields': 'nextPageToken,files(id,name,size,createdTime)',
+      };
+      if (pageToken != null) query['pageToken'] = pageToken;
+      final uri = Uri.https('www.googleapis.com', '/drive/v3/files', query);
+      final response = await http.get(uri, headers: {
+        'Authorization': 'Bearer $token',
+      });
+      if (response.statusCode != 200) {
+        throw StateError(
+          'Não foi possível consultar o Drive: HTTP ${response.statusCode}.',
+        );
+      }
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      final files = (body['files'] as List<dynamic>? ?? const []);
+      for (final item in files) {
+        if (item is! Map<String, dynamic>) continue;
+        final id = item['id'];
+        final name = item['name'];
+        if (id is! String || name is! String ||
+            !name.startsWith('meu_oficio_') ||
+            !name.endsWith('.oficio')) continue;
+        all.add(DriveBackupFile(
+          id: id,
+          name: name,
+          createdAt: DateTime.tryParse(item['createdTime'] as String? ?? ''),
+        ));
+      }
+      pageToken = body['nextPageToken'] as String?;
+    } while (pageToken != null);
+
+    return all;
   }
 
   Future<Uint8List> download(String fileId) async {
