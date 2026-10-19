@@ -253,7 +253,14 @@ class _ServiceCard extends StatelessWidget {
     try {
       final store = const DocumentStore();
       final bytes = receipt
-          ? await PdfDocuments.receipt(job) : await PdfDocuments.quote(job);
+          ? await PdfDocuments.receipt(job,
+              professionalName: controller.ownerName,
+              businessName: controller.ownerBusiness,
+              cnpj: controller.ownerCnpj)
+          : await PdfDocuments.quote(job,
+              professionalName: controller.ownerName,
+              businessName: controller.ownerBusiness,
+              cnpj: controller.ownerCnpj);
       final file = await store.save(
           '${receipt ? 'recibo' : 'orcamento'}_${job.id}.pdf', bytes);
       if (!context.mounted) return;
