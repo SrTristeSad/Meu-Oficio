@@ -51,7 +51,11 @@ void main() {
       title: template.title, priceCents: template.priceCents,
       clientId: maria, templateId: template.id,
       category: template.category,
-      materialItems: template.materialItems,
+      materialItems: [
+        for (final item in template.materialItems)
+          JobMaterial(name: item.name, quantityMilli: item.quantityMilli,
+              unitPriceCents: item.unitPriceCents, payer: item.payer),
+      ],
     );
     final orderJoao = await repository.addJob(
       title: template.title, priceCents: 12000,
