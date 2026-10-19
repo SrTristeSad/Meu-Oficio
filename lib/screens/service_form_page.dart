@@ -10,10 +10,11 @@ import 'common.dart';
 import 'material_editor_page.dart';
 
 class ServiceFormPage extends StatefulWidget {
-  const ServiceFormPage({super.key, required this.controller, this.existing});
+  const ServiceFormPage({super.key, required this.controller, this.existing, this.template});
 
   final AppController controller;
   final JobRecord? existing;
+  final ServiceTemplate? template;
 
   @override
   State<ServiceFormPage> createState() => _ServiceFormPageState();
@@ -41,28 +42,32 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
   static const categories = <String>[
     'Geral', 'Manutenção', 'Elétrica', 'Hidráulica',
     'Limpeza', 'Construção', 'Pintura', 'Informática',
-    'Jardinagem', 'Transporte', 'Montagem', 'Outros',
+    'Jardinagem', 'Transporte', 'Montagem', 'Mecânica',
+    'Beleza', 'Culinária', 'Fotografia', 'Educação', 'Outros',
   ];
 
   @override
   void initState() {
     super.initState();
     final original = widget.existing;
-    title = TextEditingController(text: original?.title ?? '');
-    final cents = original?.priceCents;
+    final template = widget.template;
+    title = TextEditingController(text: original?.title ?? template?.title ?? '');
+    final cents = original?.priceCents ?? template?.priceCents;
     price = TextEditingController(text: cents == null ? '' :
       '${cents ~/ 100},${(cents % 100).toString().padLeft(2, '0')}');
     price.addListener(_onPriceChanged);
-    notes = TextEditingController(text: original?.notes ?? '');
-    materials = TextEditingController(text: original?.materials ?? '');
+    notes = TextEditingController(text: original?.notes ?? template?.notes ?? '');
+    materials = TextEditingController(text: original?.materials ?? template?.materials ?? '');
     location = TextEditingController(text: original?.location ?? '');
     clientId = original?.clientId;
     scheduledAt = original?.scheduledAt;
-    iconEmoji = original?.iconEmoji ?? '🔧';
-    materialItems = List<JobMaterial>.from(
-        original?.materialItems ?? const <JobMaterial>[]);
-    category = original?.category ?? 'Geral';
-    if (!categories.contains(category)) category = 'Outros';
+    iconEmoji = original?.iconEmoji ?? template?.iconEmoji ?? '🔧';
+    materialItems = original != null ? List<JobMaterial>.from(original.materialItems) :
+      (template?.materialItems.map((e) => JobMaterial(
+        name: e.name, quantityMilli: e.quantityMilli,
+        unitPriceCents: e.unitPriceCents, payer: e.payer,
+      )).toList() ?? []);
+    category = original?.category ?? template?.category ?? 'Geral';
   }
 
   void _onPriceChanged() {
@@ -184,6 +189,7 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
         title: title.text,
         priceCents: priceCents,
         clientId: clientId,
+        templateId: widget.template?.id,
         notes: notes.text,
         materials: materials.text,
         location: location.text,
@@ -236,7 +242,7 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
         .where((c) => c.id == clientId);
     return Scaffold(
       appBar: AppBar(title: Text(
-          isEditing ? 'Editar serviço' : 'Novo serviço')),
+          isEditing ? 'Editar pedido' : 'Novo pedido')),
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
         child: FilledButton.icon(
@@ -247,7 +253,7 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
                   child: CircularProgressIndicator(strokeWidth: 2))
               : const Icon(Icons.check),
           label: Text(busy ? 'Salvando...' :
-              (isEditing ? 'Salvar alterações' : 'Cadastrar serviço')),
+              (isEditing ? 'Salvar alterações' : 'Criar pedido')),
         ),
       ),
       body: Form(
@@ -297,12 +303,42 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
                 labelText: 'Categoria',
                 prefixIcon: Icon(Icons.category_outlined)),
               items: [
-                for (final item in categories)
+                for (final item in <String>{...categories,
+                    ...widget.controller.customCategories, category})
                   DropdownMenuItem(value: item, child: Text(item)),
               ],
               onChanged: (value) {
                 if (value != null) setState(() => category = value);
               },
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () async {
+                  final input = TextEditingController();
+                  final value = await showDialog<String>(context: context,
+                    builder: (ctx) => AlertDialog(
+                      title: const Text('Nova categoria'),
+                      content: TextField(controller: input,
+                        decoration: const InputDecoration(hintText: 'Ex.: Soldagem')),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(ctx),
+                          child: const Text('Cancelar')),
+                        FilledButton(onPressed: () => Navigator.pop(ctx, input.text),
+                          child: const Text('Adicionar')),
+                      ],
+                    ));
+                  if (value == null || !mounted) return;
+                  try {
+                    await widget.controller.addCategory(value);
+                    if (mounted) setState(() => category = value.trim());
+                  } catch (error) {
+                    if (mounted) showMessage(context, friendlyError(error));
+                  }
+                },
+                icon: const Icon(Icons.add_circle_outline),
+                label: const Text('Criar categoria'),
+              ),
             ),
             const SizedBox(height: 14),
             field(
@@ -325,7 +361,7 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
                     ? 'Informe o valor em reais' : null,
             ),
             const SizedBox(height: 4),
-            Text('Cliente',
+            Text('Quem pediu o serviço?',
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
@@ -347,7 +383,7 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
               initialValue: clientId,
               isExpanded: true,
               decoration: const InputDecoration(
-                labelText: 'Vincular cliente',
+                labelText: 'Cliente que contratou',
                 prefixIcon: Icon(Icons.person_outline)),
               items: [
                 const DropdownMenuItem<int?>(
@@ -364,11 +400,18 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
                 onPressed: busy ? null : () async {
-                  await Navigator.of(context).push<bool>(
+                  final before = widget.controller.clients.map((e) => e.id).toSet();
+                  final created = await Navigator.of(context).push<bool>(
                     MaterialPageRoute(builder: (_) => ClientFormPage(
                       controller: widget.controller)),
                   );
-                  if (mounted) setState(() {});
+                  if (mounted && created == true) {
+                    final newer = widget.controller.clients.where(
+                        (e) => !before.contains(e.id));
+                    setState(() {
+                      if (newer.isNotEmpty) clientId = newer.first.id;
+                    });
+                  }
                 },
                 icon: const Icon(Icons.person_add_alt),
                 label: const Text('Cadastrar novo cliente'),
@@ -491,7 +534,7 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
             ]),
             const SizedBox(height: 6),
             Text('Material comprado pelo cliente: ${Money.format(clientCost)}. '
-              'Não é despesa do prestador. A saída no Financeiro só será '
+              'O preço combinado não muda automaticamente. Não é despesa do prestador. A saída no Financeiro só será '
               'registrada quando você confirmar a compra.',
               style: theme.textTheme.bodySmall),
             const SizedBox(height: 10),
