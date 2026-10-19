@@ -34,18 +34,33 @@ class _AppShellState extends State<AppShell> {
         builder: (context, _) => Scaffold(
           appBar: AppBar(
             titleSpacing: 20,
-            title: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('MEU OFÍCIO',
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: Theme.of(context).colorScheme.primary,
-                    letterSpacing: 1.3, fontWeight: FontWeight.bold,
-                  )),
-                Text(labels[tab], style: Theme.of(context).textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.bold)),
-              ],
-            ),
+            title: Row(children: [
+              Container(
+                width: 38, height: 38,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.primary,
+                  borderRadius: BorderRadius.circular(12)),
+                child: const Center(child: Text('M',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w900,
+                    fontSize: 23, color: Colors.white))),
+              ),
+              const SizedBox(width: 10),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('MEU OFÍCIO',
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: Theme.of(context).colorScheme.primary,
+                      letterSpacing: 1.45,
+                      fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 1),
+                  Text(labels[tab],
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w900)),
+                ],
+              ),
+            ]),
             actions: [
               IconButton(
                 tooltip: 'Alternar aparência',

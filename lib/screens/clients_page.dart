@@ -28,70 +28,119 @@ class _ClientsPageState extends State<ClientsPage> {
       c.phone.contains(query) ||
       c.email.toLowerCase().contains(query)).toList();
 
+    final theme = Theme.of(context);
+    final c = theme.colorScheme;
+
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 30),
+      padding: const EdgeInsets.fromLTRB(18, 7, 18, 32),
       children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('SUA REDE DE CLIENTES',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: c.primary, fontWeight: FontWeight.w900,
+                    letterSpacing: 1.45)),
+                const SizedBox(height: 6),
+                Text('Gente que confia no seu trabalho.',
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w900, height: 1.17)),
+              ],
+            )),
+            const SizedBox(width: 10),
+            Container(
+              height: 53, width: 53,
+              decoration: BoxDecoration(
+                color: c.primaryContainer,
+                borderRadius: BorderRadius.circular(18)),
+              child: Center(child: Text('${controller.clients.length}',
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  color: c.primary, fontWeight: FontWeight.w900))),
+            ),
+          ],
+        ),
+        const SizedBox(height: 19),
         TextField(
           onChanged: (value) => setState(() => filter = value),
           decoration: const InputDecoration(
             prefixIcon: Icon(Icons.search),
-            hintText: 'Buscar nome, empresa, telefone...',
+            hintText: 'Buscar por nome, telefone ou empresa',
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 17),
         Row(children: [
-          Expanded(child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Seus clientes',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold)),
-              Text('${controller.clients.length} cadastrados',
-                style: Theme.of(context).textTheme.bodySmall),
-            ],
-          )),
+          Expanded(child: Text(
+            query.isEmpty ? 'Cadastros' : 'Resultados',
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w900))),
           FilledButton.icon(
             key: const ValueKey('client_create'),
             onPressed: () => showAddClientSheet(context, controller),
-            icon: const Icon(Icons.person_add_alt_1_outlined),
-            label: const Text('Novo'),
+            icon: const Icon(Icons.add_rounded),
+            label: const Text('Novo cliente'),
           ),
         ]),
-        const SizedBox(height: 9),
+        const SizedBox(height: 8),
         if (clients.isEmpty)
           EmptyMessage(
             icon: Icons.people_outline,
-            title: query.isEmpty ? 'Comece cadastrando um cliente'
-                : 'Nenhum cliente encontrado',
+            title: query.isEmpty ? 'Seu primeiro contato está aqui'
+                : 'Ninguém encontrado',
             description: query.isEmpty
-                ? 'Nome e avatar primeiro. Os demais dados são opcionais.'
-                : 'Tente outro nome ou número de telefone.',
+                ? 'Escolha um retrato, informe o nome e pronto. '
+                  'Adicione o restante quando precisar.'
+                : 'Busque outro nome, empresa ou telefone.',
           )
         else
           for (final client in clients)
-            Card(
-              child: ListTile(
-                contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 14, vertical: 7),
-                leading: CustomerAvatar(
-                  name: client.name, emoji: client.avatarEmoji,
-                  photoBase64: client.photoBase64, radius: 25),
-                title: Text(client.name,
-                  style: const TextStyle(fontWeight: FontWeight.w600)),
-                subtitle: Text(
-                  client.businessName.isNotEmpty
-                      ? client.businessName
-                      : client.phone.isNotEmpty ? client.phone
-                      : client.email.isNotEmpty ? client.email
-                      : 'Sem contato informado',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Material(
+                color: c.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(20),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: () => Navigator.push(context,
+                    MaterialPageRoute<void>(builder: (_) =>
+                      ClientDetailsPage(controller: controller,
+                        clientId: client.id))),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(13, 13, 12, 13),
+                    child: Row(children: [
+                      CustomerAvatar(
+                        name: client.name, emoji: client.avatarEmoji,
+                        photoBase64: client.photoBase64, radius: 31),
+                      const SizedBox(width: 13),
+                      Expanded(child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(client.name,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w900),
+                            maxLines: 1, overflow: TextOverflow.ellipsis),
+                          const SizedBox(height: 5),
+                          Text(client.businessName.isNotEmpty
+                              ? client.businessName
+                              : client.phone.isNotEmpty ? client.phone
+                              : client.email.isNotEmpty ? client.email
+                              : 'Sem contato informado',
+                            style: theme.textTheme.bodySmall,
+                            maxLines: 1, overflow: TextOverflow.ellipsis),
+                        ],
+                      )),
+                      Container(
+                        height: 31, width: 31,
+                        decoration: BoxDecoration(
+                          color: c.surface,
+                          borderRadius: BorderRadius.circular(12)),
+                        child: Icon(Icons.arrow_forward_rounded,
+                          size: 17, color: c.primary)),
+                    ]),
+                  ),
                 ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.push(context,
-                  MaterialPageRoute<void>(builder: (_) =>
-                    ClientDetailsPage(controller: controller,
-                      clientId: client.id))),
               ),
             ),
       ],
