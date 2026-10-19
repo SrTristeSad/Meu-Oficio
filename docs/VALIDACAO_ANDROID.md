@@ -32,3 +32,21 @@ O script **não usa GitHub Actions**, não faz deploy e não envia dados do usu�
 Se o Java acusar `cannot find symbol com.mr.flutter.plugin.filepicker.FilePickerPlugin`, a versão `file_picker` 11.x pode não compilar Kotlin com certas configurações AGP 9. Nesta versão o `pubspec.yaml` fixa `file_picker: 10.3.10`, e a restauração usa `FilePicker.platform.pickFiles()`, a API suportada. O BAT executa `flutter clean` e `flutter pub get` antes de recompilar, regenerando os registradores de plugins. **Não editar `GeneratedPluginRegistrant.java` manualmente.**
 
 Se estiver reaproveitando uma pasta extraída antiga, é preferível extrair o pacote corrigido em **uma pasta nova**, porque os diretórios `android/`, `build/` e `.dart_tool/` antigos podem conter artefatos incompatíveis.
+
+## Teste rápido dos cadastros
+
+Depois de extrair o ZIP atualizado, execute `TESTAR_CADASTROS.bat` na raiz
+para repetir **somente os testes de navegação e salvamento**, sem limpar
+arquivos Android nem recompilar todos os plugins. O resultado fica em
+`build_logs/validacao_cadastros.log`.
+
+O Flutter testa widgets num relógio simulado (`FakeAsync`). Para os testes
+que acessam SQLite com `sqflite_common_ffi`, a documentação oficial indica
+`databaseFactoryFfiNoIsolate` em lugar da implementação com worker isolate.
+A versão anterior aguardava o fim do indicador de progresso enquanto
+operações em isolate ainda estavam pendentes, provocando
+`pumpAndSettle timed out`.
+
+Se os dois testes passarem, execute `BUILDAR.bat` para validar **toda** a
+suíte e gerar o APK. Os testes não foram desativados e ainda conferem os
+valores efetivamente persistidos no banco de teste.
