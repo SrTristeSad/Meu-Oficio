@@ -14,7 +14,11 @@ void main() {
 
   setUpAll(() {
     ffi.sqfliteFfiInit();
-    databaseFactory = ffi.databaseFactoryFfi;
+    // Widget tests run in FakeAsync. sqflite's worker isolate cannot make
+    // progress while pumpAndSettle advances the simulated clock, leaving
+    // the form's CircularProgressIndicator spinning indefinitely.
+    // The sqflite_common_ffi widget-testing guide recommends NoIsolate.
+    databaseFactory = ffi.databaseFactoryFfiNoIsolate;
   });
 
   late Directory folder;
