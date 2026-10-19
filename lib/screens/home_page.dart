@@ -45,7 +45,7 @@ class _HomePageState extends State<HomePage> {
           CustomerAvatar(
             name: controller.ownerName,
             emoji: controller.ownerAvatar,
-            photoBase64: '',
+            photoBase64: controller.ownerPhotoBase64,
             radius: 25),
           const SizedBox(width: 12),
           Expanded(child: Column(
@@ -248,7 +248,7 @@ class _HomePageState extends State<HomePage> {
                         maxLines: 1, overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontWeight: FontWeight.w800)),
                       const SizedBox(height: 5),
-                      Text(job.clientName,
+                      Text('${job.clientName} • Falta receber ${Money.format(job.outstandingCents)}',
                         maxLines: 1, overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall),
                     ],
