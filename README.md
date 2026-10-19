@@ -59,3 +59,7 @@ O log é gravado em `build_logs/validacao_android.log`. Consulte também [as ins
 ## Correção de compilação Android — file_picker
 
 A versão 11.x do `file_picker` apresentou uma incompatibilidade com Android Gradle Plugin 9, onde `FilePickerPlugin` não é compilado. Até validar uma atualização mais recente, o projeto fixa **`file_picker: 10.3.10`** e usa a API `FilePicker.platform.pickFiles()`. O script `BUILDAR.bat` agora executa limpeza `flutter clean` antes de reinstalar dependências. Não altere manualmente `GeneratedPluginRegistrant.java`.
+
+## Formulários completos e correção de navegação
+
+O banco SQLite agora é v3 e preserva registros de versões anteriores por migração. Clientes aceitam avatar por emoji ou foto opcional reduzida, contato, endereço e anotações. Serviços aceitam nome, emoji, categoria, descrição, materiais, local e data prevista. A criação/edição e os lançamentos financeiros usam páginas próprias, sem descartar controladores antes da desmontagem. Consulte [detalhes e testes](docs/FORMULARIOS_E_MIGRACAO_V3.md). Essas alterações precisam de validação Android real.

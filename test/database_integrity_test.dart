@@ -130,6 +130,79 @@ void main() {
     expect((await repository.clients()).single.name, 'Registro importante');
   });
 
+
+  test('cliente pode salvar foto e avatar sem perder os dados', () async {
+    final id = await repository.addClient(
+      name: 'Maria', phone: '71999990000',
+      email: 'maria@example.com', address: 'Rua das Flores',
+      clientType: 'business', businessName: 'Ateliê Maria',
+      avatarEmoji: '🎨', photoBase64: 'AQIDBA==',
+    );
+    final found = (await repository.clients()).single;
+    expect(found.id, id);
+    expect(found.avatarEmoji, '🎨');
+    expect(found.photoBase64, 'AQIDBA==');
+    expect(found.businessName, 'Ateliê Maria');
+
+    final snapshot = await BackupService(database).snapshot();
+    expect(snapshot['schema'], 3);
+    await repository.updateClient(
+      id: id, name: 'Maria 2', phone: '',
+      notes: '', email: '', address: '', clientType: 'person',
+      businessName: '', document: '',
+      avatarEmoji: '👩', photoBase64: '',
+    );
+    await BackupService(database).restore(snapshot);
+    expect((await repository.clients()).single.photoBase64, 'AQIDBA==');
+  });
+
+  test('serviço com ícone, data, local e materiais', () async {
+    final id = await repository.addJob(
+      title: 'Troca de chuveiro',
+      priceCents: 18000,
+      iconEmoji: '🚿',
+      category: 'Hidráulica',
+      notes: 'Cliente relatou problema no aquecimento',
+      materials: 'Resistência nova',
+      location: 'Rua A, 123',
+      scheduledAt: 1792440000000,
+    );
+    final job = (await repository.jobs()).single;
+    expect(job.id, id);
+    expect(job.iconEmoji, '🚿');
+    expect(job.category, 'Hidráulica');
+    expect(job.materials, 'Resistência nova');
+    expect(job.location, 'Rua A, 123');
+    expect(job.scheduledAt, 1792440000000);
+  });
+
+  test('schema 2 do backup antigo restaura com defaults no banco v3', () async {
+    const old = <String, Object?>{
+      'schema': 2,
+      'created_at': '2026-10-19T00:00:00Z',
+      'tables': <String, Object?>{
+        'clients': <Map<String, Object?>>[
+          {
+            'id': 1, 'name': 'Cliente antigo', 'phone': '111',
+            'notes': '', 'created_at': 123,
+          },
+        ],
+        'jobs': <Map<String, Object?>>[
+          {
+            'id': 1, 'client_id': 1, 'title': 'Serviço antigo',
+            'price_cents': 1000, 'notes': '', 'status': 'open',
+            'created_at': 124,
+          },
+        ],
+        'finance_entries': <Map<String, Object?>>[],
+        'audit_events': <Map<String, Object?>>[],
+      },
+    };
+    await BackupService(database).restore(old);
+    expect((await repository.clients()).single.avatarEmoji, '👤');
+    expect((await repository.jobs()).single.iconEmoji, '🔧');
+  });
+
   test('migração real do esquema v1 preserva registros', () async {
     await database.close();
     // Replace the fresh v2 fixture with an actual older on-disk database.
@@ -173,10 +246,15 @@ void main() {
 
     database = await const AppDatabase().open(pathOverride: databasePath);
     repository = ManagementRepository(database);
-    expect(await database.getVersion(), 2);
+    expect(await database.getVersion(), 3);
     expect((await repository.clients()).single.name, 'Preservado');
     expect((await repository.entries()).single.amountCents, 9900);
     expect((await repository.entries()).single.isVoid, isFalse);
+    final oldClient = (await repository.clients()).single;
+    expect(oldClient.avatarEmoji, '👤');
+    expect(oldClient.photoBase64, '');
+    expect(oldClient.email, '');
+    expect(oldClient.clientType, 'person');
     expect(await database.query('audit_events'), isEmpty);
   });
 }

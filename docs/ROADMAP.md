@@ -28,3 +28,10 @@
 - [ ] Loja e instalação opcional de plugins de serviço.
 - [ ] Pagamentos de plugins pela Play Store.
 - [ ] Transporte autenticado por Wi-Fi local e integração com apps auxiliares.
+
+### Revisão dos cadastros (v3, sem testes Android nesta sessão)
+- [x] Novos campos de clientes com avatar emoji e foto opcional.
+- [x] Serviços com nome, emoji, categoria, descrição, data, local e materiais.
+- [x] Rotas próprias para criar/editar/receber/estornar, sem modal descartado prematuramente.
+- [x] Migrador v1/v2→v3, snapshots v2/v3 e testes adicionados.
+- [ ] Testar em Android após executar o build e capturar possíveis erros de navegação.
