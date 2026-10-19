@@ -83,7 +83,7 @@ class _MeuOficioBootstrapState extends State<MeuOficioBootstrap> {
                 body: Center(child: CircularProgressIndicator()),
               ),
           },
-        );
+        ),
       ),
     );
   }
