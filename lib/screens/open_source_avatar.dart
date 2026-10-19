@@ -1,5 +1,5 @@
-import 'package:dicebear_core/dicebear_core.dart';
-import 'package:dicebear_styles/open_peeps.dart';
+import 'package:dicebear_core/dicebear_core.dart' as dice;
+import 'package:dicebear_styles/open_peeps.dart' show openPeeps;
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -10,7 +10,7 @@ class OpenPeepsAvatar extends StatelessWidget {
   const OpenPeepsAvatar({super.key, required this.id, this.size = 64});
 
   static const gallerySize = 120;
-  static final Style _style = Style.parse(openPeeps);
+  static final dice.Style _style = dice.Style.parse(openPeeps);
   static final Map<int, String> _svgCache = <int, String>{};
   static const backgrounds = <Color>[
     Color(0xFFE8F5EC), Color(0xFFFCE8DE), Color(0xFFE8EAFB),
@@ -26,7 +26,7 @@ class OpenPeepsAvatar extends StatelessWidget {
     }
     return _svgCache.putIfAbsent(id, () {
       final seed = 'meu-oficio-open-peeps-${id * 7919 + 97}';
-      return Avatar(_style, <String, Object>{
+      return dice.Avatar(_style, <String, Object>{
         'seed': seed, 'size': 128,
       }).svg;
     });

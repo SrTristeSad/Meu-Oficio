@@ -7,6 +7,7 @@ import 'package:image/image.dart' as img;
 
 import '../app/app_controller.dart';
 import '../data/models.dart';
+import '../core/utils/cnpj.dart';
 import 'avatar_widgets.dart';
 import 'open_source_avatar.dart';
 import 'common.dart';
@@ -311,27 +312,8 @@ class _ClientFormPageState extends State<ClientFormPage> {
                       keyboardType: TextInputType.text,
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) return null;
-                        final cleaned = value.toUpperCase().replaceAll(
-                            RegExp(r'[.\-/\s]'), '');
-                        return RegExp(r'^[A-Z0-9]{12}[0-9]{2}
-                  field(
-                    controller: notes, label: 'Anotações sobre o cliente',
-                    icon: Icons.notes_outlined,
-                    hint: 'Preferências, orientações, informações úteis',
-                    lines: 3),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-          ],
-        ),
-      ),
-    );
-  }
-}
-)
-                            .hasMatch(cleaned)
-                            ? null : 'CNPJ deve ter 14 caracteres';
+                        return Cnpj.isValid(value)
+                            ? null : 'Informe um CNPJ válido';
                       }),
                   field(
                     controller: notes, label: 'Anotações sobre o cliente',
