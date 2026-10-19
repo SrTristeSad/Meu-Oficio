@@ -275,6 +275,23 @@ class AppController extends ChangeNotifier {
         .fold(0, (int sum, e) => sum + e.amountCents);
   }
 
+  int materialExpenseFor(ChartPeriod period) {
+    final now = DateTime.now();
+    final start = switch (period) {
+      ChartPeriod.week => DateTime(now.year, now.month,
+          now.day - now.weekday + 1),
+      ChartPeriod.month => DateTime(now.year, now.month),
+      ChartPeriod.year => DateTime(now.year),
+    };
+    final ids = jobs.expand((job) => job.materialItems)
+        .where((item) => item.expenseEntryId != null)
+        .map((item) => item.expenseEntryId).toSet();
+    return entries.where((entry) => ids.contains(entry.id) &&
+        !entry.isVoid && entry.type == 'expense' &&
+        entry.createdAt >= start.millisecondsSinceEpoch)
+        .fold(0, (int sum, entry) => sum + entry.amountCents);
+  }
+
   int get receivables =>
       jobs.fold(0, (sum, job) => sum + job.outstandingCents);
 
