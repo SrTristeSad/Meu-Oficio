@@ -148,7 +148,9 @@ class PdfDocuments {
 
   /// Only emit a receipt for a payment recorded as received by the user.
   /// Label it as MANUAL to avoid implying bank verification.
-  static Future<Uint8List> receipt(JobRecord job) async {
+  static Future<Uint8List> receipt(JobRecord job, {
+    String professionalName = '', String businessName = '', String cnpj = '',
+  }) async {
     if (job.paidCents <= 0) {
       throw StateError('Sem pagamento registrado para emitir recibo.');
     }
@@ -161,6 +163,7 @@ class PdfDocuments {
         _heading('Recibo de recebimento (registro manual)',
           'Emitido em ${DateFormat('dd/MM/yyyy HH:mm').format(DateTime.now())}'),
         pw.SizedBox(height: 14),
+        _professional(professionalName, businessName, cnpj),
         _detail('Cliente:', job.clientName),
         _detail('Serviço:', job.title),
         _detail('Identificador:', '#${job.id}'),
@@ -182,6 +185,7 @@ class PdfDocuments {
     required ChartPeriod period,
     required List<ChartPoint> points,
     required List<FinanceEntry> entries,
+    String professionalName = '', String businessName = '', String cnpj = '',
   }) async {
     final titles = {
       ChartPeriod.week: 'Semana atual',
@@ -210,6 +214,7 @@ class PdfDocuments {
       footer: _footer,
       build: (_) => [
         _heading('Relatório financeiro', titles[period]!),
+        _professional(professionalName, businessName, cnpj),
         pw.SizedBox(height: 13),
         _detail('Receitas:', Money.format(income)),
         _detail('Despesas:', Money.format(expense)),
