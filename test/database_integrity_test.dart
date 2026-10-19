@@ -33,7 +33,59 @@ void main() {
     await tempDir.delete(recursive: true);
   });
 
-  test('registro parcial, estorno e restrições de saldo', () async {
+  test('catálogo reutilizável preserva preço e materiais de cada pedido', () async {
+    final maria = await repository.addClient(name: 'Maria');
+    final joao = await repository.addClient(name: 'João');
+    await repository.saveServiceTemplate(
+      title: 'Instalação de chuveiro', priceCents: 15000,
+      category: 'Elétrica', iconEmoji: '🚿',
+      notes: 'Instalação comum', materials: '',
+      materialItems: const [
+        JobMaterial(name: 'Resistência', quantityMilli: 1000,
+          unitPriceCents: 4500, payer: 'provider'),
+      ],
+    );
+    final template = (await repository.serviceTemplates()).single;
+    expect(template.materialItems, hasLength(1));
+    final orderMaria = await repository.addJob(
+      title: template.title, priceCents: template.priceCents,
+      clientId: maria, templateId: template.id,
+      category: template.category,
+      materialItems: template.materialItems,
+    );
+    final orderJoao = await repository.addJob(
+      title: template.title, priceCents: 12000,
+      clientId: joao, templateId: template.id,
+      category: template.category,
+      materialItems: const [
+        JobMaterial(name: 'Resistência', quantityMilli: 1000,
+          unitPriceCents: 4500, payer: 'client'),
+      ],
+    );
+    await repository.saveServiceTemplate(
+      id: template.id, title: 'Instalação especial',
+      priceCents: 20000, category: 'Elétrica',
+      iconEmoji: '🚿', notes: '', materials: '',
+      materialItems: const [],
+    );
+    final jobs = await repository.jobs();
+    final forMaria = jobs.singleWhere((j) => j.id == orderMaria);
+    final forJoao = jobs.singleWhere((j) => j.id == orderJoao);
+    expect(forMaria.priceCents, 15000);
+    expect(forJoao.priceCents, 12000);
+    expect(forMaria.providerMaterialsCents, 4500);
+    expect(forJoao.providerMaterialsCents, 0);
+    expect(forJoao.clientMaterialsCents, 4500);
+    expect(forMaria.clientName, 'Maria');
+    expect(forJoao.clientName, 'João');
+    expect((await repository.serviceTemplates()).single.priceCents, 20000);
+    final saved = await BackupService(database).snapshot();
+    await BackupService(database).restore(saved);
+    expect(await repository.jobs(), hasLength(2));
+    expect((await repository.serviceTemplates()).single.title, 'Instalação especial');
+  });
+
+    test('registro parcial, estorno e restrições de saldo', () async {
     final clientId = await repository.addClient(name: 'Carlos');
     final serviceId = await repository.addJob(
       title: 'Manutenção',
@@ -146,7 +198,7 @@ void main() {
     expect(found.businessName, 'Ateliê Maria');
 
     final snapshot = await BackupService(database).snapshot();
-    expect(snapshot['schema'], 4);
+    expect(snapshot['schema'], 5);
     await repository.updateClient(
       id: id, name: 'Maria 2', phone: '',
       notes: '', email: '', address: '', clientType: 'person',
@@ -262,7 +314,7 @@ void main() {
     database = await const AppDatabase().open(pathOverride: databasePath);
     repository = ManagementRepository(database);
 
-    expect(await database.getVersion(), 4);
+    expect(await database.getVersion(), 5);
     final client = (await repository.clients()).single;
     expect(client.name, 'Cliente na v2');
     expect(client.avatarEmoji, '👤');
@@ -336,7 +388,7 @@ void main() {
     await repository.setSetting('owner_avatar', 'portrait:5');
 
     final backup = await BackupService(database).snapshot();
-    expect(backup['schema'], 4);
+    expect(backup['schema'], 5);
     expect((backup['tables'] as Map)['payment_proofs'], hasLength(1));
 
     await repository.deleteProof((await repository.proofsForJob(id)).single.id);
@@ -414,7 +466,7 @@ void main() {
 
     database = await const AppDatabase().open(pathOverride: databasePath);
     repository = ManagementRepository(database);
-    expect(await database.getVersion(), 4);
+    expect(await database.getVersion(), 5);
     final client = (await repository.clients()).single;
     expect(client.id, 4);
     expect(client.photoBase64, 'AQIDBA==');
@@ -469,7 +521,7 @@ void main() {
 
     database = await const AppDatabase().open(pathOverride: databasePath);
     repository = ManagementRepository(database);
-    expect(await database.getVersion(), 4);
+    expect(await database.getVersion(), 5);
     expect((await repository.clients()).single.name, 'Preservado');
     expect((await repository.entries()).single.amountCents, 9900);
     expect((await repository.entries()).single.isVoid, isFalse);
