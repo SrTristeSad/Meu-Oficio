@@ -20,7 +20,9 @@ void main() {
 
   test('não registra CPF como chave Pix', () {
     expect(PixPayload.isValidKey('12345678909'), isFalse);
-    expect(PixPayload.isValidKey('04.252.011/0001-10'), isFalse);
+    // CNPJ com pontuação é aceito na entrada e normalizado no BR Code.
+    expect(PixPayload.isValidKey('04.252.011/0001-10'), isTrue);
+    expect(PixPayload.isValidKey('04.252.011/0001-11'), isFalse);
     expect(PixPayload.isValidKey('04252011000110'), isTrue);
     expect(PixPayload.isValidKey('00000000E08G12'), isTrue);
   });
