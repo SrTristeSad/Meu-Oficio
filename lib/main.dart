@@ -41,7 +41,11 @@ class _MeuOficioBootstrapState extends State<MeuOficioBootstrap> {
           darkTheme: OfDesign.theme(Brightness.dark),
           locale: const Locale('pt', 'BR'),
           supportedLocales: const [Locale('pt', 'BR')],
-          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          localizationsDelegates: const [
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
           home: switch (snapshot.connectionState) {
             ConnectionState.done when snapshot.hasData =>
               AppShell(controller: snapshot.data!),

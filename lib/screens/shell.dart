@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app/app_controller.dart';
+import '../app/design.dart';
 import 'clients_page.dart';
 import 'finance_page.dart';
 import 'home_page.dart';
@@ -29,7 +30,7 @@ class _AppShellState extends State<AppShell> {
 
     // Themes are controlled at the page root; all tabs share the same data.
     return Theme(
-      data: Theme.of(context).copyWith(brightness: brightness),
+      data: OfDesign.theme(brightness),
       child: AnimatedBuilder(
         animation: controller,
         builder: (context, _) => Scaffold(

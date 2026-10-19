@@ -165,7 +165,7 @@ class _SimpleChart extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Flexible(child: Container(
-                      height: math.max(2, 124 * point.income / maxValue),
+                      height: point.income == 0 ? 0.0 : math.max(2.0, 124.0 * point.income / maxValue),
                       decoration: const BoxDecoration(
                         color: Color(0xFF137A76),
                         borderRadius: BorderRadius.vertical(top: Radius.circular(4)),
@@ -173,7 +173,7 @@ class _SimpleChart extends StatelessWidget {
                     )),
                     const SizedBox(width: 2),
                     Flexible(child: Container(
-                      height: math.max(2, 124 * point.expense / maxValue),
+                      height: point.expense == 0 ? 0.0 : math.max(2.0, 124.0 * point.expense / maxValue),
                       decoration: BoxDecoration(
                         color: expenseColor,
                         borderRadius: const BorderRadius.vertical(

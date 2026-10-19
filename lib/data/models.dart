@@ -46,7 +46,7 @@ class JobRecord {
   final int paidCents;
 
   int get outstandingCents =>
-      status == 'cancelled' ? 0 : (priceCents - paidCents).clamp(0, priceCents);
+      status == 'cancelled' ? 0 : (priceCents - paidCents).clamp(0, priceCents).toInt();
 
   factory JobRecord.fromRow(Map<String, Object?> row) => JobRecord(
         id: row['id'] as int,

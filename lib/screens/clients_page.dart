@@ -62,7 +62,7 @@ class _ClientsPageState extends State<ClientsPage> {
             return Card(
               child: ListTile(
                 leading: CircleAvatar(
-                  child: Text(client.name.characters.first.toUpperCase())),
+                  child: Text(client.name.substring(0, 1).toUpperCase())),
                 title: Text(client.name,
                     style: const TextStyle(fontWeight: FontWeight.w600)),
                 subtitle: Text(

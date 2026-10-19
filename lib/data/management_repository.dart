@@ -67,9 +67,25 @@ class ManagementRepository {
     if (!{'open', 'completed', 'cancelled'}.contains(status)) {
       throw ArgumentError('Situação inválida.');
     }
-    final count =
-        await db.update('jobs', {'status': status}, where: 'id = ?', whereArgs: [id]);
-    if (count == 0) throw StateError('Serviço não encontrado.');
+    await db.transaction((transaction) async {
+      final job = await transaction.query(
+        'jobs', columns: ['id'], where: 'id = ?', whereArgs: [id], limit: 1,
+      );
+      if (job.isEmpty) throw StateError('Serviço não encontrado.');
+      if (status == 'cancelled') {
+        final paid = await transaction.rawQuery(
+          "SELECT COUNT(*) AS count FROM finance_entries "
+          "WHERE job_id = ? AND type = 'income'", [id],
+        );
+        if ((paid.first['count'] as int) > 0) {
+          throw StateError(
+            'O serviço tem pagamentos. Revise os recebimentos antes de cancelar.',
+          );
+        }
+      }
+      await transaction.update('jobs', {'status': status},
+          where: 'id = ?', whereArgs: [id]);
+    });
   }
 
   /// Records money that was actually received or spent.

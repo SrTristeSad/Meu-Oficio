@@ -1,4 +1,5 @@
 import 'plugin_contract.dart';
+import '../../data/models.dart';
 
 class PluginRegistry {
   PluginRegistry({this.coreApiVersion = 1});
@@ -39,7 +40,30 @@ class PluginRegistry {
       throw StateError('Permissões insuficientes para ativar o plugin.');
     }
     if (_activeIds.contains(id)) return;
-    await plugin.activate(context);
+    await plugin.activate(_GuardedPluginContext(context, grantedCapabilities));
     _activeIds.add(id);
+  }
+}
+
+class _GuardedPluginContext implements PluginContext {
+  _GuardedPluginContext(this._delegate, this._granted);
+
+  final PluginContext _delegate;
+  final Set<PluginCapability> _granted;
+
+  @override
+  Future<List<ClientRecord>> readClients() {
+    if (!_granted.contains(PluginCapability.readClients)) {
+      throw StateError('Plugin não tem permissão para ler clientes.');
+    }
+    return _delegate.readClients();
+  }
+
+  @override
+  Future<List<JobRecord>> readServices() {
+    if (!_granted.contains(PluginCapability.readServices)) {
+      throw StateError('Plugin não tem permissão para ler serviços.');
+    }
+    return _delegate.readServices();
   }
 }
