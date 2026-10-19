@@ -140,7 +140,7 @@ class _ServicesPageState extends State<ServicesPage> {
         const SizedBox(height: 16),
         FilledButton.icon(
           onPressed: () => Navigator.push(context,
-            MaterialPageRoute<void>(builder: (_) =>
+            MaterialPageRoute<bool>(builder: (_) =>
               ServiceTemplatePage(controller: controller))),
           icon: const Icon(Icons.add), label: const Text('Cadastrar serviço'),
         ),
@@ -173,7 +173,7 @@ class _ServicesPageState extends State<ServicesPage> {
                   tooltip: 'Editar serviço padrão',
                   icon: const Icon(Icons.edit_outlined),
                   onPressed: () => Navigator.push(context,
-                    MaterialPageRoute<void>(builder: (_) =>
+                    MaterialPageRoute<bool>(builder: (_) =>
                       ServiceTemplatePage(controller: controller,
                         existing: template))),
                 ),
@@ -181,7 +181,7 @@ class _ServicesPageState extends State<ServicesPage> {
               Row(children: [
                 Expanded(child: FilledButton.tonalIcon(
                   onPressed: () => Navigator.push(context,
-                    MaterialPageRoute<void>(builder: (_) =>
+                    MaterialPageRoute<bool>(builder: (_) =>
                       ServiceFormPage(controller: controller, template: template))),
                   icon: const Icon(Icons.person_add_alt),
                   label: const Text('Novo pedido de cliente'),
