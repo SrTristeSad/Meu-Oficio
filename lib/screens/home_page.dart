@@ -32,6 +32,7 @@ class _HomePageState extends State<HomePage> {
     final c = theme.colorScheme;
     final received = controller.amountFor(period, 'income');
     final spent = controller.amountFor(period, 'expense');
+    final materialSpent = controller.materialExpenseFor(period);
     final net = received - spent;
     final pending = controller.receivables;
     final active = controller.activeJobs;
@@ -181,7 +182,11 @@ class _HomePageState extends State<HomePage> {
             color: const Color(0xFF6DAA96))),
         ]),
         const SizedBox(height: 9),
-        Text('Lucro líquido registrado = recebido menos despesas '
+        Text('Materiais comprados: ${Money.format(materialSpent)} • '
+            'Outras despesas: ${Money.format(spent - materialSpent)}.',
+            style: theme.textTheme.bodySmall),
+        const SizedBox(height: 5),
+        Text('Lucro líquido registrado = recebido menos todas as despesas '
             'pagas e lançadas no período. Não é previsão de recebimentos.',
             style: theme.textTheme.bodySmall),
         const SizedBox(height: 23),
