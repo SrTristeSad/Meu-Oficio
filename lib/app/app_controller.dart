@@ -99,21 +99,48 @@ class AppController extends ChangeNotifier {
     required String materials,
     required String location,
     required int? scheduledAt,
+    List<JobMaterial> materialItems = const [],
   }) async {
     if (id == null) {
       await repository.addJob(
         title: title, priceCents: priceCents, clientId: clientId,
         notes: notes, iconEmoji: iconEmoji, category: category,
         materials: materials, location: location, scheduledAt: scheduledAt,
+        materialItems: materialItems,
       );
     } else {
       await repository.updateJob(
         id: id, title: title, priceCents: priceCents, clientId: clientId,
         notes: notes, iconEmoji: iconEmoji, category: category,
         materials: materials, location: location, scheduledAt: scheduledAt,
+        materialItems: materialItems,
       );
     }
     await refresh();
+  }
+
+
+  Future<int> recordMaterialOutflow(int jobId) async {
+    final total = await repository.recordProviderMaterialOutflow(jobId);
+    await refresh();
+    return total;
+  }
+
+  Future<void> addProof({
+    required int jobId,
+    required String fileName,
+    required String mimeType,
+    required String base64Content,
+  }) async {
+    await repository.addProof(
+        jobId: jobId, filename: fileName, mimeType: mimeType,
+        base64Content: base64Content);
+    notifyListeners();
+  }
+
+  Future<void> removeProof(int proofId) async {
+    await repository.deleteProof(proofId);
+    notifyListeners();
   }
 
   Future<void> voidEntry(int id, String reason) async {
