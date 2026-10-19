@@ -5,6 +5,8 @@ import '../app/design.dart';
 import 'backup_page.dart';
 import 'documents_page.dart';
 import 'pix_page.dart';
+import 'profile_page.dart';
+import 'avatar_widgets.dart';
 
 /// Only functional destinations appear here. Local device synchronization
 /// is deliberately kept out of the core UI and will be an optional plugin.
@@ -43,7 +45,34 @@ class MorePage extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 22),
+        const SizedBox(height: 17),
+        InkWell(
+          onTap: () => Navigator.push(context, MaterialPageRoute<void>(
+              builder: (_) => OwnerProfilePage(controller: controller))),
+          borderRadius: BorderRadius.circular(20),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 10),
+            child: Row(children: [
+              CustomerAvatar(name: controller.ownerName,
+                emoji: controller.ownerAvatar,
+                photoBase64: '', radius: 28),
+              const SizedBox(width: 13),
+              Expanded(child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(controller.ownerName.isEmpty
+                      ? 'Meu perfil profissional'
+                      : controller.ownerName,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800)),
+                  const Text('Editar nome e avatar'),
+                ],
+              )),
+              const Icon(Icons.arrow_outward),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 11),
         _ToolCard(
           icon: Icons.picture_as_pdf_rounded,
           tint: const Color(0xFFE88B58),
