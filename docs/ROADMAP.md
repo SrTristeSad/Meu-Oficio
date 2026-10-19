@@ -10,6 +10,8 @@
 - [x] Fluxo manual para enviar/listar/restaurar backups no Drive após consentimento OAuth.
 
 ### Prioridades obrigatórias antes de uso comercial
+- [x] Manifest Android básico e script de validação para Windows adicionados.
+- [x] Testes SQLite FFI para migração, estorno e rollback escritos (não executados).
 - [ ] Gerar projeto Android nativo e testar com Flutter SDK.
 - [ ] `flutter analyze`, `flutter test`, `flutter build apk` e testes em aparelhos físicos.
 - [ ] Configurar Google Cloud OAuth Android/Web e verificar upload/restore real.

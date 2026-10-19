@@ -21,3 +21,6 @@ coverage/
 *.sqlite
 .env
 .env.*
+
+# Local build and diagnostics
+build_logs/

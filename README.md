@@ -49,3 +49,9 @@ Valores financeiros usam centavos inteiros. Um serviço com pagamentos não pode
 O formato de backup atual inclui quatro tabelas (clientes, serviços, lançamentos e eventos de auditoria), não inclui anexos e possui limite de 16 MiB.
 
 Consulte `docs/ARCHITECTURE.md` e `docs/ROADMAP.md` antes de evoluir os módulos.
+
+## Testar e compilar no Windows sem GitHub Actions
+
+Execute com duplo clique `scripts/validar_android.bat` na raiz do repositório. A janela **permanece aberta**, verifica Flutter e Android, prepara o scaffolding nativo, executa `flutter analyze`, `flutter test` e tenta gerar `build/app/outputs/flutter-apk/app-debug.apk`.
+
+O log é gravado em `build_logs/validacao_android.log`. Consulte também [as instruções de validação](docs/VALIDACAO_ANDROID.md). O APK de depuração é somente para testes, não para publicação na Google Play.

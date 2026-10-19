@@ -132,6 +132,8 @@ void main() {
 
   test('migração real do esquema v1 preserva registros', () async {
     await database.close();
+    // Replace the fresh v2 fixture with an actual older on-disk database.
+    await databaseFactoryFfi.deleteDatabase(databasePath);
     final old = await databaseFactoryFfi.openDatabase(databasePath);
     await old.execute('''
       CREATE TABLE clients (
