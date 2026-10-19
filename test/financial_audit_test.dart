@@ -84,15 +84,11 @@ void main() {
   });
 
   test('clientes pessoas não aceitam documento e empresas usam CNPJ', () async {
-    await expectLater(repo.addClient(
-      name: 'Pessoa', document: '12345678909'),
-      throwsArgumentError,
-    );
-    await expectLater(repo.addClient(
+    expect(() => repo.addClient(
+      name: 'Pessoa', document: '12345678909'), throwsArgumentError);
+    expect(() => repo.addClient(
       name: 'Empresa', clientType: 'business',
-      document: '00.000.000/E08G-11'),
-      throwsArgumentError,
-    );
+      document: '00.000.000/E08G-11'), throwsArgumentError);
     await repo.addClient(name: 'Empresa', clientType: 'business',
         document: '00.000.000/E08G-12');
     expect((await repo.clients()).single.document, '00000000E08G12');
