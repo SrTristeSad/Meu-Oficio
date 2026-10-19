@@ -69,6 +69,8 @@ class FinanceEntry {
     required this.note,
     required this.jobId,
     required this.createdAt,
+    required this.isVoid,
+    required this.voidReason,
   });
 
   final int id;
@@ -77,6 +79,8 @@ class FinanceEntry {
   final String note;
   final int? jobId;
   final int createdAt;
+  final bool isVoid;
+  final String voidReason;
 
   factory FinanceEntry.fromRow(Map<String, Object?> row) => FinanceEntry(
         id: row['id'] as int,
@@ -85,5 +89,7 @@ class FinanceEntry {
         note: row['note'] as String? ?? '',
         jobId: row['job_id'] as int?,
         createdAt: row['created_at'] as int,
+        isVoid: row['is_void'] == 1,
+        voidReason: row['void_reason'] as String? ?? '',
       );
 }

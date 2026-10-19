@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:sqflite/sqflite.dart';
 
 import 'models.dart';
@@ -17,7 +19,7 @@ class ManagementRepository {
     final rows = await db.rawQuery('''
       SELECT j.*, c.name AS client_name,
         COALESCE((SELECT SUM(e.amount_cents) FROM finance_entries e
-          WHERE e.job_id = j.id AND e.type = 'income'), 0) AS paid_cents
+          WHERE e.job_id = j.id AND e.type = 'income' AND e.is_void = 0), 0) AS paid_cents
       FROM jobs j
       LEFT JOIN clients c ON c.id = j.client_id
       ORDER BY j.created_at DESC
@@ -63,6 +65,92 @@ class ManagementRepository {
     });
   }
 
+
+  Future<void> updateClient({
+    required int id,
+    required String name,
+    required String phone,
+    required String notes,
+  }) async {
+    if (name.trim().isEmpty) throw ArgumentError('Informe o nome do cliente.');
+    await db.transaction((transaction) async {
+      final existing = await transaction.query('clients',
+          where: 'id = ?', whereArgs: [id], limit: 1);
+      if (existing.isEmpty) throw StateError('Cliente não encontrado.');
+      await transaction.update('clients', {
+        'name': name.trim(),
+        'phone': phone.trim(),
+        'notes': notes.trim(),
+      }, where: 'id = ?', whereArgs: [id]);
+      await _audit(transaction, 'update', 'client', id, existing.first);
+    });
+  }
+
+  Future<void> updateJob({
+    required int id,
+    required String title,
+    required int priceCents,
+    required int? clientId,
+    required String notes,
+  }) async {
+    if (title.trim().isEmpty) throw ArgumentError('Informe o serviço.');
+    if (priceCents < 0) throw ArgumentError('Valor inválido.');
+    await db.transaction((transaction) async {
+      final previous = await transaction.query('jobs',
+          where: 'id = ?', whereArgs: [id], limit: 1);
+      if (previous.isEmpty) throw StateError('Serviço não encontrado.');
+      final payments = await transaction.rawQuery('''
+        SELECT COALESCE(SUM(amount_cents), 0) AS total
+        FROM finance_entries
+        WHERE job_id = ? AND type = 'income' AND is_void = 0
+      ''', [id]);
+      if (priceCents < (payments.first['total'] as int)) {
+        throw StateError('O valor do serviço não pode ficar menor que o já recebido.');
+      }
+      if (previous.first['status'] == 'cancelled') {
+        throw StateError('Reabra o serviço antes de editar.');
+      }
+      await transaction.update('jobs', {
+        'title': title.trim(), 'price_cents': priceCents,
+        'client_id': clientId, 'notes': notes.trim(),
+      }, where: 'id = ?', whereArgs: [id]);
+      await _audit(transaction, 'update', 'job', id, previous.first);
+    });
+  }
+
+  static Future<void> _audit(Transaction transaction, String action,
+      String recordType, int recordId, Map<String, Object?> details) async {
+    await transaction.insert('audit_events', {
+      'action': action,
+      'record_type': recordType,
+      'record_id': recordId,
+      'details': jsonEncode(details),
+      'created_at': DateTime.now().millisecondsSinceEpoch,
+    });
+  }
+
+  /// Correct mistakes without deleting financial history. A voided entry stays
+  /// visible with its original amount and a mandatory reason.
+  Future<void> voidEntry(int id, String reason) async {
+    if (reason.trim().length < 5) {
+      throw ArgumentError('Informe o motivo da correção (ao menos 5 caracteres).');
+    }
+    await db.transaction((transaction) async {
+      final rows = await transaction.query('finance_entries',
+          where: 'id = ?', whereArgs: [id], limit: 1);
+      if (rows.isEmpty) throw StateError('Lançamento não encontrado.');
+      if (rows.first['is_void'] == 1) {
+        throw StateError('Este lançamento já foi estornado.');
+      }
+      await transaction.update('finance_entries', {
+        'is_void': 1,
+        'void_reason': reason.trim(),
+        'voided_at': DateTime.now().millisecondsSinceEpoch,
+      }, where: 'id = ?', whereArgs: [id]);
+      await _audit(transaction, 'void', 'finance_entry', id, rows.first);
+    });
+  }
+
   Future<void> updateJobStatus(int id, String status) async {
     if (!{'open', 'completed', 'cancelled'}.contains(status)) {
       throw ArgumentError('Situação inválida.');
@@ -75,7 +163,7 @@ class ManagementRepository {
       if (status == 'cancelled') {
         final paid = await transaction.rawQuery(
           "SELECT COUNT(*) AS count FROM finance_entries "
-          "WHERE job_id = ? AND type = 'income'", [id],
+          "WHERE job_id = ? AND type = 'income' AND is_void = 0", [id],
         );
         if ((paid.first['count'] as int) > 0) {
           throw StateError(
@@ -83,8 +171,12 @@ class ManagementRepository {
           );
         }
       }
+      final previous = await transaction.query('jobs',
+          where: 'id = ?', whereArgs: [id], limit: 1);
+      if (previous.first['status'] == status) return;
       await transaction.update('jobs', {'status': status},
           where: 'id = ?', whereArgs: [id]);
+      await _audit(transaction, 'status', 'job', id, previous.first);
     });
   }
 

@@ -44,6 +44,23 @@ class AppController extends ChangeNotifier {
     await refresh();
   }
 
+  Future<void> updateClient(int id, String name, String phone, String notes) async {
+    await repository.updateClient(id: id, name: name, phone: phone, notes: notes);
+    await refresh();
+  }
+
+  Future<void> updateJob(int id, String title, int priceCents,
+      int? clientId, String notes) async {
+    await repository.updateJob(id: id, title: title, priceCents: priceCents,
+        clientId: clientId, notes: notes);
+    await refresh();
+  }
+
+  Future<void> voidEntry(int id, String reason) async {
+    await repository.voidEntry(id, reason);
+    await refresh();
+  }
+
   Future<void> updateJobStatus(int id, String status) async {
     await repository.updateJobStatus(id, status);
     await refresh();
@@ -66,11 +83,11 @@ class AppController extends ChangeNotifier {
   }
 
   int get monthIncome => entries
-      .where((e) => e.type == 'income' && _thisMonth(e.createdAt))
+      .where((e) => !e.isVoid && e.type == 'income' && _thisMonth(e.createdAt))
       .fold(0, (sum, e) => sum + e.amountCents);
 
   int get monthExpense => entries
-      .where((e) => e.type == 'expense' && _thisMonth(e.createdAt))
+      .where((e) => !e.isVoid && e.type == 'expense' && _thisMonth(e.createdAt))
       .fold(0, (sum, e) => sum + e.amountCents);
 
   int get monthResult => monthIncome - monthExpense;
@@ -121,7 +138,7 @@ class AppController extends ChangeNotifier {
       var income = 0;
       var expense = 0;
       for (final entry in entries) {
-        if (entry.createdAt < beginning || entry.createdAt >= ending) continue;
+        if (entry.isVoid || entry.createdAt < beginning || entry.createdAt >= ending) continue;
         if (entry.type == 'income') {
           income += entry.amountCents;
         } else {
