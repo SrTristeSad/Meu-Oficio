@@ -1,18 +1,28 @@
-# Roteiro
+# Roadmap — Meu Ofício
 
-- [x] Especificação do app-base e contratos iniciais de plugins/rede.
-- [ ] Gerar/validar scaffolding Android com Flutter SDK instalado.
-- [ ] Executar `flutter analyze`, `flutter test` e build em dispositivo real.
-- [ ] Fechar cadastro/edição de clientes e serviços (com filtros e cancelamentos).
-- [ ] Financeiro robusto: parcelas, valores pendentes, históricos e estornos.
-- [ ] Gráficos por semana/mês/ano e comparações.
-- [ ] PDF básico de recibos/orçamentos totalmente offline.
-- [ ] Pix estático com QR e código de cobrança gerado corretamente.
-- [ ] Anexos de comprovantes com conferência manual no banco.
-- [ ] Exportação independente e backup/restauração no Google Drive.
-- [ ] Acessibilidade, testes de integridade, desempenho e migração.
-- [ ] Publicar e validar **app-base**.
-- [ ] Implementar a loja de plugins opcionais e compras.
-- [ ] Adicionar comunicação segura por Wi-Fi local quando houver caso de uso validado.
+### Implementado em código; ainda não validado no Android
+- [x] Núcleo Flutter, interface e SQLite local.
+- [x] Clientes/serviços: cadastrar, consultar e editar.
+- [x] Financeiro com pagamentos parciais, estornos auditados e migração v1→v2.
+- [x] Gráficos locais por semana, mês e ano.
+- [x] Orçamento, recibo não fiscal e relatório em PDF offline.
+- [x] Exportação/importação de backup cifrado, recuperação transacional.
+- [x] Fluxo manual para enviar/listar/restaurar backups no Drive após consentimento OAuth.
 
-Nenhum passo pendente deve aparecer como recurso funcional na interface.
+### Prioridades obrigatórias antes de uso comercial
+- [ ] Gerar projeto Android nativo e testar com Flutter SDK.
+- [ ] `flutter analyze`, `flutter test`, `flutter build apk` e testes em aparelhos físicos.
+- [ ] Configurar Google Cloud OAuth Android/Web e verificar upload/restore real.
+- [ ] Testar migração de um banco antigo, backup corrompido, senha perdida, arquivos grandes e interrupção de rede.
+- [ ] Vincular dados de pagamento e PDFs a versão/documento de origem; garantir trilha de auditoria completa.
+- [ ] QR Pix real, Pix Copia e Cola e anexos de comprovantes, sem confirmação bancária automática.
+- [ ] Perfil do profissional, validade de orçamento, impressão e personalização documental.
+- [ ] Comparar períodos equivalentes e criar filtros avançados.
+- [ ] Melhorar busca, acessibilidade e desempenho em celular modesto.
+- [ ] Backup automatizado opcional com estratégia de chave/consentimento segura, política de privacidade e termos.
+- [ ] Testar desistalação, troca de celular, reembolsos e limites de armazenamento.
+
+### Depois do aplicativo-base estável
+- [ ] Loja e instalação opcional de plugins de serviço.
+- [ ] Pagamentos de plugins pela Play Store.
+- [ ] Transporte autenticado por Wi-Fi local e integração com apps auxiliares.

@@ -1,38 +1,51 @@
 # Meu Ofício
 
-Aplicativo de gestão para trabalhadores autônomos, **offline-first**, feito em Flutter.
+Aplicativo Android de gestão de trabalhadores autônomos, **offline-first**, com base gratuita e arquitetura preparada para plugins opcionais.
 
-> Projeto em desenvolvimento. Esta branch contém a primeira fundação técnica e as primeiras telas; não há build Android validado ainda.
+> **Em desenvolvimento:** a implementação foi enviada ao GitHub, porém NÃO foi compilada nem testada em Android neste ambiente. Não armazene dados reais antes de validar testes de integridade, backup e migração.
 
-## O que queremos entregar
+## Código já incluído nesta branch
 
-- App-base gratuito: clientes, serviços, receitas, despesas e gráficos essenciais.
-- Pix para a conta do autônomo, sem custodiar pagamentos (etapa futura).
-- PDFs básicos, comprovantes e backup opcional no Google Drive (etapas futuras).
-- Interface clara, escura e leve, com navegação intuitiva.
-- Núcleo preparado para plugins pagos opcionais de baixo custo. **Não desenvolver a loja antes do app-base.**
-- Futuramente, comunicação local entre dispositivos na mesma rede Wi-Fi, com autenticação e permissões.
-- Sem backend próprio e sem Docker. Não ativar GitHub Actions.
+- Interface Flutter com tema claro/escuro, painel Início, Clientes, Serviços, Finanças e Mais.
+- SQLite: cadastro e edição de clientes/serviços, status, valores a receber, receitas, despesas e pagamentos parciais.
+- Migração SQLite v1→v2: estornos marcados e auditados, sem apagar a história financeira.
+- Gráficos semanais, mensais e anuais com receitas/despesas reais.
+- Geração de orçamento, recibo de **recebimento registrado manualmente** e relatório financeiro em **PDF offline**, compartilháveis.
+- Backups portáteis criptografados (.oficio), restauração completa com confirmação e cópia pré-restauração local.
+- Envio e consulta manual de backups cifrados à `appDataFolder` do próprio usuário no Google Drive, sujeito à configuração OAuth.
+- Contratos de módulos/plugins e comunicação em rede local: **preparados, ainda não operacionais**.
 
-## Execução local
+**Ainda não há Pix operacional, anexos, sincronização Wi-Fi, plugin comercial, compra interna ou backup automático.** O programa não processa nem guarda dinheiro de terceiros. Os PDFs gerados não são notas fiscais.
 
-Instale o Flutter (Dart >= 3.7). Como o repositório nasceu sem um projeto Flutter gerado, execute uma única vez:
+## Como preparar Android localmente
 
-```sh
+Tenha Flutter SDK (Dart >=3.7), Android SDK e Java/Gradle adequados. O repositório ainda não contém os arquivos Android gerados; produza-os na raiz:
+
+```bash
 flutter create --platforms=android --project-name meu_oficio --org com.srtriste .
 flutter pub get
+flutter analyze
+flutter test
 flutter run
 ```
 
-Esse comando gera os arquivos de plataforma Android, que devem ser revisados e versionados posteriormente. É necessário ter Flutter/Android SDK na máquina; **não foi possível executar Flutter neste ambiente**.
+Em seguida, valide e versione os arquivos Android gerados, com permissões de rede e assinaturas correspondentes. Não execute GitHub Actions (não usamos CI remoto neste projeto).
 
-## Organização
+## Como ativar o Google Drive (não exige backend)
 
-- `lib/data`: SQLite e regras de consistência.
-- `lib/app`: estado, tema e navegação.
-- `lib/screens`: telas do núcleo gratuito.
-- `lib/core/extensions`: contrato de plugins (a loja não existe ainda).
-- `lib/core/network`: contratos para a futura rede local.
-- `test`: testes unitários de regras importantes.
+1. Crie um projeto no **Google Cloud Console** e ative a **Google Drive API**.
+2. Configure consentimento OAuth para o escopo mínimo `https://www.googleapis.com/auth/drive.appdata`.
+3. Cadastre um OAuth Android para `com.srtriste.meu_oficio` com SHA-1 de depuração e de produção (incluindo Play App Signing quando aplicável).
+4. Cadastre também um cliente OAuth **Web** no mesmo projeto.
+5. Passe o ID público do cliente Web via `--dart-define=GOOGLE_WEB_CLIENT_ID=xxxx.apps.googleusercontent.com` ou configure equivalente na compilação. **Nunca envie segredo de cliente nem tokens ao GitHub.**
+6. Teste autorização, upload, consulta, restauração e permissão revogada em aparelho real.
 
-Confira [arquitetura](docs/ARCHITECTURE.md) e [roteiro](docs/ROADMAP.md).
+A rotina Drive é **manual**. Cada cópia é cifrada no celular com AES-256-GCM; a senha é derivada com PBKDF2 (salt aleatório) e **não é guardada**. Perder a senha significa perder o acesso aos backups. O app salva também cópias pré-restauração no armazenamento interno, mas elas são apagadas na desinstalação.
+
+## Segurança e limites atuais
+
+Valores financeiros usam centavos inteiros. Um serviço com pagamentos não pode ser reduzido para valor menor que o já recebido. Os estornos têm justificativa e as somas ignoram lançamentos estornados. Nenhum comprovante de imagem confirma automaticamente um pagamento.
+
+O formato de backup atual inclui quatro tabelas (clientes, serviços, lançamentos e eventos de auditoria), não inclui anexos e possui limite de 16 MiB.
+
+Consulte `docs/ARCHITECTURE.md` e `docs/ROADMAP.md` antes de evoluir os módulos.

@@ -1,19 +1,21 @@
 # Arquitetura de Meu Ofício
 
-## Regras de produto
-O app-base precisa funcionar sem plugin e sem internet. Nunca bloquear acesso a dados próprios ou backup para incentivar compras. Toda cobrança Pix deverá ir diretamente para a conta do profissional; comprovantes não constituem confirmação bancária.
+## Base gratuita
+Flutter + SQLite local. `AppController` mantém visualizações atualizadas quando cadastros mudam. Persistência fica no repositório; o núcleo segue operável sem login, rede ou plugins.
 
-## Dados locais
-Banco SQLite versionado; valores monetários **somente em centavos inteiros**. Clientes, serviços e lançamentos possuem IDs locais e timestamps. Receitas efetivamente recebidas não se confundem com valores a receber. Pagamentos vinculados a serviços devem ser atômicos, sem duplicação em caso de nova tentativa.
+## Integridade financeira
+Banco v2 com migração explícita v1→v2. Valores são guardados em centavos inteiros. Recebimento vinculado a serviço usa transação SQL. Lançamentos errados são marcados como estornados (`is_void=1`), preservando valor, motivo e auditoria. Somatórias excluem estornos. Cancelamentos com pagamentos ativos são bloqueados.
 
-## Plugins (mais tarde)
-O contrato `CorePlugin` separa o módulo do núcleo. O núcleo oferece APIs versionadas e permissões por capacidade; extensões não abrem o banco SQLite diretamente. Plugins não instalados não devem afetar o fluxo gratuito. No futuro, avaliar Play Feature Delivery e compras digitais via Google Play Billing; o contrato atual **não** instala código e **não** valida compras.
+## PDF offline
+`PdfDocuments`: orçamento, recibo de pagamento declarado pelo profissional e relatório por período. O pacote `printing` compartilha PDFs; não há dependência de fontes baixadas da internet. Documentos não são fiscais e não constituem verificação bancária.
 
-## Rede local (mais tarde)
-Descoberta via NSD/mDNS, pareamento por QR, chaves por dispositivo, TLS, controle de permissões e identificação idempotente de comandos. **Nenhum servidor ou porta de rede foi aberto nesta fase.** Android pode limitar serviços em segundo plano; a conexão deve mostrar seu estado real.
+## Backup criptografado
+`BackupService`: leitura consistente das quatro tabelas em transação, JSON versionado e criptografia AES-256-GCM com PBKDF2-HMAC-SHA256 (310.000 iterações, salt 16 bytes). Formato .oficio; limite de 16 MiB. Senha nunca persistida. Restore valida dados e substitui as tabelas em uma transação; erros não devem deixar restauração parcial. Antes de substituir, cria cópia local criptografada com a senha informada.
+`DriveBackup`: autorização OAuth Google Sign-In v7 (escopo `drive.appdata`) e upload REST resumable. Os arquivos são cifrados antes da rede; novas versões não sobrescrevem as antigas. O Google Cloud precisa ser configurado pelo mantenedor. Sem login, backups locais continuam disponíveis. Não há backup automático nem sincronização permanente.
 
-## Backup (mais tarde)
-Exportação independente e Google Drive opcional com criptografia, múltiplas versões e restauração verificada. Nunca mostrar "protegido" enquanto não existir backup concluído.
+## Futuro: plugins e rede local
+`PluginRegistry` define interfaces/permissionamento básico para plugins embutidos, mas não instala ou vende extensões.
+`LocalNetworkGateway` é só contrato: mDNS, TLS, pareamento, permissões por aparelho e idempotência ficam para depois. Nenhuma porta local aberta nesta fase.
 
-## Evolução do banco
-Alterações de schema requerem migração `onUpgrade` explícita, testes e preservação dos dados. Nunca apagar ou recriar tabelas para corrigir atualização.
+## Restrições
+Não usar Docker nem GitHub Actions. Não guardar, transferir ou intermediar dinheiro dos autônomos. Manter funcionalidades essenciais gratuitas. Validação no Android físico é requisito antes do primeiro lançamento.
