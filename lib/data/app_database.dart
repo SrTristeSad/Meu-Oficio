@@ -4,10 +4,16 @@ import 'package:sqflite/sqflite.dart';
 class AppDatabase {
   const AppDatabase();
 
-  Future<Database> open() async {
+  Future<String> _resolveDatabasePath(String? override) async {
+    if (override != null) return override;
     final directory = await getDatabasesPath();
+    return p.join(directory, 'meu_oficio.sqlite');
+  }
+
+  Future<Database> open({String? pathOverride}) async {
+    final databasePath = await _resolveDatabasePath(pathOverride);
     return openDatabase(
-      p.join(directory, 'meu_oficio.sqlite'),
+      databasePath,
       version: 2,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
