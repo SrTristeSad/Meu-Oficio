@@ -103,6 +103,15 @@ class _ClientsPageState extends State<ClientsPage> {
               const SizedBox(height: 10),
               Text(client.notes),
             ],
+            const SizedBox(height: 14),
+            OutlinedButton.icon(
+              onPressed: () {
+                Navigator.pop(sheetContext);
+                showEditClientSheet(context, controller, client);
+              },
+              icon: const Icon(Icons.edit_outlined),
+              label: const Text('Editar cliente'),
+            ),
             const SizedBox(height: 18),
             Text('${services.length} serviços • A receber: ${Money.format(toReceive)}'),
             const SizedBox(height: 8),
@@ -184,6 +193,63 @@ Future<void> showAddClientSheet(
     ),
   );
   // Dispose after the bottom sheet has finished its transition.
+  name.dispose();
+  phone.dispose();
+  notes.dispose();
+}
+
+
+Future<void> showEditClientSheet(
+    BuildContext context, AppController controller, ClientRecord client) async {
+  final name = TextEditingController(text: client.name);
+  final phone = TextEditingController(text: client.phone);
+  final notes = TextEditingController(text: client.notes);
+  var busy = false;
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (sheetContext) => StatefulBuilder(
+      builder: (sheetContext, setModalState) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          20, 10, 20, MediaQuery.viewInsetsOf(sheetContext).bottom + 20),
+        child: SingleChildScrollView(child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Editar cliente', style: Theme.of(sheetContext).textTheme.titleLarge),
+            const SizedBox(height: 14),
+            TextField(controller: name, textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(labelText: 'Nome *')),
+            const SizedBox(height: 10),
+            TextField(controller: phone, keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(labelText: 'Telefone')),
+            const SizedBox(height: 10),
+            TextField(controller: notes, maxLines: 2,
+                decoration: const InputDecoration(labelText: 'Observações')),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: busy ? null : () async {
+                setModalState(() => busy = true);
+                try {
+                  await controller.updateClient(
+                      client.id, name.text, phone.text, notes.text);
+                  if (sheetContext.mounted) Navigator.pop(sheetContext);
+                  if (context.mounted) showMessage(context, 'Cliente atualizado.');
+                } catch (error) {
+                  if (sheetContext.mounted) {
+                    setModalState(() => busy = false);
+                    showMessage(sheetContext, friendlyError(error));
+                  }
+                }
+              },
+              child: Text(busy ? 'Salvando...' : 'Salvar alterações'),
+            ),
+          ],
+        )),
+      ),
+    ),
+  );
   name.dispose();
   phone.dispose();
   notes.dispose();

@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../app/app_controller.dart';
+import 'backup_page.dart';
+
 class MorePage extends StatelessWidget {
-  const MorePage({super.key});
+  const MorePage({super.key, required this.controller});
+  final AppController controller;
 
   @override
   Widget build(BuildContext context) {
@@ -13,16 +17,22 @@ class MorePage extends StatelessWidget {
         const SizedBox(height: 12),
         const _FutureFeature(
           icon: Icons.picture_as_pdf_outlined,
-          title: 'Orçamentos e recibos em PDF',
-          details: 'Gerador offline em desenvolvimento'),
+          title: 'Documentos e relatórios PDF',
+          details: 'Abra Serviços para orçamento/recibo ou Finanças para relatório.'),
         const _FutureFeature(
           icon: Icons.qr_code_2_outlined,
           title: 'Pix e comprovantes',
           details: 'QR Pix direto para o profissional, em desenvolvimento'),
-        const _FutureFeature(
-          icon: Icons.cloud_upload_outlined,
-          title: 'Backup no Google Drive',
-          details: 'Cópias criptografadas e restauração em desenvolvimento'),
+        Card(child: ListTile(
+          leading: Icon(Icons.cloud_upload_outlined,
+              color: Theme.of(context).colorScheme.primary),
+          title: const Text('Backup e restauração'),
+          subtitle: const Text('Cópia criptografada e Google Drive opcional'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.push(context, MaterialPageRoute<void>(
+            builder: (_) => BackupPage(controller: controller),
+          )),
+        )),
         const _FutureFeature(
           icon: Icons.extension_outlined,
           title: 'Plugins de serviço',
@@ -44,9 +54,9 @@ class MorePage extends StatelessWidget {
                 Text('Dados neste aparelho',
                     style: TextStyle(fontWeight: FontWeight.w600)),
                 SizedBox(height: 4),
-                Text('Os cadastros e lançamentos são armazenados localmente. '
-                    'Até o backup ficar pronto, não desinstale o aplicativo '
-                    'sem preservar os dados.'),
+                Text('Os dados são armazenados localmente. '
+                    'Antes de desinstalar, exporte uma cópia criptografada '
+                    'e confirme que ela foi salva fora do celular.'),
               ],
             )),
           ]),

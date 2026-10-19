@@ -69,7 +69,7 @@ class _AppShellState extends State<AppShell> {
               ClientsPage(controller: controller),
               ServicesPage(controller: controller),
               FinancePage(controller: controller),
-              const MorePage(),
+              MorePage(controller: controller),
             ],
           ),
           bottomNavigationBar: NavigationBar(

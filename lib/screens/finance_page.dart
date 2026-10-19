@@ -2,9 +2,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:printing/printing.dart';
 
 import '../app/app_controller.dart';
 import '../core/utils/money.dart';
+import '../core/documents/pdf_documents.dart';
+import '../data/models.dart';
 import 'common.dart';
 
 class FinancePage extends StatefulWidget {
@@ -89,6 +92,21 @@ class _FinancePageState extends State<FinancePage> {
             ]),
           ]),
         )),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: () async {
+            try {
+              final bytes = await PdfDocuments.financeReport(
+                  period: period, points: chart, entries: controller.entries);
+              await Printing.sharePdf(
+                bytes: bytes, filename: 'relatorio_meu_oficio.pdf');
+            } catch (error) {
+              if (context.mounted) showMessage(context, friendlyError(error));
+            }
+          },
+          icon: const Icon(Icons.picture_as_pdf_outlined),
+          label: const Text('Compartilhar relatório em PDF'),
+        ),
         const SizedBox(height: 15),
         Text('Lançamentos recentes',
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -107,19 +125,34 @@ class _FinancePageState extends State<FinancePage> {
               leading: CircleAvatar(
                 child: Icon(entry.type == 'income'
                     ? Icons.south_west : Icons.north_east)),
-              title: Text(entry.note.isEmpty
+              title: Text(
+                entry.note.isEmpty
                   ? (entry.type == 'income' ? 'Recebimento' : 'Despesa')
-                  : entry.note),
-              subtitle: Text(DateFormat('dd/MM/yyyy').format(
-                  DateTime.fromMillisecondsSinceEpoch(entry.createdAt))),
-              trailing: Text(
-                '${entry.type == 'income' ? '+' : '-'}${Money.format(entry.amountCents)}',
-                style: TextStyle(
-                  color: entry.type == 'income'
-                      ? const Color(0xFF137A76) : colors.error,
-                  fontWeight: FontWeight.bold,
+                  : entry.note,
+                style: TextStyle(decoration:
+                  entry.isVoid ? TextDecoration.lineThrough : null)),
+              subtitle: Text(entry.isVoid
+                  ? 'Estornado: ${entry.voidReason}'
+                  : DateFormat('dd/MM/yyyy').format(
+                      DateTime.fromMillisecondsSinceEpoch(entry.createdAt))),
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text(
+                  '${entry.type == 'income' ? '+' : '-'}${Money.format(entry.amountCents)}',
+                  style: TextStyle(
+                    decoration: entry.isVoid ? TextDecoration.lineThrough : null,
+                    color: entry.type == 'income'
+                        ? const Color(0xFF137A76) : colors.error,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12,
+                  ),
                 ),
-              ),
+                IconButton(
+                  tooltip: 'Estornar lançamento',
+                  onPressed: entry.isVoid ? null : () =>
+                      showVoidEntryDialog(context, controller, entry),
+                  icon: const Icon(Icons.undo_outlined, size: 19),
+                ),
+              ]),
             ),
           )),
       ],
@@ -262,4 +295,51 @@ Future<void> showAddEntrySheet(
   );
   amount.dispose();
   note.dispose();
+}
+
+
+Future<void> showVoidEntryDialog(
+    BuildContext context, AppController controller, FinanceEntry entry) async {
+  final reason = TextEditingController();
+  var busy = false;
+  await showDialog<void>(
+    context: context,
+    builder: (dialogContext) => StatefulBuilder(
+      builder: (dialogContext, setState) => AlertDialog(
+        title: const Text('Corrigir lançamento'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text('O valor ${Money.format(entry.amountCents)} não será apagado. '
+            'Ficará marcado como estornado, preservando o histórico.'),
+          const SizedBox(height: 12),
+          TextField(controller: reason, autofocus: true,
+            decoration: const InputDecoration(labelText: 'Motivo da correção')),
+        ]),
+        actions: [
+          TextButton(
+            onPressed: busy ? null : () => Navigator.pop(dialogContext),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: busy ? null : () async {
+              setState(() => busy = true);
+              try {
+                await controller.voidEntry(entry.id, reason.text);
+                if (dialogContext.mounted) Navigator.pop(dialogContext);
+                if (context.mounted) {
+                  showMessage(context, 'Lançamento estornado com histórico.');
+                }
+              } catch (error) {
+                if (dialogContext.mounted) {
+                  setState(() => busy = false);
+                  showMessage(dialogContext, friendlyError(error));
+                }
+              }
+            },
+            child: const Text('Confirmar estorno'),
+          ),
+        ],
+      ),
+    ),
+  );
+  reason.dispose();
 }
