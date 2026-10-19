@@ -55,7 +55,7 @@ class MorePage extends StatelessWidget {
             child: Row(children: [
               CustomerAvatar(name: controller.ownerName,
                 emoji: controller.ownerAvatar,
-                photoBase64: '', radius: 28),
+                photoBase64: controller.ownerPhotoBase64, radius: 28),
               const SizedBox(width: 13),
               Expanded(child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -65,7 +65,7 @@ class MorePage extends StatelessWidget {
                       : controller.ownerName,
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w800)),
-                  const Text('Editar nome e avatar'),
+                  const Text('Profissão, CNPJ, nome e foto'),
                 ],
               )),
               const Icon(Icons.arrow_outward),
