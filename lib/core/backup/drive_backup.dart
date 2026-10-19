@@ -127,12 +127,16 @@ class DriveBackup {
       final body = jsonDecode(response.body) as Map<String, dynamic>;
       final files = (body['files'] as List<dynamic>? ?? const []);
       for (final item in files) {
-        if (item is! Map<String, dynamic>) continue;
+        if (item is! Map<String, dynamic>) {
+          continue;
+        }
         final id = item['id'];
         final name = item['name'];
         if (id is! String || name is! String ||
             !name.startsWith('meu_oficio_') ||
-            !name.endsWith('.oficio')) continue;
+            !name.endsWith('.oficio')) {
+          continue;
+        }
         all.add(DriveBackupFile(
           id: id,
           name: name,

@@ -176,7 +176,7 @@ Future<void> showAddServiceSheet(
               decoration: const InputDecoration(labelText: 'Descrição *')),
             const SizedBox(height: 12),
             DropdownButtonFormField<int?>(
-              value: clientId,
+              initialValue: clientId,
               decoration: const InputDecoration(labelText: 'Cliente'),
               items: [
                 const DropdownMenuItem<int?>(
@@ -190,7 +190,7 @@ Future<void> showAddServiceSheet(
             TextField(controller: price,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               decoration: const InputDecoration(
-                  labelText: 'Valor do serviço (R$) *', hintText: '150,00')),
+                  labelText: 'Valor do serviço (R\$) *', hintText: '150,00')),
             const SizedBox(height: 12),
             TextField(controller: notes, maxLines: 2,
               decoration: const InputDecoration(labelText: 'Observações')),
@@ -253,7 +253,7 @@ Future<void> showRegisterPaymentSheet(
               controller: amount,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               decoration: const InputDecoration(
-                labelText: 'Valor efetivamente recebido (R$)',
+                labelText: 'Valor efetivamente recebido (R\$)',
                 hintText: '150,00',
               ),
             ),
@@ -324,7 +324,7 @@ Future<void> showEditServiceSheet(
                 decoration: const InputDecoration(labelText: 'Descrição *')),
             const SizedBox(height: 10),
             DropdownButtonFormField<int?>(
-              value: clientId,
+              initialValue: clientId,
               decoration: const InputDecoration(labelText: 'Cliente'),
               items: [
                 const DropdownMenuItem<int?>(
@@ -337,7 +337,7 @@ Future<void> showEditServiceSheet(
             const SizedBox(height: 10),
             TextField(controller: price,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(labelText: 'Valor (R$) *')),
+              decoration: const InputDecoration(labelText: 'Valor (R\$) *')),
             const SizedBox(height: 10),
             TextField(controller: notes, maxLines: 2,
               decoration: const InputDecoration(labelText: 'Observações')),

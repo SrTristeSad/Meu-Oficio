@@ -261,7 +261,7 @@ Future<void> showAddEntrySheet(
             TextField(controller: amount,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               decoration: const InputDecoration(
-                labelText: 'Valor (R$) *', hintText: '150,00')),
+                labelText: 'Valor (R\$) *', hintText: '150,00')),
             const SizedBox(height: 12),
             TextField(controller: note,
               decoration: const InputDecoration(

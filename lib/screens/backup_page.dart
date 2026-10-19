@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:cross_file/cross_file.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -192,7 +191,7 @@ class _BackupPageState extends State<BackupPage> {
 
     // Never replace existing records unless the safety backup was written.
     final safeFile = File(
-        '${(await _recoveryDirectory()).path}/pre_restore_${_filename}');
+        '${(await _recoveryDirectory()).path}/pre_restore_$_filename');
     final safe = await service.encryptCurrent(password.text);
     await safeFile.writeAsBytes(safe, flush: true);
     await service.restore(snapshot);
