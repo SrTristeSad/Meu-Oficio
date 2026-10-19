@@ -52,7 +52,8 @@ class BackupService {
       throw ArgumentError('Use uma senha de backup com pelo menos 12 caracteres.');
     }
     _validate(snapshot);
-    final salt = List<int>.generate(16, (_) => Random.secure().nextInt(256));
+    final random = Random.secure();
+    final salt = List<int>.generate(16, (_) => random.nextInt(256));
     final key = await _kdf.deriveKeyFromPassword(
         password: passphrase, nonce: salt);
     final plain = utf8.encode(jsonEncode(snapshot));
