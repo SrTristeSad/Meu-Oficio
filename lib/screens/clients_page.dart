@@ -238,7 +238,8 @@ class ClientDetailsPage extends StatelessWidget {
                 _detail(Icons.phone_outlined, 'Telefone', client.phone),
                 _detail(Icons.email_outlined, 'E-mail', client.email),
                 _detail(Icons.location_on_outlined, 'Endereço', client.address),
-                _detail(Icons.badge_outlined, 'CPF / CNPJ', client.document),
+                if (client.clientType == 'business')
+                  _detail(Icons.badge_outlined, 'CNPJ', client.document),
                 if (client.notes.trim().isNotEmpty)
                   _detail(Icons.notes_outlined, 'Anotações', client.notes),
               ])),

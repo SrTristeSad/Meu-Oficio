@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../data/management_repository.dart';
 import '../data/models.dart';
+import '../core/utils/cnpj.dart';
 
 enum ChartPeriod { week, month, year }
 
@@ -168,20 +169,23 @@ class AppController extends ChangeNotifier {
     required String photoBase64,
   }) async {
     if (name.trim().isEmpty) throw ArgumentError('Informe seu nome profissional.');
-    final clean = cnpj.replaceAll(RegExp(r'\D'), '');
-    if (clean.isNotEmpty && clean.length != 14) {
-      throw ArgumentError('O CNPJ deve ter 14 dígitos.');
+    final clean = Cnpj.normalize(cnpj);
+    if (clean.isNotEmpty && !Cnpj.isValid(clean)) {
+      throw ArgumentError('Informe um CNPJ válido, numérico ou alfanumérico.');
+    }
+    if (name.trim().length > 120 || profession.trim().length > 120 ||
+        business.trim().length > 120 || phone.trim().length > 70 ||
+        city.trim().length > 120) {
+      throw ArgumentError('Uma das informações está longa demais.');
     }
     if (photoBase64.length > 400000) throw ArgumentError('Foto muito grande.');
-    for (final pair in <String, String>{
+    await repository.setSettings(<String, String>{
       'owner_name': name, 'owner_avatar': avatar,
       'owner_profession': profession, 'owner_business': business,
       'owner_cnpj': clean, 'owner_phone': phone,
       'owner_city': city, 'owner_photo_base64': photoBase64,
       'owner_onboarded': 'yes',
-    }.entries) {
-      await repository.setSetting(pair.key, pair.value);
-    }
+    });
     await refresh();
   }
 

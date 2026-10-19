@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 
 import 'models.dart';
+import '../core/utils/cnpj.dart';
 
 /// Centralized persistence and validation. Extension modules do not
 /// access the SQLite database directly.
@@ -12,7 +13,7 @@ class ManagementRepository {
   final Database db;
 
   static void _validateClient(
-      String name, String email, String clientType, String photoBase64) {
+      String name, String email, String clientType, String photoBase64, String document) {
     if (name.trim().isEmpty) throw ArgumentError('Informe o nome do cliente.');
     if (name.trim().length > 120) throw ArgumentError('Nome muito longo.');
     final trimmedEmail = email.trim();
@@ -26,6 +27,13 @@ class ManagementRepository {
     }
     if (photoBase64.length > 400000) {
       throw ArgumentError('A foto do cliente é muito grande.');
+    }
+    if (clientType == 'person' && document.trim().isNotEmpty) {
+      throw ArgumentError('O cadastro pessoal não solicita documento.');
+    }
+    if (clientType == 'business' && document.trim().isNotEmpty &&
+        !Cnpj.isValid(document)) {
+      throw ArgumentError('Informe um CNPJ válido.');
     }
   }
 
@@ -138,7 +146,7 @@ class ManagementRepository {
     String avatarEmoji = '👤',
     String photoBase64 = '',
   }) {
-    _validateClient(name, email, clientType, photoBase64);
+    _validateClient(name, email, clientType, photoBase64, document);
     return db.insert('clients', {
       'name': name.trim(),
       'phone': phone.trim(),
@@ -147,7 +155,7 @@ class ManagementRepository {
       'address': address.trim(),
       'client_type': clientType,
       'business_name': businessName.trim(),
-      'document': document.trim(),
+      'document': clientType == 'business' ? Cnpj.normalize(document) : '',
       'avatar_emoji': avatarEmoji,
       'photo_base64': photoBase64,
       'created_at': DateTime.now().millisecondsSinceEpoch,
@@ -203,7 +211,7 @@ class ManagementRepository {
     String avatarEmoji = '👤',
     String photoBase64 = '',
   }) async {
-    _validateClient(name, email, clientType, photoBase64);
+    _validateClient(name, email, clientType, photoBase64, document);
     await db.transaction((transaction) async {
       final existing = await transaction.query('clients',
           where: 'id = ?', whereArgs: [id], limit: 1);
@@ -216,7 +224,7 @@ class ManagementRepository {
         'address': address.trim(),
         'client_type': clientType,
         'business_name': businessName.trim(),
-        'document': document.trim(),
+        'document': clientType == 'business' ? Cnpj.normalize(document) : '',
         'avatar_emoji': avatarEmoji,
         'photo_base64': photoBase64,
       }, where: 'id = ?', whereArgs: [id]);
@@ -488,16 +496,30 @@ class ManagementRepository {
     return rows.isEmpty ? '' : rows.first['setting_value'] as String;
   }
 
-  Future<void> setSetting(String key, String value) async {
-    if (!{'pix_key', 'pix_name', 'pix_city', 'owner_avatar', 'owner_name',
-      'owner_profession', 'owner_business', 'owner_cnpj', 'owner_phone',
-      'owner_city', 'owner_photo_base64', 'owner_onboarded', 'custom_categories'}.contains(key)) {
+  static const _allowedSettings = <String>{
+    'pix_key', 'pix_name', 'pix_city', 'owner_avatar', 'owner_name',
+    'owner_profession', 'owner_business', 'owner_cnpj', 'owner_phone',
+    'owner_city', 'owner_photo_base64', 'owner_onboarded', 'custom_categories',
+  };
+
+  Future<void> setSetting(String key, String value) =>
+      setSettings(<String, String>{key: value});
+
+  /// Profile fields are persisted together; a failed write rolls all of them back.
+  Future<void> setSettings(Map<String, String> values) async {
+    if (values.keys.any((key) => !_allowedSettings.contains(key))) {
       throw ArgumentError('Configuração inválida.');
     }
-    await db.insert('app_settings', {
-      'setting_key': key, 'setting_value': value.trim(),
-      'created_at': DateTime.now().millisecondsSinceEpoch,
-    }, conflictAlgorithm: ConflictAlgorithm.replace);
+    await db.transaction((txn) async {
+      final now = DateTime.now().millisecondsSinceEpoch;
+      for (final setting in values.entries) {
+        await txn.insert('app_settings', {
+          'setting_key': setting.key,
+          'setting_value': setting.value.trim(),
+          'created_at': now,
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+    });
   }
 
   Future<List<PaymentProof>> proofsForJob(int jobId) async {

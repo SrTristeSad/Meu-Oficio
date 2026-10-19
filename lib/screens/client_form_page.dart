@@ -308,12 +308,30 @@ class _ClientFormPageState extends State<ClientFormPage> {
                     field(
                       controller: document, label: 'CNPJ (opcional)',
                       icon: Icons.business_outlined,
-                      keyboardType: TextInputType.number,
+                      keyboardType: TextInputType.text,
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) return null;
-                        final digits = value.replaceAll(RegExp(r'\D'), '');
-                        return digits.length == 14 ? null :
-                            'Informe um CNPJ com 14 dígitos';
+                        final cleaned = value.toUpperCase().replaceAll(
+                            RegExp(r'[.\-/\s]'), '');
+                        return RegExp(r'^[A-Z0-9]{12}[0-9]{2}
+                  field(
+                    controller: notes, label: 'Anotações sobre o cliente',
+                    icon: Icons.notes_outlined,
+                    hint: 'Preferências, orientações, informações úteis',
+                    lines: 3),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
+        ),
+      ),
+    );
+  }
+}
+)
+                            .hasMatch(cleaned)
+                            ? null : 'CNPJ deve ter 14 caracteres';
                       }),
                   field(
                     controller: notes, label: 'Anotações sobre o cliente',
