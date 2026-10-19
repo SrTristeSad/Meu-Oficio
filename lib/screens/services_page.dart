@@ -58,6 +58,7 @@ class _ServicesPageState extends State<ServicesPage> {
             ],
           )),
           FilledButton.icon(
+            key: const ValueKey('service_create'),
             onPressed: () => showAddServiceSheet(context, controller),
             icon: const Icon(Icons.add),
             label: const Text('Novo'),

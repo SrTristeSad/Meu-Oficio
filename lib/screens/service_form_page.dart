@@ -145,6 +145,7 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
   }
 
   Widget field({
+    Key? fieldKey,
     required TextEditingController controller,
     required String label,
     required IconData icon,
@@ -155,6 +156,7 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
   }) => Padding(
         padding: const EdgeInsets.only(bottom: 14),
         child: TextFormField(
+          key: fieldKey,
           controller: controller,
           keyboardType: keyboard,
           maxLines: maxLines,
@@ -180,6 +182,7 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
         child: FilledButton.icon(
+          key: const ValueKey('service_submit'),
           onPressed: busy ? null : save,
           icon: busy
               ? const SizedBox(height: 18, width: 18,
@@ -192,6 +195,7 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
       body: Form(
         key: formKey,
         child: ListView(
+          key: const ValueKey('service_form_list'),
           padding: const EdgeInsets.fromLTRB(18, 8, 18, 25),
           children: [
             Card(
@@ -218,6 +222,7 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
             ),
             const SizedBox(height: 16),
             field(
+              fieldKey: const ValueKey('service_name_input'),
               controller: title,
               label: 'Nome do serviço *',
               icon: Icons.handyman_outlined,
@@ -250,6 +255,7 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
               maxLines: 3,
             ),
             field(
+              fieldKey: const ValueKey('service_price_input'),
               controller: price,
               label: r'Valor cobrado (R$) *',
               icon: Icons.payments_outlined,

@@ -164,6 +164,7 @@ class _ClientFormPageState extends State<ClientFormPage> {
   }
 
   Widget field({
+    Key? fieldKey,
     required TextEditingController controller,
     required String label,
     required IconData icon,
@@ -174,6 +175,7 @@ class _ClientFormPageState extends State<ClientFormPage> {
   }) => Padding(
         padding: const EdgeInsets.only(bottom: 13),
         child: TextFormField(
+          key: fieldKey,
           controller: controller,
           keyboardType: keyboardType,
           textCapitalization: keyboardType == TextInputType.emailAddress
@@ -198,6 +200,7 @@ class _ClientFormPageState extends State<ClientFormPage> {
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
         child: FilledButton.icon(
+          key: const ValueKey('client_submit'),
           onPressed: busy ? null : save,
           icon: busy
               ? const SizedBox(height: 18, width: 18,
@@ -210,6 +213,7 @@ class _ClientFormPageState extends State<ClientFormPage> {
       body: Form(
         key: formKey,
         child: ListView(
+          key: const ValueKey('client_form_list'),
           padding: const EdgeInsets.fromLTRB(18, 8, 18, 26),
           children: [
             Card(
@@ -278,6 +282,7 @@ class _ClientFormPageState extends State<ClientFormPage> {
             ),
             const SizedBox(height: 18),
             field(
+              fieldKey: const ValueKey('client_name_input'),
               controller: name, label: 'Nome do cliente *',
               icon: Icons.person_outline,
               validator: (value) =>

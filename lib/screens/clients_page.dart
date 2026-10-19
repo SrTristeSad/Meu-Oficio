@@ -51,6 +51,7 @@ class _ClientsPageState extends State<ClientsPage> {
             ],
           )),
           FilledButton.icon(
+            key: const ValueKey('client_create'),
             onPressed: () => showAddClientSheet(context, controller),
             icon: const Icon(Icons.person_add_alt_1_outlined),
             label: const Text('Novo'),
