@@ -11,6 +11,7 @@ import 'common.dart';
 import 'service_form_page.dart';
 import 'service_payment_page.dart';
 import 'finance_entry_page.dart';
+import 'pix_page.dart';
 import 'service_template_page.dart';
 
 class ServicesPage extends StatefulWidget {
@@ -467,6 +468,14 @@ class _ServiceCard extends StatelessWidget {
             icon: const Icon(Icons.picture_as_pdf_outlined),
             label: const Text('Orçamento'),
           ),
+          if (job.outstandingCents > 0)
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(builder: (_) => PixPage(
+                  controller: controller, initialJobId: job.id))),
+              icon: const Icon(Icons.qr_code_2_outlined),
+              label: const Text('Cobrar Pix'),
+            ),
           if (job.status != 'cancelled')
             OutlinedButton.icon(
               onPressed: () => Navigator.of(context).push<bool>(

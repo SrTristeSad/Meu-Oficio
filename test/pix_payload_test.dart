@@ -35,6 +35,16 @@ void main() {
     ), throwsArgumentError);
   });
 
+  test('CNPJ formatado vira chave Pix canônica no código', () {
+    final data = PixPayload.generate(
+      key: '04.252.011/0001-10',
+      merchantName: 'Ofício',
+      city: 'Salvador',
+    );
+    expect(data, contains('04252011000110'));
+    expect(data, isNot(contains('04.252.011/0001-10')));
+  });
+
   test('cobrança sem valor é aceita', () {
     final data = PixPayload.generate(
       key: '+5511999999999', merchantName: 'Oficina',

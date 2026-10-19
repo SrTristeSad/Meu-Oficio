@@ -9,8 +9,11 @@ import 'common.dart';
 import 'proofs_page.dart';
 
 class PixPage extends StatefulWidget {
-  const PixPage({super.key, required this.controller});
+  const PixPage({
+    super.key, required this.controller, this.initialJobId,
+  });
   final AppController controller;
+  final int? initialJobId;
 
   @override
   State<PixPage> createState() => _PixPageState();
@@ -29,6 +32,16 @@ class _PixPageState extends State<PixPage> {
   @override
   void initState() {
     super.initState();
+    selectedJobId = widget.initialJobId;
+    if (selectedJobId != null) {
+      final matched = widget.controller.jobs.where(
+          (job) => job.id == selectedJobId);
+      if (matched.isNotEmpty && matched.first.outstandingCents > 0) {
+        final cents = matched.first.outstandingCents;
+        valueInput.text =
+            '${cents ~/ 100},${(cents % 100).toString().padLeft(2, '0')}';
+      }
+    }
     _load();
   }
 
