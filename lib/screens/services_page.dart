@@ -116,6 +116,42 @@ class _ServiceCard extends StatelessWidget {
   final JobRecord job;
   final AppController controller;
 
+
+  Future<void> _confirmOutflow(BuildContext context) async {
+    final amount = job.unrecordedProviderCostsCents;
+    if (amount <= 0) return;
+    final proceed = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('Registrar compra de peças?'),
+        content: Text(
+          'A saída de ${Money.format(amount)} será registrada como despesa '
+          'no Financeiro. Confirme somente se você realmente pagou '
+          'essas peças. Materiais do cliente ficam de fora.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: const Text('Voltar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: const Text('Confirmar saída'),
+          ),
+        ],
+      ),
+    );
+    if (proceed != true) return;
+    try {
+      await controller.recordMaterialOutflow(job.id);
+      if (context.mounted) {
+        showMessage(context, 'Saída de materiais registrada no Financeiro.');
+      }
+    } catch (error) {
+      if (context.mounted) showMessage(context, friendlyError(error));
+    }
+  }
+
   Future<void> _shareQuote(BuildContext context) async {
     try {
       final bytes = await PdfDocuments.quote(job);
@@ -218,7 +254,60 @@ class _ServiceCard extends StatelessWidget {
         if (job.location.isNotEmpty)
           _detail(Icons.location_on_outlined, 'Local', job.location),
         if (job.materials.isNotEmpty)
-          _detail(Icons.inventory_2_outlined, 'Materiais', job.materials),
+          _detail(Icons.inventory_2_outlined, 'Observações de materiais', job.materials),
+        if (job.materialItems.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text('Peças do serviço',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800)),
+          ),
+          for (final item in job.materialItems)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              leading: Text(item.payer == 'provider' ? '🧰' : '📦',
+                style: const TextStyle(fontSize: 21)),
+              title: Text(item.name),
+              subtitle: Text(
+                '${(item.quantityMilli / 1000).toStringAsFixed(2)} un. • '
+                '${item.payer == 'provider' ? 'Prestador' : 'Cliente'}'
+                '${item.recorded ? ' • Saída lançada' : ''}'),
+              trailing: Text(Money.format(item.totalCents),
+                style: const TextStyle(fontWeight: FontWeight.w700)),
+            ),
+        ],
+        if (job.materialItems.isNotEmpty)
+          Container(
+            margin: const EdgeInsets.symmetric(vertical: 9),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(15),
+            ),
+            child: Column(children: [
+              _moneyLine('Materiais do cliente',
+                  job.clientMaterialsCents, scheme.onSurfaceVariant),
+              const SizedBox(height: 8),
+              _moneyLine('Saída prevista do prestador',
+                  job.providerMaterialsCents, scheme.error),
+              const Divider(height: 23),
+              _moneyLine('Lucro líquido estimado',
+                  job.estimatedNetCents, scheme.primary),
+            ]),
+          ),
+        if (job.unrecordedProviderCostsCents > 0 &&
+            job.status != 'cancelled')
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: () => _confirmOutflow(context),
+              icon: const Icon(Icons.receipt_long_outlined),
+              label: Text('Registrar saída: '
+                  '${Money.format(job.unrecordedProviderCostsCents)}'),
+            ),
+          ),
         const SizedBox(height: 8),
         Row(children: [
           Expanded(child: Text(
@@ -253,6 +342,14 @@ class _ServiceCard extends StatelessWidget {
       ],
     ));
   }
+
+
+  Widget _moneyLine(String label, int amount, Color color) =>
+      Row(children: [
+        Expanded(child: Text(label)),
+        Text(Money.format(amount),
+          style: TextStyle(fontWeight: FontWeight.w800, color: color)),
+      ]);
 
   Widget _detail(IconData icon, String title, String value) => ListTile(
         dense: true,
