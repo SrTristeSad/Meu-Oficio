@@ -41,6 +41,30 @@ void main() {
     await folder.delete(recursive: true);
   });
 
+  // Do not wait for every frame to settle: cursor blinking and progress
+  // indicators can schedule frames indefinitely in widget tests.
+  Future<void> advance(WidgetTester tester) async {
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+  }
+
+  /// Let the local SQLite operation finish on the real async event loop,
+  /// then assert that the controller (and therefore the UI) actually updated.
+  Future<void> waitForWrite(
+    WidgetTester tester,
+    bool Function() complete,
+    String operation,
+  ) async {
+    await tester.runAsync(() async {
+      for (var i = 0; i < 100 && !complete(); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+    });
+    await advance(tester);
+    expect(complete(), isTrue,
+        reason: 'O $operation não terminou em até 2 segundos.');
+  }
+
   Future<void> showInput(
       WidgetTester tester, Finder target) async {
     // Cadastro usa ListView: os campos fora da área visível podem ainda
@@ -50,13 +74,13 @@ void main() {
       160,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.pumpAndSettle();
+    await advance(tester);
     expect(target, findsOneWidget);
   }
 
   Future<void> closeKeyboard(WidgetTester tester) async {
     FocusManager.instance.primaryFocus?.unfocus();
-    await tester.pumpAndSettle();
+    await advance(tester);
   }
 
   testWidgets('cria cliente, fecha formulário e alterna aba',
@@ -66,9 +90,9 @@ void main() {
     ));
 
     await tester.tap(find.text('Clientes').last);
-    await tester.pumpAndSettle();
+    await advance(tester);
     await tester.tap(find.byKey(const ValueKey('client_create')));
-    await tester.pumpAndSettle();
+    await advance(tester);
 
     expect(find.text('Novo cliente'), findsOneWidget);
     final name = find.byKey(const ValueKey('client_name_input'));
@@ -78,19 +102,20 @@ void main() {
 
     expect(tester.widget<TextFormField>(name).controller!.text, 'Maria');
     await tester.tap(find.byKey(const ValueKey('client_submit')));
-    await tester.pumpAndSettle();
+    await waitForWrite(tester, () => controller.clients.length == 1,
+        'cadastro do cliente');
 
     expect(controller.clients, hasLength(1));
     expect(controller.clients.single.name, 'Maria');
     expect(find.text('Maria'), findsOneWidget);
 
     await tester.tap(find.text('Serviços').last);
-    await tester.pumpAndSettle();
+    await advance(tester);
     expect(tester.takeException(), isNull);
 
     // Unmount before disposing controller and SQLite in tearDown.
     await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpAndSettle();
+    await advance(tester);
   });
 
   testWidgets('cria serviço com nome e valor e retorna à listagem',
@@ -100,11 +125,11 @@ void main() {
     ));
 
     await tester.tap(find.text('Serviços').last);
-    await tester.pumpAndSettle();
+    await advance(tester);
     await tester.tap(find.text('Pedidos').last);
-    await tester.pumpAndSettle();
+    await advance(tester);
     await tester.tap(find.byKey(const ValueKey('service_create')));
-    await tester.pumpAndSettle();
+    await advance(tester);
 
     expect(find.text('Novo pedido'), findsOneWidget);
 
@@ -123,7 +148,8 @@ void main() {
     expect(tester.widget<TextFormField>(price).controller!.text, '80,00');
 
     await tester.tap(find.byKey(const ValueKey('service_submit')));
-    await tester.pumpAndSettle();
+    await waitForWrite(tester, () => controller.jobs.length == 1,
+        'cadastro do pedido');
 
     expect(controller.jobs, hasLength(1));
     expect(controller.jobs.single.title, 'Trocar lâmpada');
@@ -132,6 +158,6 @@ void main() {
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpAndSettle();
+    await advance(tester);
   });
 }
