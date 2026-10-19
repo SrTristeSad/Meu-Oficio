@@ -63,7 +63,16 @@ class PdfDocuments {
         ],
       );
 
-  static Future<Uint8List> quote(JobRecord job) async {
+  static pw.Widget _professional(String name, String business, String cnpj) =>
+      pw.Column(children: [
+        if (business.isNotEmpty) _detail('Negócio:', business),
+        if (name.isNotEmpty) _detail('Profissional:', name),
+        if (cnpj.isNotEmpty) _detail('CNPJ:', cnpj),
+      ]);
+
+  static Future<Uint8List> quote(JobRecord job, {
+    String professionalName = '', String businessName = '', String cnpj = '',
+  }) async {
     final doc = pw.Document(theme: _theme);
     final issued = DateFormat('dd/MM/yyyy HH:mm').format(DateTime.now());
     doc.addPage(pw.MultiPage(
@@ -72,6 +81,7 @@ class PdfDocuments {
       footer: _footer,
       build: (_) => [
         _heading('Orçamento de serviço', 'Emitido em $issued'),
+        _professional(professionalName, businessName, cnpj),
         pw.SizedBox(height: 14),
         _detail('Cliente:', job.clientName),
         _detail('Serviço:', job.title),
@@ -102,8 +112,8 @@ class PdfDocuments {
             ),
           pw.SizedBox(height: 9),
           pw.Text('Custos internos e lucro não aparecem neste orçamento. '
-            'Peças adquiridas pelo cliente não estão incluídas '
-            'no preço contratado.',
+            'A responsabilidade dos materiais não altera automaticamente '
+            'o valor contratado.',
             style: const pw.TextStyle(
               fontSize: 9, color: PdfColors.grey700)),
         ],
