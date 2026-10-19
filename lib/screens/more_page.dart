@@ -1,87 +1,130 @@
 import 'package:flutter/material.dart';
 
 import '../app/app_controller.dart';
+import '../app/design.dart';
 import 'backup_page.dart';
+import 'documents_page.dart';
+import 'pix_page.dart';
 
+/// Only functional destinations appear here. Local device synchronization
+/// is deliberately kept out of the core UI and will be an optional plugin.
 class MorePage extends StatelessWidget {
   const MorePage({super.key, required this.controller});
   final AppController controller;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 30),
+      padding: const EdgeInsets.fromLTRB(18, 8, 18, 30),
       children: [
-        Text('Ferramentas e configurações',
-          style: Theme.of(context).textTheme.bodyMedium),
-        const SizedBox(height: 12),
-        const _FutureFeature(
-          icon: Icons.picture_as_pdf_outlined,
-          title: 'Documentos e relatórios PDF',
-          details: 'Abra Serviços para orçamento/recibo ou Finanças para relatório.'),
-        const _FutureFeature(
-          icon: Icons.qr_code_2_outlined,
-          title: 'Pix e comprovantes',
-          details: 'QR Pix direto para o profissional, em desenvolvimento'),
-        Card(child: ListTile(
-          leading: Icon(Icons.cloud_upload_outlined,
-              color: Theme.of(context).colorScheme.primary),
-          title: const Text('Backup e restauração'),
-          subtitle: const Text('Cópia criptografada e Google Drive opcional'),
-          trailing: const Icon(Icons.chevron_right),
+        Container(
+          padding: const EdgeInsets.fromLTRB(22, 23, 22, 23),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF172D2C), Color(0xFF235D55)]),
+            borderRadius: BorderRadius.circular(26),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('CAIXA DE FERRAMENTAS',
+                style: TextStyle(
+                  color: Color(0xFFA2E5D0), fontSize: 11,
+                  fontWeight: FontWeight.bold, letterSpacing: 2.1)),
+              const SizedBox(height: 10),
+              Text('Tudo para o seu trabalho.',
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  color: Colors.white, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 7),
+              const Text('Documentos, cobranças e seus dados. '
+                'Sem menus vazios.',
+                style: TextStyle(color: Color(0xFFD5EAE1))),
+            ],
+          ),
+        ),
+        const SizedBox(height: 22),
+        _ToolCard(
+          icon: Icons.picture_as_pdf_rounded,
+          tint: const Color(0xFFE88B58),
+          title: 'Documentos e relatórios',
+          description: 'Orçamentos, recibos e PDF financeiro',
           onTap: () => Navigator.push(context, MaterialPageRoute<void>(
-            builder: (_) => BackupPage(controller: controller),
-          )),
-        )),
-        const _FutureFeature(
-          icon: Icons.extension_outlined,
-          title: 'Plugins de serviço',
-          details: 'Núcleo preparado; loja e compras ficarão para depois'),
-        const _FutureFeature(
-          icon: Icons.wifi_tethering_outlined,
-          title: 'Dispositivos na rede local',
-          details: 'Pareamento seguro por Wi-Fi em planejamento'),
-        const SizedBox(height: 18),
-        Card(child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(children: [
-            Icon(Icons.phone_android_outlined,
-              color: Theme.of(context).colorScheme.primary),
-            const SizedBox(width: 12),
-            const Expanded(child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Dados neste aparelho',
-                    style: TextStyle(fontWeight: FontWeight.w600)),
-                SizedBox(height: 4),
-                Text('Os dados são armazenados localmente. '
-                    'Antes de desinstalar, exporte uma cópia criptografada '
-                    'e confirme que ela foi salva fora do celular.'),
-              ],
-            )),
-          ]),
-        )),
+            builder: (_) => DocumentsPage(controller: controller))),
+        ),
+        const SizedBox(height: 10),
+        _ToolCard(
+          icon: Icons.qr_code_2_rounded,
+          tint: const Color(0xFF31A896),
+          title: 'Pix e comprovantes',
+          description: 'Cobrar pela sua chave e guardar anexos',
+          onTap: () => Navigator.push(context, MaterialPageRoute<void>(
+            builder: (_) => PixPage(controller: controller))),
+        ),
+        const SizedBox(height: 10),
+        _ToolCard(
+          icon: Icons.cloud_upload_outlined,
+          tint: const Color(0xFF5B7DA4),
+          title: 'Backup e restauração',
+          description: 'Cópia criptografada, aparelho ou Drive',
+          onTap: () => Navigator.push(context, MaterialPageRoute<void>(
+            builder: (_) => BackupPage(controller: controller))),
+        ),
+        const SizedBox(height: 25),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 5),
+          child: Text('MEU OFÍCIO • FEITO PARA QUEM FAZ',
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: OfDesign.teal, fontWeight: FontWeight.w800,
+              letterSpacing: 1.25)),
+        ),
       ],
     );
   }
 }
 
-class _FutureFeature extends StatelessWidget {
-  const _FutureFeature({
-    required this.icon, required this.title, required this.details,
+class _ToolCard extends StatelessWidget {
+  const _ToolCard({
+    required this.icon, required this.tint, required this.title,
+    required this.description, required this.onTap,
   });
   final IconData icon;
+  final Color tint;
   final String title;
-  final String details;
+  final String description;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: ListTile(
-        leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
-        title: Text(title),
-        subtitle: Text(details),
-        trailing: const Icon(Icons.schedule_outlined),
+    final theme = Theme.of(context);
+    return Material(
+      color: theme.colorScheme.surfaceContainerLow,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        onTap: onTap, borderRadius: BorderRadius.circular(20),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(15, 18, 15, 18),
+          child: Row(children: [
+            Container(
+              width: 54, height: 54,
+              decoration: BoxDecoration(
+                color: tint.withAlpha(32),
+                borderRadius: BorderRadius.circular(17)),
+              child: Icon(icon, color: tint, size: 27)),
+            const SizedBox(width: 14),
+            Expanded(child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800)),
+                const SizedBox(height: 4),
+                Text(description, style: theme.textTheme.bodySmall),
+              ],
+            )),
+            const Icon(Icons.arrow_outward, size: 19),
+          ]),
+        ),
       ),
     );
   }
