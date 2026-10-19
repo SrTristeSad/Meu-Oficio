@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../app/app_controller.dart';
-import '../app/design.dart';
 import 'clients_page.dart';
 import 'finance_page.dart';
 import 'home_page.dart';
@@ -9,8 +8,13 @@ import 'more_page.dart';
 import 'services_page.dart';
 
 class AppShell extends StatefulWidget {
-  const AppShell({super.key, required this.controller});
+  const AppShell({
+    super.key,
+    required this.controller,
+    required this.onToggleTheme,
+  });
   final AppController controller;
+  final VoidCallback onToggleTheme;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -18,20 +22,14 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   int tab = 0;
-  bool? darkOverride;
 
   @override
   Widget build(BuildContext context) {
     const labels = ['Início', 'Clientes', 'Serviços', 'Financeiro', 'Mais'];
-    final brightness = darkOverride == null
-        ? MediaQuery.platformBrightnessOf(context)
-        : (darkOverride! ? Brightness.dark : Brightness.light);
+    final brightness = Theme.of(context).brightness;
     final controller = widget.controller;
 
-    // Themes are controlled at the page root; all tabs share the same data.
-    return Theme(
-      data: OfDesign.theme(brightness),
-      child: AnimatedBuilder(
+    return AnimatedBuilder(
         animation: controller,
         builder: (context, _) => Scaffold(
           appBar: AppBar(
@@ -51,9 +49,7 @@ class _AppShellState extends State<AppShell> {
             actions: [
               IconButton(
                 tooltip: 'Alternar aparência',
-                onPressed: () {
-                  setState(() => darkOverride = brightness != Brightness.dark);
-                },
+                onPressed: widget.onToggleTheme,
                 icon: Icon(brightness == Brightness.dark
                     ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
               ),
@@ -96,7 +92,6 @@ class _AppShellState extends State<AppShell> {
             ],
           ),
         ),
-      ),
     );
   }
 }

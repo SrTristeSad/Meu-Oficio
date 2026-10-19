@@ -21,6 +21,21 @@ class MeuOficioBootstrap extends StatefulWidget {
 
 class _MeuOficioBootstrapState extends State<MeuOficioBootstrap> {
   late final Future<AppController> controller = _initialize();
+  final ValueNotifier<ThemeMode> themeMode = ValueNotifier(ThemeMode.system);
+
+  @override
+  void dispose() {
+    themeMode.dispose();
+    super.dispose();
+  }
+
+  void toggleTheme() {
+    final isDark = themeMode.value == ThemeMode.dark ||
+        (themeMode.value == ThemeMode.system &&
+            WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+                Brightness.dark);
+    themeMode.value = isDark ? ThemeMode.light : ThemeMode.dark;
+  }
 
   Future<AppController> _initialize() async {
     final database = await const AppDatabase().open();
@@ -31,14 +46,16 @@ class _MeuOficioBootstrapState extends State<MeuOficioBootstrap> {
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<AppController>(
-      future: controller,
-      builder: (context, snapshot) {
-        return MaterialApp(
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: themeMode,
+      builder: (context, currentMode, _) => FutureBuilder<AppController>(
+        future: controller,
+        builder: (context, snapshot) => MaterialApp(
           debugShowCheckedModeBanner: false,
           title: 'Meu Ofício',
           theme: OfDesign.theme(Brightness.light),
           darkTheme: OfDesign.theme(Brightness.dark),
+          themeMode: currentMode,
           locale: const Locale('pt', 'BR'),
           supportedLocales: const [Locale('pt', 'BR')],
           localizationsDelegates: const [
@@ -48,7 +65,7 @@ class _MeuOficioBootstrapState extends State<MeuOficioBootstrap> {
           ],
           home: switch (snapshot.connectionState) {
             ConnectionState.done when snapshot.hasData =>
-              AppShell(controller: snapshot.data!),
+              AppShell(controller: snapshot.data!, onToggleTheme: toggleTheme),
             ConnectionState.done => Scaffold(
                 body: Center(
                   child: Padding(
@@ -67,7 +84,7 @@ class _MeuOficioBootstrapState extends State<MeuOficioBootstrap> {
               ),
           },
         );
-      },
+      ),
     );
   }
 }
