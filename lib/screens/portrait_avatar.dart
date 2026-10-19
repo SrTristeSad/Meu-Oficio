@@ -21,10 +21,13 @@ class PortraitGalleryPage extends StatelessWidget {
   const PortraitGalleryPage({super.key, this.selected = 'portrait:0'});
   final String selected;
 
-  static const names = <String>[
-    'Amora', 'Bento', 'Lua', 'Nico', 'Jade', 'Ravi',
-    'Mila', 'Davi', 'Lia', 'Theo', 'Aurora', 'Gael',
-  ];
+  static final names = List<String>.generate(60, (i) {
+    const first = ['Amora', 'Bento', 'Lua', 'Nico', 'Jade', 'Ravi',
+        'Mila', 'Davi', 'Lia', 'Theo', 'Aurora', 'Gael'];
+    const outfits = ['Original', 'Criativo', 'Profissional',
+        'Moderno', 'Descontraído'];
+    return '${first[i % first.length]} · ${outfits[i ~/ first.length]}';
+  });
   static const emojis = <String>[
     '👤', '👩🏽', '👨🏽', '👩🏿', '👨🏿', '👷',
     '👩‍💼', '👨‍💼', '🏪', '🏠', '🌼', '🤝',
@@ -42,7 +45,7 @@ class PortraitGalleryPage extends StatelessWidget {
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
               fontWeight: FontWeight.w900)),
           const SizedBox(height: 5),
-          const Text('Retratos originais, bem diferentes entre si. '
+          const Text('60 combinações de retratos vetoriais. '
             'Você pode mudar quando quiser.'),
           const SizedBox(height: 18),
           GridView.builder(
@@ -51,7 +54,7 @@ class PortraitGalleryPage extends StatelessWidget {
             itemCount: names.length,
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 3,
-              mainAxisExtent: 145,
+              mainAxisExtent: 162,
               crossAxisSpacing: 11,
               mainAxisSpacing: 11),
             itemBuilder: (context, i) {
@@ -150,12 +153,13 @@ class _PortraitPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.save();
     canvas.scale(size.width / 100, size.height / 100);
-    final int i = index < 0 ? 0 :
-        (index >= back.length ? back.length - 1 : index);
-    final bg = back[i];
-    final skin = skins[i];
-    final dark = hair[i];
-    final shirt = shirts[i];
+    final int i = index < 0 ? 0 : index;
+    final variant = i ~/ 12;
+    final base = i % 12;
+    final bg = back[(base + variant * 3) % back.length];
+    final skin = skins[base];
+    final dark = hair[(base + variant * 5) % hair.length];
+    final shirt = shirts[(base + variant * 7) % shirts.length];
     final paint = Paint();
 
     paint.shader = LinearGradient(
@@ -176,7 +180,7 @@ class _PortraitPainter extends CustomPainter {
     paintOval(canvas, const Rect.fromLTWH(33, 79, 34, 29),
         Color.lerp(shirt, Colors.white, .23)!);
 
-    final longHair = {0, 2, 4, 6, 8, 9, 10}.contains(i);
+    final longHair = {0, 2, 4, 6, 8, 9, 10}.contains(base) && variant != 3;
     if (longHair) {
       paintRound(canvas, const Rect.fromLTWH(22, 19, 56, 73), dark, 23);
     } else {
@@ -192,7 +196,7 @@ class _PortraitPainter extends CustomPainter {
         Colors.white.withAlpha(20));
 
     // Hairstyles (side part, curls, fringe, afro, undercut).
-    switch (i % 6) {
+    switch ((base + variant) % 6) {
       case 0:
         paintOval(canvas, const Rect.fromLTWH(27, 18, 50, 29), dark);
         paintOval(canvas, const Rect.fromLTWH(21, 28, 19, 37), dark);
@@ -242,7 +246,7 @@ class _PortraitPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round);
 
     // A few distinctive original accessories.
-    if (i == 1 || i == 7 || i == 10) {
+    if (base == 1 || base == 7 || base == 10 || variant == 2) {
       final glass = Paint()
         ..color = const Color(0xFF263B47)
         ..strokeWidth = 2.3
@@ -253,17 +257,53 @@ class _PortraitPainter extends CustomPainter {
           const Radius.circular(5)), glass);
       canvas.drawLine(const Offset(47, 52), const Offset(53, 52), glass);
     }
-    if (i == 3 || i == 5) {
+    if ((base == 3 || base == 5) && variant != 4) {
       paintRound(canvas, const Rect.fromLTWH(24, 24, 55, 13),
           const Color(0xFFE7D0A7), 6);
       paintRound(canvas, const Rect.fromLTWH(40, 29, 46, 9),
           const Color(0xFFD9BB8C), 4);
     }
-    if (i == 0 || i == 4 || i == 9) {
+    if (base == 0 || base == 4 || base == 9) {
       paintOval(canvas, const Rect.fromLTWH(28, 63, 4, 8),
           const Color(0xFFF6CD80));
       paintOval(canvas, const Rect.fromLTWH(69, 63, 4, 8),
           const Color(0xFFF6CD80));
+    }
+    // Accessories help distinguish more than a simple palette change.
+    if (variant == 1) {
+      final earring = const Color(0xFFF6D586);
+      paintOval(canvas, const Rect.fromLTWH(27, 62, 4, 7), earring);
+      paintOval(canvas, const Rect.fromLTWH(69, 62, 4, 7), earring);
+      paintRound(canvas, const Rect.fromLTWH(30, 84, 40, 5), earring, 2);
+    }
+    if (variant == 2) {
+      // Shirt collar and necktie.
+      final collar = Color.lerp(shirt, Colors.white, .8)!;
+      paintOval(canvas, const Rect.fromLTWH(32, 77, 17, 14), collar);
+      paintOval(canvas, const Rect.fromLTWH(51, 77, 17, 14), collar);
+      paintRound(canvas, const Rect.fromLTWH(47, 81, 6, 12),
+          const Color(0xFFAD5B4A), 2);
+    }
+    if (variant == 3) {
+      // Headset with side padding.
+      final headset = Paint()
+        ..color = const Color(0xFF223E48)
+        ..style = PaintingStyle.stroke ..strokeWidth = 3.5;
+      canvas.drawArc(const Rect.fromLTWH(23, 21, 54, 60),
+          3.1, 3.05, false, headset);
+      paintRound(canvas, const Rect.fromLTWH(22, 48, 9, 20),
+          const Color(0xFF263F4A), 3);
+      paintRound(canvas, const Rect.fromLTWH(69, 48, 9, 20),
+          const Color(0xFF263F4A), 3);
+    }
+    if (variant == 4) {
+      // Bright headband, a backpack strap and a small badge.
+      paintRound(canvas, const Rect.fromLTWH(26, 28, 49, 6),
+          const Color(0xFFF4C866), 2);
+      paintRound(canvas, const Rect.fromLTWH(23, 79, 10, 26),
+          const Color(0xFF364A56), 4);
+      paintOval(canvas, const Rect.fromLTWH(68, 85, 11, 11),
+          const Color(0xFFF7DC95));
     }
     canvas.restore();
   }
