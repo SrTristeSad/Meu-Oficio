@@ -133,7 +133,7 @@ class _PixPageState extends State<PixPage> {
             controller: keyInput,
             decoration: const InputDecoration(
               labelText: 'Sua chave Pix *',
-              hintText: 'CPF, telefone +55, e-mail ou chave aleatória',
+              hintText: 'E-mail, telefone +55 ou chave aleatória',
               prefixIcon: Icon(Icons.key_outlined)),
             onChanged: (_) => setState(() => payload = null),
           ),
@@ -153,19 +153,23 @@ class _PixPageState extends State<PixPage> {
               prefixIcon: Icon(Icons.location_city_outlined)),
             onChanged: (_) => setState(() => payload = null),
           ),
+          const SizedBox(height: 13),
+          Text('Escolha um pedido para preencher automaticamente o saldo '
+              'a receber. Você pode editar o valor.', style:
+              Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 12),
           DropdownButtonFormField<int?>(
             initialValue: selectedJobId,
             isExpanded: true,
             decoration: const InputDecoration(
-              labelText: 'Serviço vinculado (opcional)',
+              labelText: 'Pedido do cliente (opcional)',
               prefixIcon: Icon(Icons.handyman_outlined)),
             items: [
               const DropdownMenuItem<int?>(
                 value: null, child: Text('Cobrança livre')),
               for (final job in widget.controller.jobs)
                 DropdownMenuItem<int?>(
-                  value: job.id, child: Text(job.title,
+                  value: job.id, child: Text('${job.clientName}: ${job.title}',
                     overflow: TextOverflow.ellipsis)),
             ],
             onChanged: _chooseJob,
