@@ -13,7 +13,7 @@ import '../utils/money.dart';
 class PdfDocuments {
   PdfDocuments._();
 
-  static const PdfColor accent = PdfColor.fromInt(0xFF137A76);
+  static const PdfColor accent = PdfColor.fromInt(0xFF186A60);
 
   static pw.ThemeData get _theme => pw.ThemeData.withFont(
         base: pw.Font.helvetica(),
@@ -56,8 +56,8 @@ class PdfDocuments {
         children: [
           pw.Divider(color: PdfColors.grey300),
           pw.Text(
-            'Gerado pelo Meu Ofício • Página ${context.pageNumber} de '
-            '${context.pagesCount} • Documento não fiscal',
+            'Gerado pelo Meu Ofício - Página ${context.pageNumber} de '
+            '${context.pagesCount} - Documento não fiscal',
             style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
           ),
         ],
@@ -78,6 +78,35 @@ class PdfDocuments {
         _detail('Observações:',
             job.notes.isEmpty ? 'Não informadas' : job.notes),
         _detail('Referência:', '#${job.id}'),
+        if (job.materialItems.isNotEmpty) ...[
+          pw.SizedBox(height: 18),
+          pw.Text('Materiais do serviço',
+            style: pw.TextStyle(fontSize: 14,
+              fontWeight: pw.FontWeight.bold)),
+          pw.SizedBox(height: 9),
+          for (final item in job.materialItems)
+            pw.Padding(
+              padding: const pw.EdgeInsets.symmetric(vertical: 3),
+              child: pw.Row(
+                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                children: [
+                  pw.Expanded(child: pw.Text(
+                    '${item.name} - ${(item.quantityMilli / 1000).toStringAsFixed(2)} un.')),
+                  pw.SizedBox(width: 6),
+                  pw.Text(item.payer == 'client'
+                    ? 'Por conta do cliente'
+                    : 'Incluso no serviço',
+                    style: const pw.TextStyle(fontSize: 9)),
+                ],
+              ),
+            ),
+          pw.SizedBox(height: 9),
+          pw.Text('Custos internos e lucro não aparecem neste orçamento. '
+            'Peças adquiridas pelo cliente não estão incluídas '
+            'no preço contratado.',
+            style: const pw.TextStyle(
+              fontSize: 9, color: PdfColors.grey700)),
+        ],
         pw.SizedBox(height: 20),
         pw.Container(
           padding: const pw.EdgeInsets.all(14),

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meu_oficio/core/backup/backup_service.dart';
 import 'package:meu_oficio/data/app_database.dart';
 import 'package:meu_oficio/data/management_repository.dart';
+import 'package:meu_oficio/data/models.dart';
 import 'package:sqflite/sqflite.dart' as sqflite;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart' as ffi;
 
@@ -145,7 +146,7 @@ void main() {
     expect(found.businessName, 'Ateliê Maria');
 
     final snapshot = await BackupService(database).snapshot();
-    expect(snapshot['schema'], 3);
+    expect(snapshot['schema'], 4);
     await repository.updateClient(
       id: id, name: 'Maria 2', phone: '',
       notes: '', email: '', address: '', clientType: 'person',
@@ -176,7 +177,7 @@ void main() {
     expect(job.scheduledAt, 1792440000000);
   });
 
-  test('schema 2 do backup antigo restaura com defaults no banco v3', () async {
+  test('schema 2 do backup antigo restaura com defaults no banco v4', () async {
     const old = <String, Object?>{
       'schema': 2,
       'created_at': '2026-10-19T00:00:00Z',
@@ -204,7 +205,7 @@ void main() {
   });
 
 
-  test('migração v2→v3 preserva cadastros e informações financeiras', () async {
+  test('migração v2→v4 preserva cadastros e informações financeiras', () async {
     await database.close();
     await ffi.databaseFactoryFfi.deleteDatabase(databasePath);
     final old = await ffi.databaseFactoryFfi.openDatabase(databasePath);
@@ -261,7 +262,7 @@ void main() {
     database = await const AppDatabase().open(pathOverride: databasePath);
     repository = ManagementRepository(database);
 
-    expect(await database.getVersion(), 3);
+    expect(await database.getVersion(), 4);
     final client = (await repository.clients()).single;
     expect(client.name, 'Cliente na v2');
     expect(client.avatarEmoji, '👤');
@@ -271,6 +272,81 @@ void main() {
     expect(job.iconEmoji, '🔧');
     expect(job.paidCents, 4000);
     expect(job.outstandingCents, 5500);
+  });
+
+
+  test('materiais por pagador calculam lucro e saída prevista sem caixa', () async {
+    final jobId = await repository.addJob(
+      title: 'Reparo de chuveiro', priceCents: 20000,
+      materialItems: const [
+        JobMaterial(name: 'Resistência', quantityMilli: 1000,
+          unitPriceCents: 4800, payer: 'provider'),
+        JobMaterial(name: 'Fio', quantityMilli: 2500,
+          unitPriceCents: 1200, payer: 'provider'),
+        JobMaterial(name: 'Parafuso', quantityMilli: 3000,
+          unitPriceCents: 500, payer: 'client'),
+      ],
+    );
+    var job = (await repository.jobs()).single;
+    expect(job.id, jobId);
+    expect(job.materialItems, hasLength(3));
+    expect(job.providerMaterialsCents, 7800);
+    expect(job.clientMaterialsCents, 1500);
+    expect(job.estimatedNetCents, 12200);
+    expect(job.unrecordedProviderCostsCents, 7800);
+    expect(await repository.entries(), isEmpty);
+
+    final outflow = await repository.recordProviderMaterialOutflow(jobId);
+    expect(outflow, 7800);
+    final outgoing = (await repository.entries()).single;
+    expect(outgoing.type, 'expense');
+    expect(outgoing.amountCents, 7800);
+    expect(outgoing.jobId, jobId);
+    job = (await repository.jobs()).single;
+    expect(job.unrecordedProviderCostsCents, 0);
+
+    await expectLater(
+      repository.recordProviderMaterialOutflow(jobId), throwsStateError);
+    expect(await repository.entries(), hasLength(1));
+
+    await expectLater(repository.updateJob(
+      id: jobId, title: 'Reparo', priceCents: 20000,
+      clientId: null, notes: '',
+      materialItems: const <JobMaterial>[],
+    ), throwsStateError);
+
+    await repository.voidEntry(outgoing.id, 'Despesa cadastrada por engano');
+    job = (await repository.jobs()).single;
+    expect(job.unrecordedProviderCostsCents, 7800);
+    final total = await repository.recordProviderMaterialOutflow(jobId);
+    expect(total, 7800);
+    expect((await repository.entries()).where((entry) =>
+        !entry.isVoid && entry.type == 'expense'), hasLength(1));
+  });
+
+  test('comprovantes e dados Pix continuam após backup e restore', () async {
+    final id = await repository.addJob(
+      title: 'Instalação', priceCents: 8500,
+    );
+    await repository.addProof(
+      jobId: id, filename: 'comprovante.png',
+      mimeType: 'image/png', base64Content: 'AQIDBA==',
+    );
+    await repository.setSetting('pix_key', 'cliente@example.com');
+    await repository.setSetting('owner_avatar', 'portrait:5');
+
+    final backup = await BackupService(database).snapshot();
+    expect(backup['schema'], 4);
+    expect((backup['tables'] as Map)['payment_proofs'], hasLength(1));
+
+    await repository.deleteProof((await repository.proofsForJob(id)).single.id);
+    await repository.setSetting('pix_key', 'outro@example.com');
+    await BackupService(database).restore(backup);
+
+    expect((await repository.proofsForJob(id)).single.fileName,
+        'comprovante.png');
+    expect(await repository.getSetting('pix_key'), 'cliente@example.com');
+    expect(await repository.getSetting('owner_avatar'), 'portrait:5');
   });
 
   test('migração real do esquema v1 preserva registros', () async {
@@ -316,7 +392,7 @@ void main() {
 
     database = await const AppDatabase().open(pathOverride: databasePath);
     repository = ManagementRepository(database);
-    expect(await database.getVersion(), 3);
+    expect(await database.getVersion(), 4);
     expect((await repository.clients()).single.name, 'Preservado');
     expect((await repository.entries()).single.amountCents, 9900);
     expect((await repository.entries()).single.isVoid, isFalse);
