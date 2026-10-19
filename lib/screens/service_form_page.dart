@@ -137,9 +137,10 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
       if (!mounted) return;
       Navigator.pop(context, true);
     } catch (error) {
-      if (mounted) showMessage(context, friendlyError(error));
-    } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted) {
+        showMessage(context, friendlyError(error));
+        setState(() => busy = false);
+      }
     }
   }
 

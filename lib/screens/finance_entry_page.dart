@@ -38,9 +38,10 @@ class _FinanceEntryPageState extends State<FinanceEntryPage> {
       await widget.controller.addEntry(type, cents, note.text);
       if (mounted) Navigator.pop(context, true);
     } catch (error) {
-      if (mounted) showMessage(context, friendlyError(error));
-    } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted) {
+        showMessage(context, friendlyError(error));
+        setState(() => busy = false);
+      }
     }
   }
 
@@ -123,9 +124,10 @@ class _VoidEntryPageState extends State<VoidEntryPage> {
       await widget.controller.voidEntry(widget.entry.id, reason.text);
       if (mounted) Navigator.pop(context, true);
     } catch (error) {
-      if (mounted) showMessage(context, friendlyError(error));
-    } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted) {
+        showMessage(context, friendlyError(error));
+        setState(() => busy = false);
+      }
     }
   }
 

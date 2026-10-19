@@ -50,9 +50,10 @@ class _ServicePaymentPageState extends State<ServicePaymentPage> {
       if (!mounted) return;
       Navigator.pop(context, true);
     } catch (error) {
-      if (mounted) showMessage(context, friendlyError(error));
-    } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted) {
+        showMessage(context, friendlyError(error));
+        setState(() => busy = false);
+      }
     }
   }
 
