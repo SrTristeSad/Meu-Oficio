@@ -71,7 +71,8 @@ class PixPayload {
     payload += _field('58', 'BR') +
         _field('59', name) +
         _field('60', merchantCity) +
-        '${_field('62', _field('05', '***'))}6304';
+        _field('62', _field('05', '***'));
+    payload += '6304';
     var crc = 0xFFFF;
     for (final byte in payload.codeUnits) {
       crc ^= byte << 8;
