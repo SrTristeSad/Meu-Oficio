@@ -89,20 +89,23 @@ class _AppShellState extends State<AppShell> {
                     fontSize: 23, color: Colors.white))),
               ),
               const SizedBox(width: 10),
-              Column(
+              Flexible(child: Column(
+                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('MEU OFÍCIO',
+                  Text('MEU OFÍCIO', maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
                       color: Theme.of(context).colorScheme.primary,
                       letterSpacing: 1.45,
                       fontWeight: FontWeight.w900)),
                   const SizedBox(height: 1),
-                  Text(labels[tab],
+                  Text(labels[tab], maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w900)),
                 ],
-              ),
+              )),
             ]),
             actions: [
               IconButton(
