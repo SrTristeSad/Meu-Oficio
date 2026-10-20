@@ -13,7 +13,7 @@ Aplicativo Android de gestão de trabalhadores autônomos, **offline-first**, co
 - Geração de orçamento, recibo de **recebimento registrado manualmente** e relatório financeiro em **PDF offline**, compartilháveis.
 - Backups portáteis criptografados (.oficio), restauração completa com confirmação e cópia pré-restauração local.
 - Envio e consulta manual de backups cifrados à `appDataFolder` do próprio usuário no Google Drive, sujeito à configuração OAuth.
-- Contratos de módulos/plugins e comunicação em rede local: **preparados, ainda não operacionais**.
+- Plugins nativos e pacotes declarativos importáveis com permissões; sincronização em rede local ainda não está disponível.
 
 **Há QR Pix estático offline, anexos de comprovantes locais e PDFs. Ainda não há confirmação bancária automática, sincronização Wi-Fi, compra interna ou backup automático.** O programa não processa nem guarda dinheiro de terceiros. Os PDFs gerados não são notas fiscais.
 
@@ -116,18 +116,30 @@ Consulte [o relatório de auditoria](docs/AUDITORIA_V03.md) e [licenças de terc
 **Estado de validação:** alterações e testes foram publicados no GitHub, porém este ambiente não possui Flutter nem Android SDK. Ainda é obrigatório executar `BUILDAR.bat` no Windows e confirmar `flutter analyze`, `flutter test` e geração do APK. Não use dados reais nem instale sobre o app anterior antes de conferir backup e compatibilidade.
 
 
-## Sistema de plugins — 0.4.0+5
+## Estado atual — interface e plugins (0.4.0+5)
 
-**Mais → Plugins gratuitos** permite ativar, abrir e desativar módulos
-incluídos no aplicativo. Os dois plugins iniciais são Agenda de serviços e
-Resumo de clientes. Por padrão ficam desativados. A ativação mostra as
-permissões solicitadas e pede consentimento. As escolhas persistem
-localmente no SQLite, sem migração da versão 5, e aparecem nos backups.
-Após restaurar em qualquer aparelho, as permissões são revogadas e exigem
-novo consentimento. O app-base funciona independentemente dos plugins.
+- A galeria de avatares ilustrados foi retirada. Sem foto, os perfis
+  mostram uma silhueta neutra; fotos opcionais continuam disponíveis.
+  As descrições sobre avatares em seções anteriores são **históricas**.
+- As preferências do perfil/PDF são validadas e gravadas na mesma transação.
+  Documentos PDF exibem a marca pessoal, em vez de publicidade do aplicativo.
+- Carregamento das configurações em uma consulta, abas criadas sob demanda
+  e ativação dos plugins fora do caminho de inicialização.
+- Seletores horizontais e títulos longos adaptados para larguras menores.
+- **Mais → Plugins** permite ativar/desativar plugins nativos e **importar
+  arquivos declarativos `.oficioplugin`** (até 20 KB) com autorização.
+  Plugins externos podem usar somente telas predefinidas: guia, agenda
+  e resumo de clientes. Nada de Dart, Lua, JavaScript ou ZIP executável.
+- [Exemplo de guia](examples/meu_guia.oficioplugin) e
+  [exemplo de clientes](examples/clientes.oficioplugin).
+- [Contrato dos pacotes](docs/PLUGINS_DECLARATIVOS.md) e
+  [auditoria de estabilidade](docs/AUDITORIA_UI_PLUGINS.md).
 
-O sistema é de **módulos Flutter incluídos no APK**: não executa ZIPs de
-código Dart, não usa loja remota e não ativa LAN, notas fiscais ou pagamentos.
-A documentação de arquitetura, limitações e testes está em
-[docs/PLUGINS.md](docs/PLUGINS.md). Execute `BUILDAR.bat` antes de instalar
-qualquer atualização sobre dados importantes.
+Os plugins nativos Agenda de serviços e Resumo de clientes continuam incluídos.
+As concessões de dados são revogadas após restauração de backup e precisam
+ser concedidas novamente. Não há loja, instalação de código executável externo,
+sincronização LAN ou emissão fiscal nesta etapa.
+
+**Validação pendente:** este ambiente não tem Flutter/Android SDK. Execute
+`BUILDAR.bat` no Windows para confirmar análise, testes e build. Antes de
+atualizar o APK que contém dados reais, exporte um backup recuperável.
