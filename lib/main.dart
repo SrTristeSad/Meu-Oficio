@@ -41,12 +41,8 @@ class _MeuOficioBootstrapState extends State<MeuOficioBootstrap> {
     final database = await const AppDatabase().open();
     final app = AppController(ManagementRepository(database));
     await app.refresh();
-    // Optional modules must never prevent the offline core from opening.
-    try {
-      await app.plugins.initialize();
-    } catch (_) {
-      // The manager reports loading errors on its own screen.
-    }
+    // Plugins load on demand when the user opens the plugin manager.
+    // They must not delay the first usable frame of the offline app.
     return app;
   }
 
