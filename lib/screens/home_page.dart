@@ -88,7 +88,9 @@ class _HomePageState extends State<HomePage> {
           ),
         ]),
         const SizedBox(height: 18),
-        SegmentedButton<ChartPeriod>(
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: SegmentedButton<ChartPeriod>(
           showSelectedIcon: false,
           segments: const [
             ButtonSegment(value: ChartPeriod.week, label: Text('Semana')),
