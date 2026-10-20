@@ -15,13 +15,35 @@ class _RepositoryPluginContext implements PluginContext {
   const _RepositoryPluginContext(this.repository);
   final ManagementRepository repository;
 
+  /// Data minimization: a reader of customer summaries does not need
+  /// phone numbers, documents, addresses, notes or photos.
   @override
-  Future<List<ClientRecord>> readClients() async =>
-      List<ClientRecord>.unmodifiable(await repository.clients());
+  Future<List<ClientRecord>> readClients() async {
+    final rows = await repository.clients();
+    return List<ClientRecord>.unmodifiable(rows.map((record) => ClientRecord(
+      id: record.id, name: record.name, phone: '', notes: '',
+      createdAt: record.createdAt, clientType: record.clientType,
+    )));
+  }
 
+  /// Schedules need titles, customer names and dates, not revenue,
+  /// material expenses, proofs, locations or private annotations.
   @override
-  Future<List<JobRecord>> readServices() async =>
-      List<JobRecord>.unmodifiable(await repository.jobs());
+  Future<List<JobRecord>> readServices() async {
+    final rows = await repository.jobs();
+    return List<JobRecord>.unmodifiable(rows.map((job) => JobRecord(
+      id: job.id,
+      clientId: job.clientId,
+      clientName: job.clientName,
+      title: job.title,
+      priceCents: 0,
+      status: job.status,
+      createdAt: job.createdAt,
+      notes: '',
+      paidCents: 0,
+      scheduledAt: job.scheduledAt,
+    )));
+  }
 }
 
 /// Opt-in local plugin catalog. Grants are stored in existing app_settings,
