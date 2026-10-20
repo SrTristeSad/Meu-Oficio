@@ -45,10 +45,6 @@ class _ClientsPageState extends State<ClientsPage> {
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: c.primary, fontWeight: FontWeight.w900,
                     letterSpacing: 1.45)),
-                const SizedBox(height: 6),
-                Text('Gente que confia no seu trabalho.',
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w900, height: 1.17)),
               ],
             )),
             const SizedBox(width: 10),
@@ -63,7 +59,7 @@ class _ClientsPageState extends State<ClientsPage> {
             ),
           ],
         ),
-        const SizedBox(height: 19),
+        const SizedBox(height: 10),
         TextField(
           onChanged: (value) => setState(() => filter = value),
           decoration: const InputDecoration(
@@ -91,8 +87,7 @@ class _ClientsPageState extends State<ClientsPage> {
             title: query.isEmpty ? 'Seu primeiro contato está aqui'
                 : 'Ninguém encontrado',
             description: query.isEmpty
-                ? 'Escolha um retrato, informe o nome e pronto. '
-                  'Adicione o restante quando precisar.'
+                ? 'Cadastre um cliente para começar.'
                 : 'Busque outro nome, empresa ou telefone.',
           )
         else
