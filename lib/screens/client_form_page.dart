@@ -9,7 +9,6 @@ import '../app/app_controller.dart';
 import '../data/models.dart';
 import '../core/utils/cnpj.dart';
 import 'avatar_widgets.dart';
-import 'open_source_avatar.dart';
 import 'common.dart';
 
 /// A full-screen form keeps the controllers alive until its route is disposed.
@@ -67,19 +66,6 @@ class _ClientFormPageState extends State<ClientFormPage> {
   }
 
 
-  Future<void> chooseAvatar() async {
-    final chosen = await Navigator.push<String>(
-      context,
-      MaterialPageRoute(builder: (_) =>
-        OpenAvatarGalleryPage(selected: avatarEmoji)),
-    );
-    if (chosen != null && mounted) {
-      setState(() {
-        avatarEmoji = chosen;
-        photoBase64 = '';
-      });
-    }
-  }
 
   Future<void> pickPhoto() async {
     if (busy) return;
@@ -231,7 +217,7 @@ class _ClientFormPageState extends State<ClientFormPage> {
                     OutlinedButton.icon(
                       onPressed: busy ? null : pickPhoto,
                       icon: const Icon(Icons.add_photo_alternate_outlined),
-                      label: const Text('Escolher foto'),
+                      label: const Text('Foto do cliente'),
                     ),
                     if (photoBase64.isNotEmpty)
                       TextButton.icon(
