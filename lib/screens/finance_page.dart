@@ -1,0 +1,270 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import '../core/documents/document_store.dart';
+
+import '../app/app_controller.dart';
+import '../core/utils/money.dart';
+import '../core/documents/pdf_documents.dart';
+import '../data/models.dart';
+import 'common.dart';
+import 'finance_entry_page.dart';
+
+class FinancePage extends StatefulWidget {
+  const FinancePage({super.key, required this.controller});
+  final AppController controller;
+
+  @override
+  State<FinancePage> createState() => _FinancePageState();
+}
+
+class _FinancePageState extends State<FinancePage> {
+  ChartPeriod period = ChartPeriod.month;
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = widget.controller;
+    final colors = Theme.of(context).colorScheme;
+    final chart = controller.chart(period);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 30),
+      children: [
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          Expanded(child: Text('Movimentações e resultados',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodyMedium)),
+          FilledButton.icon(
+            onPressed: () => showAddEntrySheet(context, controller),
+            icon: const Icon(Icons.add),
+            label: const Text('Lançar'),
+          ),
+        ]),
+        const SizedBox(height: 14),
+        Row(children: [
+          Expanded(child: MetricTile(
+            title: 'Recebido no mês', value: controller.monthIncome,
+            icon: Icons.south_west_rounded, highlight: true)),
+          Expanded(child: MetricTile(
+            title: 'Despesas do mês', value: controller.monthExpense,
+            icon: Icons.north_east_rounded)),
+        ]),
+        const SizedBox(height: 8),
+        Card(child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Resultado do mês',
+                style: TextStyle(color: colors.onSurfaceVariant)),
+            const SizedBox(height: 5),
+            Text(Money.format(controller.monthResult),
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            Text('Recebido menos despesas. Valores ainda pendentes '
+                'não entram neste resultado.',
+              style: Theme.of(context).textTheme.bodySmall),
+          ]),
+        )),
+        const SizedBox(height: 20),
+        Text('Evolução financeira',
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.bold)),
+        const SizedBox(height: 10),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: SegmentedButton<ChartPeriod>(
+          segments: const [
+            ButtonSegment(value: ChartPeriod.week, label: Text('Semana')),
+            ButtonSegment(value: ChartPeriod.month, label: Text('Mês')),
+            ButtonSegment(value: ChartPeriod.year, label: Text('Ano')),
+          ],
+          selected: {period},
+          onSelectionChanged: (selected) {
+            setState(() => period = selected.first);
+          },
+        ),
+        ),
+        const SizedBox(height: 12),
+        Card(child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 18, 12, 12),
+          child: Column(children: [
+            _SimpleChart(points: chart),
+            const SizedBox(height: 12),
+            Wrap(alignment: WrapAlignment.center, spacing: 18, children: [
+              const _Legend(color: Color(0xFF137A76), label: 'Receitas'),
+              _Legend(color: colors.tertiary, label: 'Despesas'),
+            ]),
+          ]),
+        )),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: () async {
+            try {
+              final bytes = await PdfDocuments.financeReport(
+                  period: period, points: chart, entries: controller.entries,
+                  professionalName: controller.ownerName,
+                  businessName: controller.ownerBusiness,
+                  cnpj: controller.ownerCnpj,
+               documentBrand: controller.documentBrand,
+               documentFooter: controller.documentFooter,
+               documentColor: controller.documentColor);
+              final file = await const DocumentStore().save(
+                'relatorio_meu_oficio.pdf', bytes);
+              if (!context.mounted) return;
+              final share = await showDialog<bool>(
+                context: context,
+                builder: (dialog) => AlertDialog(
+                  title: const Text('Relatório salvo'),
+                  content: const Text('O relatório ficou em Meus documentos. '
+                      'Deseja compartilhar agora?'),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(dialog, false),
+                      child: const Text('Depois')),
+                    FilledButton(onPressed: () => Navigator.pop(dialog, true),
+                      child: const Text('Compartilhar')),
+                  ],
+                ),
+              );
+              if (share == true) await const DocumentStore().share(file);
+            } catch (error) {
+              if (context.mounted) showMessage(context, friendlyError(error));
+            }
+          },
+          icon: const Icon(Icons.picture_as_pdf_outlined),
+          label: const Text('Salvar relatório PDF'),
+        ),
+        const SizedBox(height: 15),
+        Text('Lançamentos recentes',
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        if (controller.entries.isEmpty)
+          const EmptyMessage(
+            icon: Icons.account_balance_wallet_outlined,
+            title: 'Nenhum lançamento ainda',
+            description: 'Registre um pagamento recebido ou uma despesa. '
+                'Os gráficos serão atualizados automaticamente.',
+          )
+        else
+          ...controller.entries.take(30).map((entry) => Card(
+            child: ListTile(
+              leading: CircleAvatar(
+                child: Icon(entry.type == 'income'
+                    ? Icons.south_west : Icons.north_east)),
+              title: Text(
+                entry.note.isEmpty
+                  ? (entry.type == 'income' ? 'Recebimento' : 'Despesa')
+                  : entry.note,
+                style: TextStyle(decoration:
+                  entry.isVoid ? TextDecoration.lineThrough : null)),
+              subtitle: Text(entry.isVoid
+                  ? 'Estornado: ${entry.voidReason}'
+                  : DateFormat('dd/MM/yyyy').format(
+                      DateTime.fromMillisecondsSinceEpoch(entry.createdAt))),
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text(
+                  '${entry.type == 'income' ? '+' : '-'}${Money.format(entry.amountCents)}',
+                  style: TextStyle(
+                    decoration: entry.isVoid ? TextDecoration.lineThrough : null,
+                    color: entry.type == 'income'
+                        ? const Color(0xFF137A76) : colors.error,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12,
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Estornar lançamento',
+                  onPressed: entry.isVoid ? null : () =>
+                      showVoidEntryDialog(context, controller, entry),
+                  icon: const Icon(Icons.undo_outlined, size: 19),
+                ),
+              ]),
+            ),
+          )),
+      ],
+    );
+  }
+}
+
+class _Legend extends StatelessWidget {
+  const _Legend({required this.color, required this.label});
+  final Color color;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Row(children: [
+    Container(width: 10, height: 10,
+      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3))),
+    const SizedBox(width: 5),
+    Text(label, style: Theme.of(context).textTheme.labelSmall),
+  ]);
+}
+
+/// Small built-in chart, no chart package or internet required.
+class _SimpleChart extends StatelessWidget {
+  const _SimpleChart({required this.points});
+  final List<ChartPoint> points;
+
+  @override
+  Widget build(BuildContext context) {
+    final maxValue = points.fold<int>(1, (largest, p) =>
+        math.max(largest, math.max(p.income, p.expense)));
+    final expenseColor = Theme.of(context).colorScheme.tertiary;
+    return SizedBox(
+      height: 160,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          for (final point in points)
+            Expanded(child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+                SizedBox(height: 126, child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Flexible(child: Container(
+                      height: point.income == 0 ? 0.0 : math.max(2.0, 124.0 * point.income / maxValue),
+                      decoration: const BoxDecoration(
+                        color: Color(0xFF137A76),
+                        borderRadius: BorderRadius.vertical(top: Radius.circular(4)),
+                      ),
+                    )),
+                    const SizedBox(width: 2),
+                    Flexible(child: Container(
+                      height: point.expense == 0 ? 0.0 : math.max(2.0, 124.0 * point.expense / maxValue),
+                      decoration: BoxDecoration(
+                        color: expenseColor,
+                        borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(4)),
+                      ),
+                    )),
+                  ],
+                )),
+                const SizedBox(height: 7),
+                Text(point.label,
+                  style: Theme.of(context).textTheme.labelSmall,
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1),
+              ]),
+            )),
+        ],
+      ),
+    );
+  }
+}
+
+Future<void> showAddEntrySheet(
+    BuildContext context, AppController controller) async {
+  await Navigator.of(context).push<bool>(MaterialPageRoute(
+    builder: (_) => FinanceEntryPage(controller: controller),
+  ));
+}
+
+Future<void> showVoidEntryDialog(
+    BuildContext context, AppController controller, FinanceEntry entry) async {
+  await Navigator.of(context).push<bool>(MaterialPageRoute(
+    builder: (_) => VoidEntryPage(controller: controller, entry: entry),
+  ));
+}

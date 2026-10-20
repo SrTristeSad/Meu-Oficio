@@ -1,0 +1,41 @@
+name: meu_oficio
+description: Gestao offline para trabalhadores autonomos.
+publish_to: none
+version: 0.4.0+5
+
+environment:
+  sdk: '>=3.7.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  sqflite: ^2.4.2
+  path: ^1.9.0
+  path_provider: ^2.1.5
+  intl: ^0.20.2
+  pdf: ^3.11.3
+  printing: ">=5.14.3 <5.15.0"
+  cryptography: ^2.9.0
+  google_sign_in: ^7.2.0
+  http: ^1.5.0
+  # Android AGP 9: file_picker 11.x may omit compilation of Kotlin FilePickerPlugin.
+  # 10.3.10 is a known working workaround; keep version exact until
+  # flutter analyze/test/build apk have been revalidated on Windows.
+  file_picker: 10.3.10
+  image: ^4.5.4
+  qr_flutter: ^4.1.0
+  dicebear_core: ^10.7.0
+  dicebear_styles: ^10.6.0
+  flutter_svg: '>=2.2.1 <2.2.3'
+  share_plus: ">=11.1.0 <12.0.0"
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  sqflite_common_ffi: ^2.3.7
+
+flutter:
+  uses-material-design: true

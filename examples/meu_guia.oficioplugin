@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "id": "exemplo.guia.manutencao",
+  "name": "Checklist de manutenção",
+  "version": "1.0.0",
+  "description": "Checklist offline para visitas técnicas.",
+  "view": "guide",
+  "permissions": [],
+  "sections": [
+    {
+      "title": "Antes da visita",
+      "text": "Confirme o endereço, leve equipamentos de proteção adequados e confira os materiais necessários."
+    },
+    {
+      "title": "Ao concluir",
+      "text": "Registre as atividades realizadas no pedido e informe ao cliente os cuidados recomendados."
+    }
+  ]
+}

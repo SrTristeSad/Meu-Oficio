@@ -1,0 +1,24 @@
+MEU OFICIO - PACOTE DE TESTE ANDROID
+==================================
+1. Extraia o ZIP inteiro para uma nova pasta.
+2. Tenha Flutter SDK e Android SDK instalados no Windows.
+3. Abra a pasta do projeto e execute BUILDAR.bat.
+4. Aguarde a validacao, os testes e a compilacao do APK de depuracao.
+5. Se aprovado, o APK fica em:
+   build\app\outputs\flutter-apk\app-debug.apk
+6. Se houver erro, o log fica em:
+   build_logs\validacao_android.log
+
+NOVO
+- Tela vermelha _dependents.isEmpty: alterada estrutura dos
+  formularios para paginas com ciclo de vida proprio.
+- Clientes: avatar por emoji ou foto, contato, endereco e detalhes.
+- Servicos: nome, icone, categoria, descricao, data, local e materiais.
+- SQLite v3 com migracao que preserva os clientes e servicos antigos.
+- Backup ainda aceita snapshots de schema 2 e 3.
+
+IMPORTANTE
+Nao apague dados de producao nem desinstale o aplicativo anterior
+sem garantir um backup externo recuperavel. Os testes precisam passar.
+Google Drive requer OAuth configurado. Plugins pagos ainda nao foram
+implementados. Nenhum GitHub Actions foi usado.

@@ -1,0 +1,83 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+
+
+/// The optional photo is a small JPEG persisted inside SQLite, so it travels
+/// with the encrypted backup. Emojis are the offline, zero-permission fallback.
+class CustomerAvatar extends StatelessWidget {
+  const CustomerAvatar({
+    super.key,
+    required this.name,
+    required this.emoji,
+    required this.photoBase64,
+    this.radius = 24,
+  });
+
+  final String name;
+  final String emoji;
+  final String photoBase64;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    ImageProvider? provider;
+    if (photoBase64.isNotEmpty) {
+      try {
+        provider = MemoryImage(base64Decode(photoBase64));
+      } on FormatException {
+        provider = null;
+      }
+    }
+    if (provider != null) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(radius * .48),
+        child: SizedBox(
+          width: radius * 2,
+          height: radius * 2,
+          child: Image(image: provider, fit: BoxFit.cover),
+        ),
+      );
+    }
+    // Neutral placeholder for profiles without a personal photo.
+    // Legacy avatar identifiers remain stored in SQLite, but are no longer
+    // presented as selectable illustrated avatars.
+    return CircleAvatar(
+      radius: radius,
+      backgroundColor: const Color(0xFFD8E5F4),
+      child: Icon(Icons.person, size: radius * 1.65,
+          color: const Color(0xFF829FBE)),
+    );
+  }
+}
+
+class EmojiChooser extends StatelessWidget {
+  const EmojiChooser({
+    super.key,
+    required this.choices,
+    required this.value,
+    required this.onSelected,
+  });
+
+  final List<String> choices;
+  final String value;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+        spacing: 7,
+        runSpacing: 7,
+        children: [
+          for (final emoji in choices)
+            ChoiceChip(
+              key: ValueKey(emoji),
+              label: Text(emoji, style: const TextStyle(fontSize: 23)),
+              selected: value == emoji,
+              onSelected: (_) => onSelected(emoji),
+              showCheckmark: false,
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.all(7),
+            ),
+        ],
+      );
+}
