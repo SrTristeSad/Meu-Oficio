@@ -101,7 +101,10 @@ class _FinancePageState extends State<FinancePage> {
                   period: period, points: chart, entries: controller.entries,
                   professionalName: controller.ownerName,
                   businessName: controller.ownerBusiness,
-                  cnpj: controller.ownerCnpj);
+                  cnpj: controller.ownerCnpj,
+               documentBrand: controller.documentBrand,
+               documentFooter: controller.documentFooter,
+               documentColor: controller.documentColor);
               final file = await const DocumentStore().save(
                 'relatorio_meu_oficio.pdf', bytes);
               if (!context.mounted) return;
