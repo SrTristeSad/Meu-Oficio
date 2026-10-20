@@ -241,6 +241,7 @@ class _ClientFormPageState extends State<ClientFormPage> {
               onSelectionChanged: (selection) =>
                   setState(() => clientType = selection.first),
             ),
+        ),
             const SizedBox(height: 18),
             field(
               fieldKey: const ValueKey('client_name_input'),
