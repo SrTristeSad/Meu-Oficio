@@ -78,6 +78,44 @@ class EmptyMessage extends StatelessWidget {
   }
 }
 
+
+/// Compact contextual help. Explanations stay out of the main layout until
+/// the user intentionally taps the question-mark icon.
+class ContextHelpButton extends StatelessWidget {
+  const ContextHelpButton({
+    super.key,
+    required this.title,
+    required this.message,
+    this.color,
+    this.tooltip,
+  });
+
+  final String title;
+  final String message;
+  final Color? color;
+  final String? tooltip;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+        tooltip: tooltip ?? 'Ajuda: $title',
+        icon: Icon(Icons.help_outline_rounded, color: color),
+        iconSize: 19,
+        onPressed: () => showDialog<void>(
+          context: context,
+          builder: (dialog) => AlertDialog(
+            title: Text(title),
+            content: Text(message),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialog),
+                child: const Text('Fechar'),
+              ),
+            ],
+          ),
+        ),
+      );
+}
+
 void showMessage(BuildContext context, String text) {
   ScaffoldMessenger.of(context)
       .showSnackBar(SnackBar(content: Text(text)));
