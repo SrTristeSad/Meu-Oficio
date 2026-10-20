@@ -58,6 +58,10 @@ class AppController extends ChangeNotifier {
     ownerPhone = await repository.getSetting('owner_phone');
     ownerCity = await repository.getSetting('owner_city');
     ownerPhotoBase64 = await repository.getSetting('owner_photo_base64');
+    documentBrand = await repository.getSetting('document_brand');
+    documentFooter = await repository.getSetting('document_footer');
+    final savedColor = await repository.getSetting('document_color');
+    documentColor = savedColor.isEmpty ? '186A60' : savedColor;
     ownerOnboarded = (await repository.getSetting('owner_onboarded')) == 'yes';
     final categories = await repository.getSetting('custom_categories');
     customCategories = categories.isEmpty ? const [] :
