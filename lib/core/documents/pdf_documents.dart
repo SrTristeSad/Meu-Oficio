@@ -20,12 +20,12 @@ class PdfDocuments {
         bold: pw.Font.helveticaBold(),
       );
 
-  static pw.Widget _heading(String name, String subtitle) => pw.Column(
+  static pw.Widget _heading(String name, String subtitle, {String brand = '', PdfColor color = accent}) => pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
-          pw.Text('MEU OFÍCIO',
+          if (brand.trim().isNotEmpty) pw.Text(brand.trim(),
               style: pw.TextStyle(
-                  fontSize: 12, color: accent, fontWeight: pw.FontWeight.bold)),
+                  fontSize: 12, color: color, fontWeight: pw.FontWeight.bold)),
           pw.SizedBox(height: 12),
           pw.Text(name,
               style: pw.TextStyle(
@@ -33,7 +33,7 @@ class PdfDocuments {
           pw.SizedBox(height: 4),
           pw.Text(subtitle,
               style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700)),
-          pw.Divider(color: accent, thickness: 1.2),
+          pw.Divider(color: color, thickness: 1.2),
         ],
       );
 
@@ -52,16 +52,23 @@ class PdfDocuments {
         ),
       );
 
-  static pw.Widget _footer(pw.Context context) => pw.Column(
-        children: [
-          pw.Divider(color: PdfColors.grey300),
-          pw.Text(
-            'Gerado pelo Meu Ofício - Página ${context.pageNumber} de '
-            '${context.pagesCount} - Documento não fiscal',
-            style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
-          ),
-        ],
-      );
+  static pw.Widget Function(pw.Context) _footer(String note) =>
+      (context) => pw.Column(children: [
+        pw.Divider(color: PdfColors.grey300),
+        pw.Text(
+          [
+            if (note.trim().isNotEmpty) note.trim(),
+            'Página ${context.pageNumber} de ${context.pagesCount}',
+          ].join('  •  '),
+          style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
+        ),
+      ]);
+
+  static PdfColor _color(String hex) {
+    final value = hex.replaceAll('#', '').trim();
+    if (!RegExp(r'^[0-9a-fA-F]{6}$').hasMatch(value)) return accent;
+    return PdfColor.fromInt(0xFF000000 | int.parse(value, radix: 16));
+  }
 
   static pw.Widget _professional(String name, String business, String cnpj) =>
       pw.Column(children: [
@@ -72,15 +79,19 @@ class PdfDocuments {
 
   static Future<Uint8List> quote(JobRecord job, {
     String professionalName = '', String businessName = '', String cnpj = '',
+    String documentBrand = '', String documentFooter = '',
+    String documentColor = '186A60',
   }) async {
     final doc = pw.Document(theme: _theme);
     final issued = DateFormat('dd/MM/yyyy HH:mm').format(DateTime.now());
     doc.addPage(pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
       margin: const pw.EdgeInsets.all(42),
-      footer: _footer,
+      footer: _footer(documentFooter),
       build: (_) => [
-        _heading('Orçamento de serviço', 'Emitido em $issued'),
+        _heading('Orçamento de serviço', 'Emitido em $issued',
+          brand: documentBrand.isEmpty ? (businessName.isEmpty ? professionalName : businessName) : documentBrand,
+          color: _color(documentColor)),
         _professional(professionalName, businessName, cnpj),
         pw.SizedBox(height: 14),
         _detail('Cliente:', job.clientName),
@@ -131,7 +142,7 @@ class PdfDocuments {
                   style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
               pw.Text(Money.format(job.priceCents),
                   style: pw.TextStyle(fontSize: 18,
-                      fontWeight: pw.FontWeight.bold, color: accent)),
+                      fontWeight: pw.FontWeight.bold, color: _color(documentColor))),
             ],
           ),
         ),
@@ -150,6 +161,8 @@ class PdfDocuments {
   /// Label it as MANUAL to avoid implying bank verification.
   static Future<Uint8List> receipt(JobRecord job, {
     String professionalName = '', String businessName = '', String cnpj = '',
+    String documentBrand = '', String documentFooter = '',
+    String documentColor = '186A60',
   }) async {
     if (job.paidCents <= 0) {
       throw StateError('Sem pagamento registrado para emitir recibo.');
@@ -158,10 +171,12 @@ class PdfDocuments {
     doc.addPage(pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
       margin: const pw.EdgeInsets.all(42),
-      footer: _footer,
+      footer: _footer(documentFooter),
       build: (_) => [
         _heading('Recibo de recebimento (registro manual)',
-          'Emitido em ${DateFormat('dd/MM/yyyy HH:mm').format(DateTime.now())}'),
+          'Emitido em ${DateFormat('dd/MM/yyyy HH:mm').format(DateTime.now())}',
+          brand: documentBrand.isEmpty ? (businessName.isEmpty ? professionalName : businessName) : documentBrand,
+          color: _color(documentColor)),
         pw.SizedBox(height: 14),
         _professional(professionalName, businessName, cnpj),
         _detail('Cliente:', job.clientName),
@@ -186,6 +201,8 @@ class PdfDocuments {
     required List<ChartPoint> points,
     required List<FinanceEntry> entries,
     String professionalName = '', String businessName = '', String cnpj = '',
+    String documentBrand = '', String documentFooter = '',
+    String documentColor = '186A60',
   }) async {
     final titles = {
       ChartPeriod.week: 'Semana atual',
@@ -211,9 +228,11 @@ class PdfDocuments {
     doc.addPage(pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
       margin: const pw.EdgeInsets.all(38),
-      footer: _footer,
+      footer: _footer(documentFooter),
       build: (_) => [
-        _heading('Relatório financeiro', titles[period]!),
+        _heading('Relatório financeiro', titles[period]!,
+          brand: documentBrand.isEmpty ? (businessName.isEmpty ? professionalName : businessName) : documentBrand,
+          color: _color(documentColor)),
         _professional(professionalName, businessName, cnpj),
         pw.SizedBox(height: 13),
         _detail('Receitas:', Money.format(income)),
@@ -227,7 +246,7 @@ class PdfDocuments {
           headers: ['Período', 'Receitas', 'Despesas', 'Resultado'],
           headerStyle: pw.TextStyle(
               fontWeight: pw.FontWeight.bold, color: PdfColors.white),
-          headerDecoration: const pw.BoxDecoration(color: accent),
+          headerDecoration: pw.BoxDecoration(color: _color(documentColor)),
           cellAlignment: pw.Alignment.centerLeft,
           cellStyle: const pw.TextStyle(fontSize: 9),
           data: [
@@ -247,7 +266,7 @@ class PdfDocuments {
             headers: ['Data', 'Tipo', 'Descrição', 'Valor'],
             headerStyle: pw.TextStyle(
                 fontWeight: pw.FontWeight.bold, color: PdfColors.white),
-            headerDecoration: const pw.BoxDecoration(color: accent),
+            headerDecoration: pw.BoxDecoration(color: _color(documentColor)),
             cellStyle: const pw.TextStyle(fontSize: 9),
             data: [
               for (final item in filtered)
