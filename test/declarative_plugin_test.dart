@@ -61,7 +61,7 @@ void main() {
       package(id: 'oficio.agenda'))), throwsFormatException);
     expect(() => DeclarativePlugin.parse(jsonEncode(
       package(sections: [
-        {'title': 'Grande', 'text': 'a' * 21000},
+        {'title': 'Grande', 'text': List<String>.filled(21000, 'a').join()},
       ]))), throwsFormatException);
   });
 
