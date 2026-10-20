@@ -263,7 +263,7 @@ class _DocumentAppearancePageState extends State<DocumentAppearancePage> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(17, 7, 17, 13),
                 child: Text(footer.text.trim().isEmpty
-                    ? 'Página 1 de 1' : footer.text.trim() + ' • Página 1 de 1',
+                    ? 'Página 1 de 1' : '${footer.text.trim()} • Página 1 de 1',
                     maxLines: 2, overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 9, color: Colors.black54)),
@@ -307,7 +307,7 @@ class _DocumentAppearancePageState extends State<DocumentAppearancePage> {
               color: selectedLayout == layout.$1
                   ? accent.withAlpha(24) : null,
               child: InkWell(
-                key: ValueKey('pdf_layout_' + layout.$1),
+                key: ValueKey('pdf_layout_${layout.$1}'),
                 borderRadius: BorderRadius.circular(12),
                 onTap: () => setState(() => selectedLayout = layout.$1),
                 child: Padding(
@@ -340,7 +340,7 @@ class _DocumentAppearancePageState extends State<DocumentAppearancePage> {
               Tooltip(
                 message: item.$2,
                 child: InkWell(
-                  key: ValueKey('pdf_color_' + item.$1),
+                  key: ValueKey('pdf_color_${item.$1}'),
                   borderRadius: BorderRadius.circular(50),
                   onTap: () => setState(() => selectedColor = item.$1),
                   child: Container(
