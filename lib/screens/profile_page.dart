@@ -174,8 +174,6 @@ class _OwnerProfilePageState extends State<OwnerProfilePage> {
             style: theme.textTheme.headlineSmall?.copyWith(
                 fontWeight: FontWeight.w900)),
           const SizedBox(height: 7),
-          const Text('Escolha o que faz e sua identificação profissional. '
-              'CNPJ, contato e foto são opcionais. Não solicitamos CPF.'),
           const SizedBox(height: 20),
           Center(child: CustomerAvatar(
             name: ownerName.text,
@@ -221,9 +219,6 @@ class _OwnerProfilePageState extends State<OwnerProfilePage> {
           input(phone, 'Telefone comercial (opcional)', Icons.phone_outlined,
               keyboard: TextInputType.phone),
           input(city, 'Cidade / UF (opcional)', Icons.location_city_outlined),
-          Text('Tudo fica salvo neste aparelho e acompanha seu backup '
-              'criptografado. Você pode alterar depois em Meu perfil.',
-            style: theme.textTheme.bodySmall),
           const SizedBox(height: 20),
         ],
       ),
