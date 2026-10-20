@@ -231,10 +231,11 @@ class _HomePageState extends State<HomePage> {
             number: '03', onTap: () => navigateTo(3))),
         ]),
         const SizedBox(height: 26),
-        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text('O que está acontecendo',
+        Row(children: [
+          Expanded(child: Text('O que está acontecendo',
+            maxLines: 2, overflow: TextOverflow.ellipsis,
             style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w900)),
+              fontWeight: FontWeight.w900))),
           TextButton(
             onPressed: () => navigateTo(2),
             child: const Text('Ver pedidos →')),
