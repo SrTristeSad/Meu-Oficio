@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app/app_controller.dart';
 import 'backup_page.dart';
 import 'documents_page.dart';
+import 'document_appearance_page.dart';
 import 'pix_page.dart';
 import 'profile_page.dart';
 import 'plugins_page.dart';
@@ -79,6 +80,15 @@ class MorePage extends StatelessWidget {
           description: 'Ativar ferramentas extras e gerenciar permissões',
           onTap: () => Navigator.push(context, MaterialPageRoute<void>(
             builder: (_) => PluginsPage(controller: controller))),
+        ),
+        const SizedBox(height: 11),
+        _ToolCard(
+          icon: Icons.palette_outlined,
+          tint: const Color(0xFF855AB5),
+          title: 'Personalizar documentos',
+          description: 'Modelos, cores, logotipo e prévia dos PDFs',
+          onTap: () => Navigator.push(context, MaterialPageRoute<void>(
+            builder: (_) => DocumentAppearancePage(controller: controller))),
         ),
         const SizedBox(height: 11),
         _ToolCard(
