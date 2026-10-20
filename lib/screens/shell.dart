@@ -24,6 +24,15 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   int tab = 0;
+  final Set<int> _openedTabs = {0};
+
+  void _selectTab(int next) {
+    if (next == tab) return;
+    setState(() {
+      tab = next;
+      _openedTabs.add(next);
+    });
+  }
 
   @override
   void initState() {
@@ -41,7 +50,7 @@ class _AppShellState extends State<AppShell> {
 
   Future<void> _handleBack() async {
     if (tab != 0) {
-      setState(() => tab = 0);
+      _selectTab(0);
       return;
     }
     final exit = await showDialog<bool>(
@@ -120,19 +129,31 @@ class _AppShellState extends State<AppShell> {
           body: IndexedStack(
             index: tab,
             children: [
-              HomePage(controller: controller, navigateTo: (n) {
-                setState(() => tab = n);
-              }),
-              ClientsPage(controller: controller),
-              ServicesPage(controller: controller),
-              FinancePage(controller: controller),
-              MorePage(controller: controller),
+              HomePage(controller: controller, navigateTo: _selectTab),
+              if (_openedTabs.contains(1))
+                ClientsPage(controller: controller)
+              else
+                const SizedBox.shrink(),
+              if (_openedTabs.contains(2))
+                ServicesPage(controller: controller)
+              else
+                const SizedBox.shrink(),
+              if (_openedTabs.contains(3))
+                FinancePage(controller: controller)
+              else
+                const SizedBox.shrink(),
+              if (_openedTabs.contains(4))
+                MorePage(controller: controller)
+              else
+                const SizedBox.shrink(),
             ],
           ),
           bottomNavigationBar: NavigationBar(
             selectedIndex: tab,
-            onDestinationSelected: (n) => setState(() => tab = n),
-            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+            onDestinationSelected: _selectTab,
+            labelBehavior: MediaQuery.sizeOf(context).width < 410
+                ? NavigationDestinationLabelBehavior.onlyShowSelected
+                : NavigationDestinationLabelBehavior.alwaysShow,
             destinations: const [
               NavigationDestination(
                   icon: Icon(Icons.home_outlined),
