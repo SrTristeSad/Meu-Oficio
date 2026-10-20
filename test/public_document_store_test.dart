@@ -68,6 +68,6 @@ void main() {
       );
     });
     await expectLater(
-        store.save('teste.pdf', [37, 80, 68, 70]), throwsPlatformException);
+        store.save('teste.pdf', [37, 80, 68, 70]), throwsA(isA<PlatformException>()));
   });
 }
