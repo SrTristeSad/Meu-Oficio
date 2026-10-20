@@ -118,8 +118,9 @@ class _FinancePageState extends State<FinancePage> {
                 context: context,
                 builder: (dialog) => AlertDialog(
                   title: const Text('Relatório salvo'),
-                  content: const Text('O relatório ficou em Meus documentos. '
-                      'Deseja compartilhar agora?'),
+                  content: const Text('O relatório está na pasta pública '
+                      'Documentos/Meu Ofício do celular. '
+                      'Deseja compartilhar também?'),
                   actions: [
                     TextButton(onPressed: () => Navigator.pop(dialog, false),
                       child: const Text('Depois')),
