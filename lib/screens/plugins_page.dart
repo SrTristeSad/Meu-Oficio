@@ -119,29 +119,10 @@ class _PluginsPageState extends State<PluginsPage> {
                   style: Theme.of(context).textTheme.headlineSmall
                       ?.copyWith(fontWeight: FontWeight.w900)),
                 const SizedBox(height: 7),
-                const Text('Ative só o que precisa. O aplicativo principal '
-                    'continua funcionando mesmo sem plugins.'),
                 const SizedBox(height: 15),
                 for (final manifest in manager.available)
                   _card(manifest),
-                const SizedBox(height: 13),
-                const Card(child: Padding(
-                  padding: EdgeInsets.all(15),
-                  child: Row(children: [
-                    Icon(Icons.shield_outlined),
-                    SizedBox(width: 11),
-                    Expanded(child: Text('Nesta versão, os plugins são '
-                        'incluídos no aplicativo e ativados com consentimento. '
-                        'Não instalamos código externo por arquivos ZIP.')),
-                  ]),
-                )),
-                const SizedBox(height: 9),
-                const ListTile(
-                  leading: Icon(Icons.wifi_off_outlined),
-                  title: Text('Rede local'),
-                  subtitle: Text('Ainda não disponível: exige '
-                      'pareamento, autenticação e sincronização segura.'),
-                ),
+
               ],
             ),
           );
