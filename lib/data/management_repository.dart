@@ -508,7 +508,8 @@ class ManagementRepository {
   /// Each caller receives an independent immutable snapshot.
   Future<Map<String, String>> settingsSnapshot() async {
     final rows = await db.query('app_settings',
-        columns: ['setting_key', 'setting_value']);
+        columns: ['setting_key', 'setting_value'],
+        where: "setting_key NOT LIKE 'plugin.%'");
     return Map<String, String>.unmodifiable({
       for (final row in rows)
         row['setting_key'] as String: row['setting_value'] as String,
