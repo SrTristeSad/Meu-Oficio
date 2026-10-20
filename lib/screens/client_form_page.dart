@@ -224,7 +224,9 @@ class _ClientFormPageState extends State<ClientFormPage> {
               style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
-            SegmentedButton<String>(
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: SegmentedButton<String>(
               segments: const [
                 ButtonSegment(
                   value: 'person',
