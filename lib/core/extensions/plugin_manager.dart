@@ -8,6 +8,7 @@ import '../../data/models.dart';
 import '../../plugins/agenda/agenda_plugin.dart';
 import '../../plugins/customers/customer_summary_plugin.dart';
 import 'plugin_contract.dart';
+import 'declarative_plugin.dart';
 import 'plugin_registry.dart';
 import 'ui_plugin.dart';
 
@@ -58,14 +59,19 @@ class PluginManager extends ChangeNotifier {
   }
 
   static const storagePrefix = 'plugin.v1.';
+  static const packagePrefix = 'plugin.package.v1.';
   final ManagementRepository repository;
   final PluginRegistry registry;
   final Map<String, String> _errors = {};
+  final Set<String> _imported = {};
+  final List<String> _packageErrors = [];
   final Set<String> _working = {};
   Future<void>? _loading;
   bool _ready = false;
 
   bool get ready => _ready;
+  int get invalidPackages => _packageErrors.length;
+  bool isImported(String id) => _imported.contains(id);
   Iterable<PluginManifest> get available => registry.available;
   bool isActive(String id) => registry.isActive(id);
   bool isWorking(String id) => _working.contains(id);
@@ -82,6 +88,20 @@ class PluginManager extends ChangeNotifier {
 
   Future<void> _load() async {
     try {
+      final savedPackages = await repository.pluginPackages();
+      for (final record in savedPackages.entries) {
+        if (record.value.isEmpty) continue;
+        try {
+          final imported = DeclarativePlugin.parse(record.value);
+          if (record.key != '$packagePrefix${imported.manifest.id}') {
+            throw const FormatException('O identificador do pacote não confere.');
+          }
+          registry.register(imported);
+          _imported.add(imported.manifest.id);
+        } catch (_) {
+          _packageErrors.add(record.key);
+        }
+      }
       for (final manifest in available) {
         final raw = await repository.getSetting('$storagePrefix${manifest.id}');
         if (raw.isEmpty) continue;
@@ -108,6 +128,46 @@ class PluginManager extends ChangeNotifier {
       _loading = null;
       rethrow;
     }
+  }
+
+  /// Installs a validated, declarative .oficioplugin package.
+  /// Imports do not grant access to client data or activate the module.
+  Future<PluginManifest> installPackage(String content) async {
+    await initialize();
+    final package = DeclarativePlugin.parse(content);
+    final id = package.manifest.id;
+    if (registry.pluginFor(id) != null) {
+      throw StateError('Já existe um plugin com este identificador.');
+    }
+    registry.register(package);
+    try {
+      await repository.setSetting('$packagePrefix$id', content);
+    } catch (_) {
+      registry.unregister(id);
+      rethrow;
+    }
+    _imported.add(id);
+    notifyListeners();
+    return package.manifest;
+  }
+
+  /// Remove the package and all saved grants; refuse bundled plugins.
+  Future<void> removePackage(String id) async {
+    await initialize();
+    if (!_imported.contains(id)) {
+      throw StateError('Somente plugins importados podem ser removidos.');
+    }
+    await repository.setSettings({
+      '$packagePrefix$id': '',
+      '$storagePrefix$id': jsonEncode({
+        'enabled': false, 'capabilities': <String>[],
+      }),
+    });
+    await registry.deactivate(id);
+    registry.unregister(id);
+    _imported.remove(id);
+    _errors.remove(id);
+    notifyListeners();
   }
 
   Future<void> setEnabled(String id, bool enabled, {
