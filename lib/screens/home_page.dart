@@ -217,19 +217,31 @@ class _HomePageState extends State<HomePage> {
               ?.copyWith(color: c.primary)),
         ]),
         const SizedBox(height: 12),
-        Row(children: [
-          Expanded(child: _ActionTile(
-            label: 'Clientes', icon: Icons.person_add_alt_1_rounded,
-            number: '01', onTap: () => navigateTo(1))),
-          const SizedBox(width: 9),
-          Expanded(child: _ActionTile(
-            label: 'Serviços', icon: Icons.build_circle_outlined,
-            number: '02', onTap: () => navigateTo(2))),
-          const SizedBox(width: 9),
-          Expanded(child: _ActionTile(
-            label: 'Finanças', icon: Icons.payments_outlined,
-            number: '03', onTap: () => navigateTo(3))),
-        ]),
+        LayoutBuilder(builder: (context, constraints) {
+          final narrow = constraints.maxWidth < 340;
+          final tiles = <Widget>[
+            _ActionTile(label: 'Clientes', icon: Icons.person_add_alt_1_rounded,
+                number: '01', onTap: () => navigateTo(1)),
+            _ActionTile(label: 'Serviços', icon: Icons.build_circle_outlined,
+                number: '02', onTap: () => navigateTo(2)),
+            _ActionTile(label: 'Finanças', icon: Icons.payments_outlined,
+                number: '03', onTap: () => navigateTo(3)),
+          ];
+          if (narrow) {
+            return Column(children: [
+              for (final tile in tiles) ...[
+                SizedBox(width: double.infinity, child: tile),
+                const SizedBox(height: 9),
+              ],
+            ]);
+          }
+          return Row(children: [
+            for (var i = 0; i < tiles.length; i++) ...[
+              if (i > 0) const SizedBox(width: 9),
+              Expanded(child: tiles[i]),
+            ],
+          ]);
+        }),
         const SizedBox(height: 26),
         Row(children: [
           Expanded(child: Text('O que está acontecendo',
