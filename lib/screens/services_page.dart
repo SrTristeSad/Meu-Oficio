@@ -115,7 +115,9 @@ class _ServicesPageState extends State<ServicesPage> {
   }
 
 
-  Widget _modePicker() => SegmentedButton<bool>(
+  Widget _modePicker() => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    child: SegmentedButton<bool>(
     segments: const [
       ButtonSegment(value: true, icon: Icon(Icons.grid_view_rounded),
           label: Text('Meus serviços')),
