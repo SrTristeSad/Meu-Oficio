@@ -15,8 +15,10 @@ void main() {
     expect(first, isNot(second));
   });
 
-  testWidgets('avatar novo e avatar antigo preservam compatibilidade',
+  testWidgets('identificadores antigos e novos mostram silhueta sem foto',
       (tester) async {
+    // O formato do dado foi preservado para backups antigos, mas a versão
+    // 0.4 usa uma silhueta neutra quando não há foto pessoal.
     await tester.pumpWidget(const MaterialApp(
       home: Scaffold(body: Row(children: [
         CustomerAvatar(name: 'Novo', emoji: 'dice:peeps:4',
@@ -25,8 +27,21 @@ void main() {
             photoBase64: '', radius: 25),
       ])),
     ));
-    await tester.pumpAndSettle();
-    expect(find.byType(OpenPeepsAvatar), findsOneWidget);
+    await tester.pump();
+    expect(find.byIcon(Icons.person), findsNWidgets(2));
+    expect(find.byType(OpenPeepsAvatar), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('foto inválida não impede a abertura do cadastro',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(body: CustomerAvatar(
+        name: 'Cliente', emoji: 'portrait:4',
+        photoBase64: 'base64-invalido!', radius: 25,
+      )),
+    ));
+    expect(find.byIcon(Icons.person), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
