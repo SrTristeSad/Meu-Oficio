@@ -30,3 +30,17 @@ A tabela `job_materials` registra quantidade em milésimos, preço unitário em 
 O Pix é um BR Code EMV com CRC16/CCITT, mostrado por QR e Copia e Cola, sem intermediador. Nome/cidade normalizados para ASCII. O QR **solicita** um pagamento e nunca altera automaticamente o saldo.
 
 O backup cifrado passou ao esquema de dados 4 e continua aceitando backups de dados 2/3. Arquivos grandes acima de 16 MiB devem ser gerenciados antes da exportação; não usar os anexos como arquivo ilimitado.
+
+
+## Plugins v1 (revisão 0.4.0)
+
+Foram integrados `PluginManager`, `PluginRegistry`, `OfUiPlugin` e a
+tela `PluginsPage` no menu Mais. Consentimento por permissão, ativação e
+revogação persistem no armazenamento SQLite existente. Plugins incluídos:
+Agenda de serviços (leitura de pedidos) e Resumo de clientes (leitura de
+cadastros). Ambos são gratuitos e offline. A rede local não foi ativada.
+
+**Não é sandbox para executar Dart de origem desconhecida.** O código dos
+plugins v1 é revisado e compilado no APK. O núcleo oferece somente API
+limitada; novos plugins externos exigirão plataforma sandbox/declarativa ou
+nova distribuição. Ver `docs/PLUGINS.md` para permissões, lifecycle e backup.
