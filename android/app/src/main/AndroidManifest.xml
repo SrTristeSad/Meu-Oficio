@@ -1,6 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Only cloud backup needs the internet; the core remains offline. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Android 9 and earlier: public Documents require legacy write permission. -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
     <application
         android:label="Meu Ofício"
         android:name="${applicationName}"
@@ -22,6 +25,16 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Read-only sharing of public PDFs on Android 9 and earlier. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.public_documents"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/public_document_paths" />
+        </provider>
         <meta-data android:name="flutterEmbedding" android:value="2" />
     </application>
     <queries>
