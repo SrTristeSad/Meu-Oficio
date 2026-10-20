@@ -153,11 +153,19 @@ paleta de cores e logotipo JPG/PNG opcional, além de marca e rodapé.
 O modelo é usado nos novos orçamentos, recibos e relatórios financeiros.
 As preferências são guardadas no SQLite local e entram no backup cifrado.
 
-Os PDFs são salvos em MeuOficio/Documentos, dentro do diretório privado
-da aplicação (getApplicationDocumentsDirectory), não na pasta pública
-Documentos do Android. Em Mais > Documentos e relatórios > Meus documentos
-salvos, use Compartilhar para guardar uma cópia em outro aplicativo.
-Os arquivos PDF não entram automaticamente no backup .oficio.
+Desde esta revisão, novos PDFs são salvos em uma pasta **pública**:
+**Armazenamento interno > Documents > Meu Ofício** (a interface pode exibir
+"Documentos" conforme o gerenciador de arquivos), normalmente
+`/storage/emulated/0/Documents/Meu Ofício/`. No Android 10+ a gravação usa
+MediaStore com RELATIVE_PATH e não requer acesso geral a arquivos; no Android 9
+e anteriores, a permissão de gravação é solicitada. O arquivo permanece após
+desinstalar o app. A lista em Mais > Documentos e relatórios mostra os
+arquivos públicos e tem uma seção para **mover PDFs antigos** da pasta privada
+das versões anteriores. Uma cópia pública é confirmada antes de excluir a
+cópia antiga. Os PDFs não entram automaticamente no backup .oficio:
+copie a pasta ao mudar de celular. Atenção: arquivos públicos, especialmente
+relatórios financeiros, podem ser acessados pelo gerenciador de arquivos e
+por aplicativos com acesso autorizado ao armazenamento do dispositivo.
 
 Esta revisão ainda requer flutter analyze, flutter test e compilação APK
 no Windows. Preserve um backup recuperável antes de atualizar dados reais.
