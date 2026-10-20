@@ -54,16 +54,22 @@ class _FinancePageState extends State<FinancePage> {
         Card(child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Resultado do mês',
-                style: TextStyle(color: colors.onSurfaceVariant)),
+            Row(children: [
+              Expanded(child: Text('Resultado do mês',
+                  style: TextStyle(color: colors.onSurfaceVariant))),
+              const ContextHelpButton(
+                key: ValueKey('finance_result_help'),
+                title: 'Resultado financeiro',
+                message: 'O resultado mensal considera o dinheiro '
+                    'recebido menos as despesas pagas e registradas '
+                    'no mês. Valores a receber não entram no cálculo.',
+              ),
+            ]),
             const SizedBox(height: 5),
             Text(Money.format(controller.monthResult),
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                 fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
-            Text('Recebido menos despesas. Valores ainda pendentes '
-                'não entram neste resultado.',
-              style: Theme.of(context).textTheme.bodySmall),
+
           ]),
         )),
         const SizedBox(height: 20),
