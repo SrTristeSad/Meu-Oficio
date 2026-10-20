@@ -8,7 +8,6 @@ import 'package:image/image.dart' as img;
 import '../app/app_controller.dart';
 import 'avatar_widgets.dart';
 import 'common.dart';
-import 'open_source_avatar.dart';
 
 class OwnerProfilePage extends StatefulWidget {
   const OwnerProfilePage({
@@ -64,18 +63,6 @@ class _OwnerProfilePageState extends State<OwnerProfilePage> {
     super.dispose();
   }
 
-  Future<void> _choose() async {
-    final selected = await Navigator.push<String>(
-      context,
-      MaterialPageRoute(builder: (_) => OpenAvatarGalleryPage(selected: avatar)),
-    );
-    if (selected != null && mounted) {
-      setState(() {
-        avatar = selected;
-        photoBase64 = '';
-      });
-    }
-  }
 
   Future<void> _pickPhoto() async {
     try {
@@ -197,11 +184,6 @@ class _OwnerProfilePageState extends State<OwnerProfilePage> {
           const SizedBox(height: 13),
           Wrap(alignment: WrapAlignment.center,
               spacing: 8, runSpacing: 8, children: [
-            OutlinedButton.icon(
-              onPressed: _choose,
-              icon: const Icon(Icons.face_outlined),
-              label: const Text('Galeria de avatares'),
-            ),
             OutlinedButton.icon(
               onPressed: _pickPhoto,
               icon: const Icon(Icons.add_photo_alternate_outlined),
