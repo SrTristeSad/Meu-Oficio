@@ -75,7 +75,9 @@ class PluginRegistry {
     // Disable access first, including references retained by the plugin.
     gate.revoke();
     final plugin = _registered[id];
-    if (plugin is PluginLifecycle) await plugin.deactivate();
+    if (plugin != null && plugin is PluginLifecycle) {
+      await plugin.deactivate();
+    }
   }
 }
 
