@@ -198,6 +198,8 @@ class _BackupPageState extends State<BackupPage> {
     await safeFile.writeAsBytes(safe, flush: true);
     await service.restore(snapshot);
     await widget.controller.refresh();
+    // Imported permissions cannot authorize access on a different device.
+    await widget.controller.plugins.revokeAfterRestore();
     await _loadLocalRecovery();
     if (mounted) {
       setState(() => message =

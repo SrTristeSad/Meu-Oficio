@@ -6,6 +6,7 @@ import 'backup_page.dart';
 import 'documents_page.dart';
 import 'pix_page.dart';
 import 'profile_page.dart';
+import 'plugins_page.dart';
 import 'avatar_widgets.dart';
 
 /// Only functional destinations appear here. Local device synchronization
@@ -71,6 +72,15 @@ class MorePage extends StatelessWidget {
               const Icon(Icons.arrow_outward),
             ]),
           ),
+        ),
+        const SizedBox(height: 11),
+        _ToolCard(
+          icon: Icons.extension_outlined,
+          tint: const Color(0xFF655CB5),
+          title: 'Plugins gratuitos',
+          description: 'Ativar ferramentas extras e gerenciar permissões',
+          onTap: () => Navigator.push(context, MaterialPageRoute<void>(
+            builder: (_) => PluginsPage(controller: controller))),
         ),
         const SizedBox(height: 11),
         _ToolCard(
