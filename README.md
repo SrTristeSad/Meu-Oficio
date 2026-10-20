@@ -143,3 +143,21 @@ sincronização LAN ou emissão fiscal nesta etapa.
 **Validação pendente:** este ambiente não tem Flutter/Android SDK. Execute
 `BUILDAR.bat` no Windows para confirmar análise, testes e build. Antes de
 atualizar o APK que contém dados reais, exporte um backup recuperável.
+
+## Editor visual de PDFs (revisão em validação)
+
+A personalização visual fica em Mais > Personalizar documentos e também em
+Documentos e relatórios > Personalizar aparência dos PDFs.
+Há três modelos (Clássico, Destaque, Essencial), prévia ilustrativa,
+paleta de cores e logotipo JPG/PNG opcional, além de marca e rodapé.
+O modelo é usado nos novos orçamentos, recibos e relatórios financeiros.
+As preferências são guardadas no SQLite local e entram no backup cifrado.
+
+Os PDFs são salvos em MeuOficio/Documentos, dentro do diretório privado
+da aplicação (getApplicationDocumentsDirectory), não na pasta pública
+Documentos do Android. Em Mais > Documentos e relatórios > Meus documentos
+salvos, use Compartilhar para guardar uma cópia em outro aplicativo.
+Os arquivos PDF não entram automaticamente no backup .oficio.
+
+Esta revisão ainda requer flutter analyze, flutter test e compilação APK
+no Windows. Preserve um backup recuperável antes de atualizar dados reais.
