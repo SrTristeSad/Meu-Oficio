@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../app/app_controller.dart';
@@ -16,6 +20,66 @@ class PluginsPage extends StatefulWidget {
 class _PluginsPageState extends State<PluginsPage> {
   late final PluginManager manager = widget.controller.plugins;
   late final Future<void> ready = manager.initialize();
+
+  bool importing = false;
+
+  Future<void> _import() async {
+    if (importing) return;
+    setState(() => importing = true);
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.any,
+        allowMultiple: false,
+        withData: false,
+      );
+      if (result == null || result.files.isEmpty) return;
+      final file = result.files.single;
+      if (!file.name.toLowerCase().endsWith('.oficioplugin') ||
+          file.size > 20480 || file.size == 0) {
+        throw const FormatException('Selecione um arquivo .oficioplugin de até 20 KB.');
+      }
+      if (file.path == null) {
+        throw const FormatException('Não foi possível acessar o arquivo selecionado.');
+      }
+      final bytes = await File(file.path!).readAsBytes();
+      if (bytes.length > 20480) {
+        throw const FormatException('O arquivo excede 20 KB.');
+      }
+      final manifest = await manager.installPackage(utf8.decode(bytes));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('${manifest.displayName} instalado. Ative para usar.'),
+      ));
+    } catch (error) {
+      if (mounted) showMessage(context, friendlyError(error));
+    } finally {
+      if (mounted) setState(() => importing = false);
+    }
+  }
+
+  Future<void> _remove(PluginManifest manifest) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('Remover plugin?'),
+        content: Text('Remover "${manifest.displayName}" deste aparelho?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog, false),
+            child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(dialog, true),
+            child: const Text('Remover')),
+        ],
+      ),
+    );
+    if (confirm != true || !mounted) return;
+    try {
+      await manager.removePackage(manifest.id);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Plugin removido.')));
+    } catch (error) {
+      if (mounted) showMessage(context, friendlyError(error));
+    }
+  }
 
   String _permissionText(PluginCapability capability) => switch (capability) {
     PluginCapability.readClients => 'Consultar nome e tipo dos clientes',
@@ -96,7 +160,17 @@ class _PluginsPageState extends State<PluginsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Meus plugins')),
+      appBar: AppBar(
+        title: const Text('Meus plugins'),
+        actions: [
+          IconButton(
+            key: const ValueKey('plugin_import'),
+            tooltip: 'Instalar plugin',
+            onPressed: importing ? null : _import,
+            icon: const Icon(Icons.file_upload_outlined),
+          ),
+        ],
+      ),
       body: FutureBuilder<void>(
         future: ready,
         builder: (context, snapshot) {
@@ -119,7 +193,22 @@ class _PluginsPageState extends State<PluginsPage> {
                   style: Theme.of(context).textTheme.headlineSmall
                       ?.copyWith(fontWeight: FontWeight.w900)),
                 const SizedBox(height: 7),
-                const SizedBox(height: 15),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: importing ? null : _import,
+                  icon: const Icon(Icons.add_box_outlined),
+                  label: const Text('Instalar arquivo .oficioplugin'),
+                ),
+                if (manager.invalidPackages > 0)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: Text(
+                      '${manager.invalidPackages} pacote(s) inválido(s) ignorado(s).',
+                      style: TextStyle(
+                          color: Theme.of(context).colorScheme.error),
+                    ),
+                  ),
+                const SizedBox(height: 14),
                 for (final manifest in manager.available)
                   _card(manifest),
 
@@ -135,7 +224,9 @@ class _PluginsPageState extends State<PluginsPage> {
     final active = manager.isActive(manifest.id);
     final working = manager.isWorking(manifest.id);
     final issue = manager.errorFor(manifest.id);
-    final icon = manifest.id == 'oficio.agenda'
+    final imported = manager.isImported(manifest.id);
+    final icon = imported ? Icons.widgets_outlined :
+        manifest.id == 'oficio.agenda'
         ? Icons.event_available_outlined : Icons.people_alt_outlined;
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
@@ -168,26 +259,32 @@ class _PluginsPageState extends State<PluginsPage> {
                 color: Theme.of(context).colorScheme.error)),
             ],
             const SizedBox(height: 13),
-            Row(children: [
-              Expanded(
-                child: active
-                  ? FilledButton.tonalIcon(
-                      onPressed: working ? null : () => _open(manifest),
-                      icon: const Icon(Icons.open_in_new),
-                      label: const Text('Abrir'))
-                  : FilledButton.icon(
-                      onPressed: working ? null : () => _toggle(manifest),
-                      icon: const Icon(Icons.add_circle_outline),
-                      label: Text(working ? 'Aguarde...' : 'Ativar grátis')),
-              ),
-              if (active) ...[
-                const SizedBox(width: 9),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              if (active)
+                FilledButton.tonalIcon(
+                  onPressed: working ? null : () => _open(manifest),
+                  icon: const Icon(Icons.open_in_new),
+                  label: const Text('Abrir'),
+                )
+              else
+                FilledButton.icon(
+                  onPressed: working ? null : () => _toggle(manifest),
+                  icon: const Icon(Icons.add_circle_outline),
+                  label: Text(working ? 'Aguarde...' : 'Ativar'),
+                ),
+              if (active)
                 OutlinedButton(
                   onPressed: working ? null : () => _toggle(manifest),
                   child: const Text('Desativar'),
                 ),
-              ],
+              if (imported)
+                OutlinedButton.icon(
+                  onPressed: working ? null : () => _remove(manifest),
+                  icon: const Icon(Icons.delete_outline),
+                  label: const Text('Remover'),
+                ),
             ]),
+
           ],
         ),
       ),
