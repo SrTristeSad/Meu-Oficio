@@ -306,15 +306,30 @@ class _DocumentAppearancePageState extends State<DocumentAppearancePage> {
             Card(
               color: selectedLayout == layout.$1
                   ? accent.withAlpha(24) : null,
-              child: RadioListTile<String>(
-                value: layout.$1,
-                groupValue: selectedLayout,
-                activeColor: accent,
-                title: Text(layout.$2),
-                subtitle: Text(layout.$3),
-                onChanged: (v) {
-                  if (v != null) setState(() => selectedLayout = v);
-                },
+              child: InkWell(
+                key: ValueKey('pdf_layout_' + layout.$1),
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => setState(() => selectedLayout = layout.$1),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 14, vertical: 12),
+                  child: Row(children: [
+                    Icon(selectedLayout == layout.$1
+                        ? Icons.radio_button_checked
+                        : Icons.radio_button_unchecked,
+                        color: selectedLayout == layout.$1
+                            ? accent : theme.colorScheme.onSurfaceVariant),
+                    const SizedBox(width: 12),
+                    Expanded(child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(layout.$2, style: theme.textTheme.titleSmall),
+                        const SizedBox(height: 4),
+                        Text(layout.$3, style: theme.textTheme.bodySmall),
+                      ],
+                    )),
+                  ]),
+                ),
               ),
             ),
           const SizedBox(height: 14),
