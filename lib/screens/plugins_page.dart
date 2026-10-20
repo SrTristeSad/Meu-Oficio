@@ -74,8 +74,11 @@ class _PluginsPageState extends State<PluginsPage> {
     if (confirm != true || !mounted) return;
     try {
       await manager.removePackage(manifest.id);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Plugin removido.')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Plugin removido.')),
+        );
+      }
     } catch (error) {
       if (mounted) showMessage(context, friendlyError(error));
     }
