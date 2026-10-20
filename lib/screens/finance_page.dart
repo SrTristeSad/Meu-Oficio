@@ -31,8 +31,10 @@ class _FinancePageState extends State<FinancePage> {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 30),
       children: [
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text('Movimentações e resultados',
-              style: Theme.of(context).textTheme.bodyMedium),
+          Expanded(child: Text('Movimentações e resultados',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodyMedium)),
           FilledButton.icon(
             onPressed: () => showAddEntrySheet(context, controller),
             icon: const Icon(Icons.add),
@@ -69,7 +71,9 @@ class _FinancePageState extends State<FinancePage> {
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.bold)),
         const SizedBox(height: 10),
-        SegmentedButton<ChartPeriod>(
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: SegmentedButton<ChartPeriod>(
           segments: const [
             ButtonSegment(value: ChartPeriod.week, label: Text('Semana')),
             ButtonSegment(value: ChartPeriod.month, label: Text('Mês')),
@@ -86,9 +90,8 @@ class _FinancePageState extends State<FinancePage> {
           child: Column(children: [
             _SimpleChart(points: chart),
             const SizedBox(height: 12),
-            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Wrap(alignment: WrapAlignment.center, spacing: 18, children: [
               const _Legend(color: Color(0xFF137A76), label: 'Receitas'),
-              const SizedBox(width: 18),
               _Legend(color: colors.tertiary, label: 'Despesas'),
             ]),
           ]),
