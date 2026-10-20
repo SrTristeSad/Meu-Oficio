@@ -184,6 +184,9 @@ class AppController extends ChangeNotifier {
     required String profession, required String business,
     required String cnpj, required String phone, required String city,
     required String photoBase64,
+    String? documentBrand,
+    String? documentFooter,
+    String? documentColor,
   }) async {
     if (name.trim().isEmpty) throw ArgumentError('Informe seu nome profissional.');
     final clean = Cnpj.normalize(cnpj);
@@ -196,12 +199,25 @@ class AppController extends ChangeNotifier {
       throw ArgumentError('Uma das informações está longa demais.');
     }
     if (photoBase64.length > 400000) throw ArgumentError('Foto muito grande.');
+    if (documentBrand != null && documentBrand.trim().length > 100) {
+      throw ArgumentError('Nome do cabeçalho muito longo.');
+    }
+    if (documentFooter != null && documentFooter.trim().length > 180) {
+      throw ArgumentError('Rodapé muito longo.');
+    }
+    if (documentColor != null &&
+        !RegExp(r'^[0-9a-fA-F]{6}$').hasMatch(documentColor)) {
+      throw ArgumentError('Cor do documento inválida.');
+    }
     await repository.setSettings(<String, String>{
       'owner_name': name, 'owner_avatar': avatar,
       'owner_profession': profession, 'owner_business': business,
       'owner_cnpj': clean, 'owner_phone': phone,
       'owner_city': city, 'owner_photo_base64': photoBase64,
       'owner_onboarded': 'yes',
+      if (documentBrand != null) 'document_brand': documentBrand,
+      if (documentFooter != null) 'document_footer': documentFooter,
+      if (documentColor != null) 'document_color': documentColor,
     });
     await refresh();
   }
