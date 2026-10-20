@@ -197,23 +197,12 @@ class _ClientFormPageState extends State<ClientFormPage> {
                     radius: 44,
                   ),
                   const SizedBox(height: 10),
-                  Text('Identificação visual',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 5),
-                  Text('Escolha um personagem ilustrado ou a foto do cliente',
-                      style: theme.textTheme.bodySmall),
                   const SizedBox(height: 13),
                   Wrap(
                     alignment: WrapAlignment.center,
                     spacing: 9,
                     runSpacing: 7,
                     children: [
-                    OutlinedButton.icon(
-                      onPressed: busy ? null : chooseAvatar,
-                      icon: const Icon(Icons.face_retouching_natural_outlined),
-                      label: const Text('Ver galeria'),
-                    ),
                     OutlinedButton.icon(
                       onPressed: busy ? null : pickPhoto,
                       icon: const Icon(Icons.add_photo_alternate_outlined),
