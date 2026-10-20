@@ -38,10 +38,17 @@ void main() {
 
   testWidgets('catálogo explica permissões e permite cancelar ativação',
       (tester) async {
+    // The manager is fully initialized during setUp, before fake-async
+    // widget frames. The catalogue must render without a loading spinner.
+    expect(controller.plugins.ready, isTrue);
+    expect(
+      controller.plugins.available.map((manifest) => manifest.displayName),
+      contains('Agenda de serviços'),
+    );
     await tester.pumpWidget(MaterialApp(
         home: PluginsPage(controller: controller)));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.text('Agenda de serviços'), findsOneWidget);
     expect(find.text('Resumo de clientes'), findsOneWidget);
     expect(controller.plugins.isActive('oficio.agenda'), isFalse);
