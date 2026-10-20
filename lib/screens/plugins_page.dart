@@ -184,7 +184,10 @@ class _PluginsPageState extends State<PluginsPage> {
                   'Seus dados principais permanecem intactos.'),
             ));
           }
-          if (snapshot.connectionState != ConnectionState.done) {
+          // When the catalogue was loaded before opening this page, do not
+          // wait for FutureBuilder to observe an already completed Future.
+          // This also avoids a transient loading screen on subsequent visits.
+          if (!manager.ready && snapshot.connectionState != ConnectionState.done) {
             return const Center(child: CircularProgressIndicator());
           }
           return AnimatedBuilder(
