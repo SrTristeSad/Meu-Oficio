@@ -125,6 +125,19 @@ class PluginManager extends ChangeNotifier {
     }
   }
 
+  /// Backups can arrive from another phone. Revoke every imported grant and
+  /// require the user to approve each module on this device.
+  Future<void> revokeAfterRestore() async {
+    final disabled = jsonEncode({
+      'enabled': false, 'capabilities': <String>[],
+    });
+    await repository.setSettings({
+      for (final manifest in available)
+        '$storagePrefix${manifest.id}': disabled,
+    });
+    await reload();
+  }
+
   /// Refresh permissions after a backup restore, not after every client edit.
   Future<void> reload() async {
     for (final manifest in available) {
