@@ -8,6 +8,7 @@ import '../core/documents/pdf_documents.dart';
 import '../core/documents/document_store.dart';
 import '../data/models.dart';
 import 'common.dart';
+import 'document_appearance_page.dart';
 
 class DocumentsPage extends StatefulWidget {
   const DocumentsPage({super.key, required this.controller});
@@ -34,9 +35,9 @@ class _DocumentsPageState extends State<DocumentsPage> {
         context: context,
         builder: (dialog) => AlertDialog(
           title: const Text('PDF salvo!'),
-          content: const Text('Seu documento foi salvo automaticamente '
-              'em Meu Ofício / Documentos. Você pode compartilhar agora '
-              'ou encontrá-lo depois em Meus documentos.'),
+          content: const Text('O PDF ficou no armazenamento privado do '
+              'aplicativo, não na pasta pública Documentos. '
+              'Compartilhe para guardar uma cópia fora do app.'),
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialog, false),
               child: const Text('Fechar')),
@@ -85,6 +86,17 @@ class _DocumentsPageState extends State<DocumentsPage> {
                   style: TextStyle(color: Colors.white)),
               ]),
           ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: () async {
+              await Navigator.push(context, MaterialPageRoute<void>(
+                builder: (_) => DocumentAppearancePage(
+                  controller: widget.controller)));
+              if (mounted) setState(() {});
+            },
+            icon: const Icon(Icons.palette_outlined),
+            label: const Text('Personalizar aparência dos PDFs'),
+          ),
           const SizedBox(height: 22),
           Text('Relatório financeiro',
             style: theme.textTheme.titleLarge?.copyWith(
@@ -110,6 +122,11 @@ class _DocumentsPageState extends State<DocumentsPage> {
                 professionalName: widget.controller.ownerName,
                 businessName: widget.controller.ownerBusiness,
                 cnpj: widget.controller.ownerCnpj,
+                documentBrand: widget.controller.documentBrand,
+                documentFooter: widget.controller.documentFooter,
+                documentColor: widget.controller.documentColor,
+                documentLayout: widget.controller.documentLayout,
+                documentLogoBase64: widget.controller.documentLogoBase64,
               ), 'relatorio_meu_oficio.pdf'),
             icon: const Icon(Icons.picture_as_pdf_outlined),
             label: const Text('Exportar relatório PDF'),
@@ -155,7 +172,12 @@ class _DocumentsPageState extends State<DocumentsPage> {
                             () => PdfDocuments.quote(job,
                               professionalName: widget.controller.ownerName,
                               businessName: widget.controller.ownerBusiness,
-                              cnpj: widget.controller.ownerCnpj),
+                              cnpj: widget.controller.ownerCnpj,
+                              documentBrand: widget.controller.documentBrand,
+                              documentFooter: widget.controller.documentFooter,
+                              documentColor: widget.controller.documentColor,
+                              documentLayout: widget.controller.documentLayout,
+                              documentLogoBase64: widget.controller.documentLogoBase64),
                             'orcamento_${job.id}.pdf'),
                         icon: const Icon(Icons.description_outlined),
                         label: const Text('Orçamento'),
@@ -166,7 +188,12 @@ class _DocumentsPageState extends State<DocumentsPage> {
                               () => PdfDocuments.receipt(job,
                                 professionalName: widget.controller.ownerName,
                                 businessName: widget.controller.ownerBusiness,
-                                cnpj: widget.controller.ownerCnpj),
+                                cnpj: widget.controller.ownerCnpj,
+                                documentBrand: widget.controller.documentBrand,
+                                documentFooter: widget.controller.documentFooter,
+                                documentColor: widget.controller.documentColor,
+                                documentLayout: widget.controller.documentLayout,
+                                documentLogoBase64: widget.controller.documentLogoBase64),
                               'recibo_${job.id}.pdf'),
                         icon: const Icon(Icons.receipt_long_outlined),
                         label: const Text('Recibo'),
@@ -183,8 +210,9 @@ class _DocumentsPageState extends State<DocumentsPage> {
             style: theme.textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
-          const Text('Os PDFs ficam na pasta privada do aplicativo. '
-              'Você pode compartilhar sem escolher uma pasta ao gerar.'),
+          const Text('Os PDFs ficam somente dentro do Meu Ofício, '
+              'não na pasta pública Documentos do Android. '
+              'Compartilhe cada arquivo para guardar uma cópia fora do app.'),
           const SizedBox(height: 4),
           Text('Importante: estes PDFs não estão incluídos no backup '
               'criptografado atual. Compartilhe cópias para guardá-los '
@@ -212,7 +240,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
                     title: Text(file.uri.pathSegments.last,
                         maxLines: 1, overflow: TextOverflow.ellipsis),
                     trailing: IconButton(
-                      tooltip: 'Compartilhar documento',
+                      tooltip: 'Compartilhar ou guardar cópia fora do aplicativo',
                       icon: const Icon(Icons.share_outlined),
                       onPressed: () async {
                         try {
