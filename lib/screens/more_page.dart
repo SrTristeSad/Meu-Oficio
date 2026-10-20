@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../app/app_controller.dart';
-import '../app/design.dart';
 import 'backup_page.dart';
 import 'documents_page.dart';
 import 'pix_page.dart';
@@ -40,8 +39,7 @@ class MorePage extends StatelessWidget {
                 style: theme.textTheme.headlineSmall?.copyWith(
                   color: Colors.white, fontWeight: FontWeight.w900)),
               const SizedBox(height: 7),
-              const Text('Documentos, cobranças e seus dados. '
-                'Sem menus vazios.',
+              const Text('Documentos, cobranças e seus dados.',
                 style: TextStyle(color: Color(0xFFD5EAE1))),
             ],
           ),
@@ -109,14 +107,7 @@ class MorePage extends StatelessWidget {
           onTap: () => Navigator.push(context, MaterialPageRoute<void>(
             builder: (_) => BackupPage(controller: controller))),
         ),
-        const SizedBox(height: 25),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 5),
-          child: Text('MEU OFÍCIO • FEITO PARA QUEM FAZ',
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: OfDesign.teal, fontWeight: FontWeight.w800,
-              letterSpacing: 1.25)),
-        ),
+
       ],
     );
   }
