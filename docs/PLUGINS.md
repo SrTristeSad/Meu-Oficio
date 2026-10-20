@@ -44,7 +44,10 @@ compilados no APK. Não é uma sandbox contra código malicioso embutido no
 processo. Flutter em release executa Dart AOT; **não há importação/executação
 segura de código Dart externo por ZIP**. Adicionar novos módulos requer
 integrá-los no código, fazer testes e publicar uma nova versão do aplicativo
-(ou projetar um formato declarativo/sandbox separado no futuro).
+para executar código próprio. Em paralelo, já existe a **importação de
+pacotes declarativos** `.oficioplugin`, que descrevem telas implementadas
+pelo núcleo e nunca executam código externo. Consulte
+[PLUGINS_DECLARATIVOS.md](PLUGINS_DECLARATIVOS.md).
 
 Plugins nunca podem contornar as permissões concedidas usando a API pública
 do núcleo; só os contextos autorizados são expostos aos módulos. As capacidades
@@ -68,3 +71,16 @@ externa, pagamento, rede ou serviço de terceiros.
 
 O ambiente de autoria atual não possui Flutter SDK; o resultado dos comandos
 acima precisa ser confirmado pelo `BUILDAR.bat` no Windows.
+
+## Pacotes externos de dados — etapa 0.4.0
+
+Em **Mais → Meus plugins**, toque em **Instalar arquivo .oficioplugin**.
+O arquivo de até 20 KB é validado antes de ser guardado em `app_settings`.
+Ele entra na lista desativado e exige autorização específica antes de
+consultar clientes ou serviços. É possível desativar e remover. Pacotes
+importados sobrevivem à reinicialização e entram no backup, mas após
+restauração devem ser autorizados novamente. Não executam código Dart,
+JavaScript, Lua ou binário do arquivo.
+
+Os exemplos estão em `examples/meu_guia.oficioplugin` e
+`examples/clientes.oficioplugin`.
