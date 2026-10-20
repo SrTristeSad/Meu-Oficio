@@ -390,7 +390,7 @@ class _ActionTile extends StatelessWidget {
               Text(number, style: Theme.of(context).textTheme.labelSmall),
             ]),
             const SizedBox(height: 18),
-            Text(label,
+            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 12,
                 fontWeight: FontWeight.w800)),
           ],
