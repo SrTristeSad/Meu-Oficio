@@ -127,11 +127,6 @@ class _OwnerProfilePageState extends State<OwnerProfilePage> {
     if (saving) return;
     setState(() => saving = true);
     try {
-      await widget.controller.repository.setSettings({
-        'document_brand': documentBrand.text,
-        'document_footer': documentFooter.text,
-        'document_color': documentColor,
-      });
       await widget.controller.saveOwnerBusiness(
         name: ownerName.text,
         avatar: avatar,
@@ -141,6 +136,9 @@ class _OwnerProfilePageState extends State<OwnerProfilePage> {
         phone: phone.text,
         city: city.text,
         photoBase64: photoBase64,
+        documentBrand: documentBrand.text,
+        documentFooter: documentFooter.text,
+        documentColor: documentColor,
       );
       if (mounted) Navigator.pop(context, true);
     } catch (error) {
