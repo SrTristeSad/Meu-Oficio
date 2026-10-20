@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "exemplo.relatorio.clientes",
+  "name": "Carteira de clientes",
+  "version": "1.0.0",
+  "description": "Exibe o resumo local de clientes autorizados.",
+  "view": "customers",
+  "permissions": [
+    "readClients"
+  ],
+  "sections": []
+}
