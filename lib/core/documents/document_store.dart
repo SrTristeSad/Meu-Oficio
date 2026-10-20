@@ -21,11 +21,18 @@ class StoredPdf {
 }
 
 class DocumentStore {
-  const DocumentStore();
+  const DocumentStore({
+    MethodChannel channel = _bridge,
+    bool? androidOverride,
+  }) : _channel = channel, _androidOverride = androidOverride;
 
   static const folderLabel = 'Documentos/Meu Ofício';
   static const _bridge = MethodChannel(
       'com.srtriste.meu_oficio/public_documents');
+
+  final MethodChannel _channel;
+  final bool? _androidOverride;
+  bool get _isAndroid => _androidOverride ?? Platform.isAndroid;
 
   String _cleanName(String filename) {
     final base = filename.replaceAll(RegExp(r'[^a-zA-Z0-9_.-]'), '_');
@@ -34,10 +41,10 @@ class DocumentStore {
 
   Future<StoredPdf> save(String filename, List<int> bytes) async {
     if (bytes.isEmpty) throw StateError('O documento está vazio.');
-    if (!Platform.isAndroid) {
+    if (!_isAndroid) {
       throw UnsupportedError('A pasta pública de PDFs requer Android.');
     }
-    final data = await _bridge.invokeMapMethod<String, String>(
+    final data = await _channel.invokeMapMethod<String, String>(
       'savePdf',
       {'name': _cleanName(filename), 'bytes': Uint8List.fromList(bytes)},
     );
@@ -48,8 +55,8 @@ class DocumentStore {
   }
 
   Future<List<StoredPdf>> list() async {
-    if (!Platform.isAndroid) return const [];
-    final items = await _bridge.invokeListMethod<Map<dynamic, dynamic>>(
+    if (!_isAndroid) return const [];
+    final items = await _channel.invokeListMethod<Map<dynamic, dynamic>>(
         'listPdfs');
     if (items == null) {
       throw StateError('Não foi possível consultar os PDFs públicos.');
@@ -113,6 +120,6 @@ class DocumentStore {
       ));
       return;
     }
-    await _bridge.invokeMethod<void>('sharePdf', {'uri': pdf.uri});
+    await _channel.invokeMethod<void>('sharePdf', {'uri': pdf.uri});
   }
 }
