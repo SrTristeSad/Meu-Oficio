@@ -133,24 +133,20 @@ class _PixPageState extends State<PixPage> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(18, 12, 18, 30),
         children: [
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: c.primary, borderRadius: BorderRadius.circular(23)),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(Icons.qr_code_2, color: Colors.white, size: 35),
-                const SizedBox(height: 12),
-                Text('Seu dinheiro. Sua chave Pix.',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: Colors.white, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 5),
-                const Text('O código vai diretamente para sua conta. '
-                  'Não cobramos nem intermediamos o pagamento.',
-                  style: TextStyle(color: Colors.white)),
-              ]),
-          ),
-          const SizedBox(height: 17),
+          Row(children: [
+            Expanded(child: Text('Gerar cobrança',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800))),
+            const ContextHelpButton(
+              key: ValueKey('pix_intro_help'),
+              title: 'Como funciona o Pix?',
+              message: 'O Meu Ofício gera um QR Code e um código Pix '
+                  'Copia e Cola com sua própria chave. O pagamento '
+                  'vai para a sua conta; o aplicativo não cobra '
+                  'taxas nem confirma automaticamente o recebimento.',
+            ),
+          ]),
+          const SizedBox(height: 10),
           if (!editingPix)
             Card(child: ListTile(
               leading: const Icon(Icons.verified_outlined),
@@ -167,12 +163,16 @@ class _PixPageState extends State<PixPage> {
             decoration: const InputDecoration(
               labelText: 'Sua chave Pix *',
               hintText: 'E-mail, telefone +55 ou chave aleatória',
-              prefixIcon: Icon(Icons.key_outlined)),
+              prefixIcon: Icon(Icons.key_outlined),
+              suffixIcon: ContextHelpButton(
+                key: ValueKey('pix_key_help'),
+                title: 'Qual chave Pix usar?',
+                message: 'Você pode usar e-mail, telefone com +55, '
+                    'CNPJ ou chave aleatória. Por privacidade, '
+                    'o aplicativo não aceita CPF como chave Pix.',
+              )),
             onChanged: (_) => setState(() => payload = null),
           ),
-          const SizedBox(height: 6),
-          const Text('Por privacidade, use e-mail, telefone, CNPJ ou chave '
-              'aleatória. CPF não é aceito como chave neste aplicativo.'),
           const SizedBox(height: 11),
           TextField(
             controller: nameInput,
@@ -192,13 +192,20 @@ class _PixPageState extends State<PixPage> {
           const SizedBox(height: 13),
           ],
           const SizedBox(height: 12),
-          Text('Escolha um pedido para preencher automaticamente o saldo a receber.'),
           DropdownButtonFormField<int?>(
             initialValue: selectedJobId,
             isExpanded: true,
             decoration: const InputDecoration(
-              labelText: 'Pedido do cliente (opcional)',
-              prefixIcon: Icon(Icons.handyman_outlined)),
+              labelText: 'Pedido (opcional)',
+              prefixIcon: Icon(Icons.handyman_outlined),
+              suffixIcon: ContextHelpButton(
+                key: ValueKey('pix_job_help'),
+                title: 'Vincular cobrança a um pedido',
+                message: 'Selecione um pedido para preencher o valor '
+                    'com o saldo que falta receber. Você pode alterar '
+                    'o valor antes de gerar o Pix. '
+                    'Cobrança livre não vincula um pedido.',
+              )),
             items: [
               const DropdownMenuItem<int?>(
                 value: null, child: Text('Cobrança livre')),
@@ -276,10 +283,18 @@ class _PixPageState extends State<PixPage> {
                 ProofsPage(controller: widget.controller))),
           ),
           const SizedBox(height: 8),
-          Text('Pix é uma solicitação de pagamento. Um print ou '
-            'comprovante anexado não prova que você recebeu. '
-            'Confira no banco antes de registrar o recebimento.',
-            style: Theme.of(context).textTheme.bodySmall),
+          Row(children: [
+            Expanded(child: Text('Confirme o recebimento no banco.',
+              style: Theme.of(context).textTheme.bodySmall)),
+            const ContextHelpButton(
+              key: ValueKey('pix_payment_help'),
+              title: 'Confirmação de pagamento',
+              message: 'O QR Pix apenas solicita o pagamento. '
+                  'Um print ou comprovante anexado não confirma '
+                  'que o dinheiro entrou na conta. Confira o '
+                  'extrato do banco antes de registrar o recebimento.',
+            ),
+          ]),
         ],
       ),
     );
