@@ -67,6 +67,27 @@ void main() {
     }
   });
 
+  test('contextos ocultam telefones, documentos e valores financeiros', () async {
+    await repo.addClient(name: 'Maria', phone: '71999990000',
+        notes: 'Confidencial');
+    await repo.addJob(title: 'Reforma', priceCents: 50000,
+        notes: 'Anotação particular');
+    await manager.setEnabled('oficio.clientes', true,
+        grantedCapabilities: {PluginCapability.readClients});
+    await manager.setEnabled('oficio.agenda', true,
+        grantedCapabilities: {PluginCapability.readServices});
+    final clients = await manager.registry.contextFor('oficio.clientes').readClients();
+    final jobs = await manager.registry.contextFor('oficio.agenda').readServices();
+    expect(clients.single.name, 'Maria');
+    expect(clients.single.phone, isEmpty);
+    expect(clients.single.notes, isEmpty);
+    expect(clients.single.document, isEmpty);
+    expect(clients.single.photoBase64, isEmpty);
+    expect(jobs.single.title, 'Reforma');
+    expect(jobs.single.priceCents, 0);
+    expect(jobs.single.notes, isEmpty);
+  });
+
   test('desativar revoga imediatamente contexto e persiste estado', () async {
     await repo.addClient(name: 'Maria');
     await manager.setEnabled('oficio.clientes', true,
