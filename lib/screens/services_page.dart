@@ -126,6 +126,7 @@ class _ServicesPageState extends State<ServicesPage> {
     ],
     selected: {showCatalog},
     onSelectionChanged: (v) => setState(() => showCatalog = v.first),
+    ),
   );
 
   Widget _catalog(AppController controller) {
