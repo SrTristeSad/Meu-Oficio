@@ -37,6 +37,14 @@ class PluginRegistry {
     _registered[manifest.id] = plugin;
   }
 
+  /// Installed data-only plugins may be removed after their access is revoked.
+  void unregister(String id) {
+    if (_active.containsKey(id)) {
+      throw StateError('Desative o plugin antes de removê-lo.');
+    }
+    _registered.remove(id);
+  }
+
   Future<void> activate(
     String id,
     PluginContext context, {
