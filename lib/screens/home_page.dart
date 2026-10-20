@@ -145,8 +145,20 @@ class _HomePageState extends State<HomePage> {
                       color: Color(0xFFB9DECF), size: 18),
                   ]),
                   const SizedBox(height: 18),
-                  const Text('Lucro líquido registrado',
-                    style: TextStyle(color: Colors.white70, fontSize: 14)),
+                  Row(children: [
+                    const Expanded(child: Text('Lucro líquido registrado',
+                      style: TextStyle(color: Colors.white70, fontSize: 14))),
+                    ContextHelpButton(
+                      key: const ValueKey('home_profit_help'),
+                      title: 'Como é calculado o resultado?',
+                      message: 'Resultado = valores recebidos menos despesas '
+                          'pagas e registradas no período. '
+                          'O saldo de pagamentos pendentes não entra no '
+                          'resultado. A barra compara o recebido com o '
+                          'recebido mais o saldo a receber.',
+                      color: Colors.white70,
+                    ),
+                  ]),
                   const SizedBox(height: 5),
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 220),
@@ -180,9 +192,7 @@ class _HomePageState extends State<HomePage> {
                       valueColor: const AlwaysStoppedAnimation<Color>(
                         OfDesign.coral)),
                   ),
-                  const SizedBox(height: 8),
-                  const Text('Recebido em comparação ao saldo ainda a receber',
-                    style: TextStyle(color: Colors.white60, fontSize: 10)),
+
                 ],
               ),
             ),
@@ -198,17 +208,14 @@ class _HomePageState extends State<HomePage> {
           Expanded(child: _MiniLedger(
             icon: Icons.arrow_outward_rounded,
             title: 'Gastos registrados', amount: Money.format(spent),
-            color: const Color(0xFF6DAA96))),
+            color: const Color(0xFF6DAA96),
+            helpTitle: 'Detalhes das despesas',
+            helpMessage: 'Materiais comprados: ${Money.format(materialSpent)}.\n'
+                'Outras despesas: ${Money.format(spent - materialSpent)}.\n'
+                'Total: ${Money.format(spent)}.',
+          )),
         ]),
-        const SizedBox(height: 9),
-        Text('Materiais comprados: ${Money.format(materialSpent)} • '
-            'Outras despesas: ${Money.format(spent - materialSpent)}.',
-            style: theme.textTheme.bodySmall),
-        const SizedBox(height: 5),
-        Text('Lucro líquido registrado = recebido menos todas as despesas '
-            'pagas e lançadas no período. Não é previsão de recebimentos.',
-            style: theme.textTheme.bodySmall),
-        const SizedBox(height: 23),
+        const SizedBox(height: 20),
         Row(children: [
           Expanded(child: Text('Vamos ao trabalho',
             style: theme.textTheme.titleLarge?.copyWith(
@@ -332,7 +339,10 @@ class _MiniLedger extends StatelessWidget {
   const _MiniLedger({
     required this.title, required this.amount,
     required this.icon, required this.color,
+    this.helpTitle, this.helpMessage,
   });
+  final String? helpTitle;
+  final String? helpMessage;
   final String title;
   final String amount;
   final IconData icon;
@@ -347,7 +357,17 @@ class _MiniLedger extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, color: color, size: 25),
+        Row(children: [
+          Icon(icon, color: color, size: 25),
+          if (helpTitle != null && helpMessage != null) ...[
+            const Spacer(),
+            ContextHelpButton(
+              key: const ValueKey('home_expenses_help'),
+              title: helpTitle!,
+              message: helpMessage!,
+            ),
+          ],
+        ]),
         const SizedBox(height: 10),
         Text(title, style: const TextStyle(fontSize: 12)),
         const SizedBox(height: 3),
