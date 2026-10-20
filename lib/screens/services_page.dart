@@ -269,14 +269,18 @@ class _ServiceCard extends StatelessWidget {
               cnpj: controller.ownerCnpj,
                documentBrand: controller.documentBrand,
                documentFooter: controller.documentFooter,
-               documentColor: controller.documentColor)
+               documentColor: controller.documentColor,
+               documentLayout: controller.documentLayout,
+               documentLogoBase64: controller.documentLogoBase64)
           : await PdfDocuments.quote(job,
               professionalName: controller.ownerName,
               businessName: controller.ownerBusiness,
               cnpj: controller.ownerCnpj,
                documentBrand: controller.documentBrand,
                documentFooter: controller.documentFooter,
-               documentColor: controller.documentColor);
+               documentColor: controller.documentColor,
+               documentLayout: controller.documentLayout,
+               documentLogoBase64: controller.documentLogoBase64);
       final file = await store.save(
           '${receipt ? 'recibo' : 'orcamento'}_${job.id}.pdf', bytes);
       if (!context.mounted) return;
