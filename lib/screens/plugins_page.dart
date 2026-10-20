@@ -18,8 +18,8 @@ class _PluginsPageState extends State<PluginsPage> {
   late final Future<void> ready = manager.initialize();
 
   String _permissionText(PluginCapability capability) => switch (capability) {
-    PluginCapability.readClients => 'Consultar clientes cadastrados',
-    PluginCapability.readServices => 'Consultar pedidos e agendamentos',
+    PluginCapability.readClients => 'Consultar nome e tipo dos clientes',
+    PluginCapability.readServices => 'Consultar títulos, clientes e datas dos pedidos',
     PluginCapability.writeServices => 'Modificar pedidos',
     PluginCapability.readFinance => 'Consultar financeiro',
     PluginCapability.createReceipts => 'Criar recibos',
