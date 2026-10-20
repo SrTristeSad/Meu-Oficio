@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 
 
@@ -21,7 +19,39 @@ class _DocumentsPageState extends State<DocumentsPage> {
   ChartPeriod period = ChartPeriod.month;
   bool busy = false;
   final store = const DocumentStore();
-  int savedRevision = 0;
+
+  late Future<List<StoredPdf>> publicDocuments;
+  late Future<List<StoredPdf>> oldDocuments;
+
+  @override
+  void initState() {
+    super.initState();
+    _reloadLists();
+  }
+
+  void _reloadLists() {
+    publicDocuments = store.list();
+    oldDocuments = store.legacyList();
+  }
+
+  void _refreshDocuments() {
+    setState(_reloadLists);
+  }
+
+  Future<void> _moveOld(StoredPdf document) async {
+    if (busy) return;
+    setState(() => busy = true);
+    try {
+      await store.moveLegacyToPublic(document);
+      if (!mounted) return;
+      _refreshDocuments();
+      showMessage(context, 'PDF movido para Documentos/Meu Ofício.');
+    } catch (error) {
+      if (mounted) showMessage(context, friendlyError(error));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
 
   Future<void> _make(Future<List<int>> Function() build, String name) async {
     if (busy) return;
@@ -30,14 +60,14 @@ class _DocumentsPageState extends State<DocumentsPage> {
       final data = await build();
       final file = await store.save(name, data);
       if (!mounted) return;
-      setState(() => savedRevision++);
+      _refreshDocuments();
       final share = await showDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
           title: const Text('PDF salvo!'),
-          content: const Text('O PDF ficou no armazenamento privado do '
-              'aplicativo, não na pasta pública Documentos. '
-              'Compartilhe para guardar uma cópia fora do app.'),
+          content: const Text('O PDF está em Documentos/Meu Ofício, '
+              'na pasta pública do celular. Pode encontrá-lo pelo '
+              'gerenciador de arquivos, mesmo depois de desinstalar o app.'),
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialog, false),
               child: const Text('Fechar')),
@@ -210,17 +240,15 @@ class _DocumentsPageState extends State<DocumentsPage> {
             style: theme.textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
-          const Text('Os PDFs ficam somente dentro do Meu Ofício, '
-              'não na pasta pública Documentos do Android. '
-              'Compartilhe cada arquivo para guardar uma cópia fora do app.'),
+          const Text('Pasta pública do celular: Documentos/Meu Ofício. '
+              'Os novos arquivos aparecem no gerenciador de arquivos.'),
           const SizedBox(height: 4),
-          Text('Importante: estes PDFs não estão incluídos no backup '
-              'criptografado atual. Compartilhe cópias para guardá-los '
-              'antes de trocar de aparelho ou desinstalar.',
+          Text('Os PDFs públicos permanecem após desinstalar o app. '
+              'Para trocar de celular, copie essa pasta ou compartilhe '
+              'os arquivos: eles não entram no backup .oficio.',
               style: theme.textTheme.bodySmall),
-          FutureBuilder<List<File>>(
-            key: ValueKey(savedRevision),
-            future: store.list(),
+          FutureBuilder<List<StoredPdf>>(
+            future: publicDocuments,
             builder: (context, snapshot) {
               if (snapshot.hasError) {
                 return const Text('Não foi possível listar os documentos.');
@@ -237,10 +265,10 @@ class _DocumentsPageState extends State<DocumentsPage> {
                 for (final file in saved)
                   ListTile(
                     leading: const Icon(Icons.picture_as_pdf_outlined),
-                    title: Text(file.uri.pathSegments.last,
+                    title: Text(file.name,
                         maxLines: 1, overflow: TextOverflow.ellipsis),
                     trailing: IconButton(
-                      tooltip: 'Compartilhar ou guardar cópia fora do aplicativo',
+                      tooltip: 'Compartilhar PDF',
                       icon: const Icon(Icons.share_outlined),
                       onPressed: () async {
                         try {
@@ -252,6 +280,36 @@ class _DocumentsPageState extends State<DocumentsPage> {
                     ),
                   ),
               ]);
+            },
+          ),
+          const SizedBox(height: 14),
+          FutureBuilder<List<StoredPdf>>(
+            future: oldDocuments,
+            builder: (context, snapshot) {
+              final old = snapshot.data ?? const <StoredPdf>[];
+              if (old.isEmpty) return const SizedBox.shrink();
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('PDFs de versões anteriores',
+                    style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 4),
+                  const Text('Esses arquivos ainda estão na pasta privada '
+                    'antiga. Mova-os para Documentos/Meu Ofício para '
+                    'acessá-los pelo gerenciador do celular.'),
+                  for (final pdf in old)
+                    ListTile(
+                      leading: const Icon(Icons.description_outlined),
+                      title: Text(pdf.name,
+                        maxLines: 1, overflow: TextOverflow.ellipsis),
+                      trailing: TextButton.icon(
+                        onPressed: busy ? null : () => _moveOld(pdf),
+                        icon: const Icon(Icons.drive_file_move_outline),
+                        label: const Text('Mover'),
+                      ),
+                    ),
+                ],
+              );
             },
           ),
           const SizedBox(height: 16),
