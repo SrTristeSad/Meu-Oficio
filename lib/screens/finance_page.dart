@@ -84,6 +84,7 @@ class _FinancePageState extends State<FinancePage> {
             setState(() => period = selected.first);
           },
         ),
+        ),
         const SizedBox(height: 12),
         Card(child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 18, 12, 12),
