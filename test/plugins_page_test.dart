@@ -40,18 +40,21 @@ void main() {
       (tester) async {
     await tester.pumpWidget(MaterialApp(
         home: PluginsPage(controller: controller)));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
     expect(find.text('Agenda de serviços'), findsOneWidget);
     expect(find.text('Resumo de clientes'), findsOneWidget);
     expect(controller.plugins.isActive('oficio.agenda'), isFalse);
 
     // A interface atual mostra "Ativar", e não "Ativar grátis".
     await tester.tap(find.text('Ativar').first);
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
     expect(find.text('Consultar títulos, clientes e datas dos pedidos'),
         findsOneWidget);
     await tester.tap(find.text('Cancelar'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
     expect(controller.plugins.isActive('oficio.agenda'), isFalse);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
