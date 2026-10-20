@@ -504,6 +504,28 @@ class ManagementRepository {
     });
   }
 
+  /// Read profile and document settings in one SQLite query.
+  /// Each caller receives an independent immutable snapshot.
+  Future<Map<String, String>> settingsSnapshot() async {
+    final rows = await db.query('app_settings',
+        columns: ['setting_key', 'setting_value']);
+    return Map<String, String>.unmodifiable({
+      for (final row in rows)
+        row['setting_key'] as String: row['setting_value'] as String,
+    });
+  }
+
+  /// Loads plugin package records without exposing the database to plugins.
+  Future<Map<String, String>> pluginPackages() async {
+    final rows = await db.query('app_settings',
+        columns: ['setting_key', 'setting_value'],
+        where: 'setting_key LIKE ?', whereArgs: ['plugin.package.v1.%']);
+    return Map<String, String>.unmodifiable({
+      for (final row in rows)
+        row['setting_key'] as String: row['setting_value'] as String,
+    });
+  }
+
   Future<String> getSetting(String key) async {
     final rows = await db.query('app_settings', columns: ['setting_value'],
       where: 'setting_key = ?', whereArgs: [key], limit: 1);
@@ -523,7 +545,97 @@ class ManagementRepository {
   /// Profile fields are persisted together; a failed write rolls all of them back.
   /// All settings are written atomically, including plugin grants.
   Future<void> setSettings(Map<String, String> values) async {
-    final pluginKey = RegExp(r'^plugin\.v1\.[a-z0-9_.-]{1,80}$');
+    final pluginKey = RegExp(r'^plugin\.v1\.[a-z0-9_.-]{1,80}
+    if (values.keys.any((key) =>
+        !_allowedSettings.contains(key) && !pluginKey.hasMatch(key) &&
+        !packageKey.hasMatch(key))) {
+      throw ArgumentError('Configuração inválida.');
+    }
+    await db.transaction((txn) async {
+      final now = DateTime.now().millisecondsSinceEpoch;
+      for (final setting in values.entries) {
+        await txn.insert('app_settings', {
+          'setting_key': setting.key,
+          'setting_value': setting.value.trim(),
+          'created_at': now,
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+    });
+  }
+
+  Future<List<PaymentProof>> proofsForJob(int jobId) async {
+    final rows = await db.query('payment_proofs', where: 'job_id = ?',
+        whereArgs: [jobId], orderBy: 'created_at DESC');
+    return rows.map(PaymentProof.fromRow).toList(growable: false);
+  }
+
+  Future<void> addProof({
+    required int jobId, required String filename,
+    required String mimeType, required String base64Content,
+  }) async {
+    if (!{'image/png', 'image/jpeg', 'application/pdf'}.contains(mimeType) ||
+        base64Content.length > 1800000 || base64Content.isEmpty) {
+      throw ArgumentError('Arquivo inválido ou acima de 1,3 MB.');
+    }
+    await db.insert('payment_proofs', {
+      'job_id': jobId,
+      'file_name': filename,
+      'mime_type': mimeType,
+      'content_base64': base64Content,
+      'created_at': DateTime.now().millisecondsSinceEpoch,
+    });
+  }
+
+  Future<void> deleteProof(int id) async {
+    await db.delete('payment_proofs', where: 'id = ?', whereArgs: [id]);
+  }
+}
+);
+    final packageKey = RegExp(r'^plugin\.package\.v1\.[a-z0-9_.-]{1,80}
+    if (values.keys.any((key) =>
+        !_allowedSettings.contains(key) && !pluginKey.hasMatch(key))) {
+      throw ArgumentError('Configuração inválida.');
+    }
+    await db.transaction((txn) async {
+      final now = DateTime.now().millisecondsSinceEpoch;
+      for (final setting in values.entries) {
+        await txn.insert('app_settings', {
+          'setting_key': setting.key,
+          'setting_value': setting.value.trim(),
+          'created_at': now,
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+    });
+  }
+
+  Future<List<PaymentProof>> proofsForJob(int jobId) async {
+    final rows = await db.query('payment_proofs', where: 'job_id = ?',
+        whereArgs: [jobId], orderBy: 'created_at DESC');
+    return rows.map(PaymentProof.fromRow).toList(growable: false);
+  }
+
+  Future<void> addProof({
+    required int jobId, required String filename,
+    required String mimeType, required String base64Content,
+  }) async {
+    if (!{'image/png', 'image/jpeg', 'application/pdf'}.contains(mimeType) ||
+        base64Content.length > 1800000 || base64Content.isEmpty) {
+      throw ArgumentError('Arquivo inválido ou acima de 1,3 MB.');
+    }
+    await db.insert('payment_proofs', {
+      'job_id': jobId,
+      'file_name': filename,
+      'mime_type': mimeType,
+      'content_base64': base64Content,
+      'created_at': DateTime.now().millisecondsSinceEpoch,
+    });
+  }
+
+  Future<void> deleteProof(int id) async {
+    await db.delete('payment_proofs', where: 'id = ?', whereArgs: [id]);
+  }
+}
+);
     if (values.keys.any((key) =>
         !_allowedSettings.contains(key) && !pluginKey.hasMatch(key))) {
       throw ArgumentError('Configuração inválida.');
