@@ -28,7 +28,7 @@ class OpenPeepsAvatar extends StatelessWidget {
       final seed = 'meu-oficio-open-peeps-${id * 7919 + 97}';
       return dice.Avatar(_style, <String, Object>{
         'seed': seed, 'size': 128,
-      }).svg;
+      }).svg.replaceAll('<metadata/>', '');
     });
   }
 
