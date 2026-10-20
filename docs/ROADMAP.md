@@ -46,3 +46,17 @@
 - [ ] Executar análise, testes e build APK da versão v4 no Windows.
 - [ ] Validar QR Pix em banco real, sem marcar automaticamente valores recebidos.
 - [ ] Testar migrações v1/v2/v3→v4 e restauração cifrada com anexos.
+
+
+## Sistema de plugins 0.4.0 (código integrado, aguarda Flutter)
+
+- [x] Catálogo gratuito na tela Mais com módulos integrados e botão de ativar.
+- [x] Consentimento explícito antes da ativação e persistência de permissões.
+- [x] Revogação dos contextos de leitura quando um módulo é desativado.
+- [x] Agenda de serviços com hoje, atrasados e próximos agendamentos.
+- [x] Resumo de clientes com pessoas, empresas e lista cadastrada.
+- [x] Permissões novamente solicitadas depois de restaurar backup.
+- [x] Testes automatizados de registro, persistência, revogação e tela adicionados.
+- [ ] Validar `flutter analyze`, `flutter test`, APK Android e interação real.
+- [ ] Formato seguro de módulos externos, se desejado futuramente; Dart de ZIP não é executável diretamente.
+- [ ] Transporte seguro LAN e plugin de notas fiscais continuam fora desta versão.
