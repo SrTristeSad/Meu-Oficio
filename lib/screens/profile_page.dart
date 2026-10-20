@@ -32,10 +32,17 @@ class _OwnerProfilePageState extends State<OwnerProfilePage> {
   bool saving = false;
 
   static const jobs = <String>[
-    'Eletricista', 'Encanador', 'Pedreiro', 'Pintor',
-    'Mecânico', 'Técnico de informática', 'Diarista',
-    'Cabeleireiro', 'Jardineiro', 'Fotógrafo',
-    'Professor', 'Montador', 'Outros',
+    'Açougueiro', 'Advogado', 'Agricultor', 'Alfaiate', 'Arquiteto',
+    'Artesão', 'Barbeiro', 'Borracheiro', 'Cabeleireiro', 'Carpinteiro',
+    'Chaveiro', 'Confeiteiro', 'Contador', 'Costureira', 'Cuidador',
+    'Dedetizador', 'Designer', 'Diarista', 'Eletricista', 'Encanador',
+    'Enfermeiro', 'Entregador', 'Esteticista', 'Faxineiro', 'Fisioterapeuta',
+    'Fotógrafo', 'Garçom', 'Jardineiro', 'Lavador de carros', 'Marceneiro',
+    'Maquiador', 'Mecânico', 'Montador de móveis', 'Motorista',
+    'Nutricionista', 'Pedreiro', 'Pintor', 'Pizzaiolo', 'Professor',
+    'Programador', 'Psicólogo', 'Refrigerista', 'Serralheiro', 'Soldador',
+    'Técnico de celulares', 'Técnico de informática', 'Técnico de refrigeração',
+    'Técnico em eletrônica', 'Vidraceiro', 'Veterinário',
   ];
 
   @override
@@ -199,16 +206,21 @@ class _OwnerProfilePageState extends State<OwnerProfilePage> {
               hint: 'Ex.: João Silva'),
           input(profession, 'Qual é sua profissão?', Icons.handyman_outlined,
               hint: 'Ex.: Eletricista'),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(children: [
-              for (final item in jobs)
-                Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: ActionChip(label: Text(item),
-                      onPressed: () => setState(() => profession.text = item)),
+          ExpansionTile(
+            title: const Text('Profissões disponíveis'),
+            children: [
+              SizedBox(
+                height: 210,
+                child: ListView.builder(
+                  itemCount: jobs.length,
+                  itemBuilder: (context, index) => ListTile(
+                    dense: true,
+                    title: Text(jobs[index]),
+                    onTap: () => setState(() => profession.text = jobs[index]),
+                  ),
                 ),
-            ]),
+              ),
+            ],
           ),
           const SizedBox(height: 12),
           input(business, 'Nome do negócio (opcional)',
