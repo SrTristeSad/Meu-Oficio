@@ -84,6 +84,7 @@ void showMessage(BuildContext context, String text) {
 }
 
 String friendlyError(Object error) {
+  if (error is FormatException) return error.message;
   if (error is ArgumentError) return error.message?.toString() ?? 'Dados inválidos.';
   if (error is StateError) return error.message;
   return 'Não foi possível concluir a operação. Tente novamente.';
