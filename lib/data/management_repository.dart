@@ -545,7 +545,8 @@ class ManagementRepository {
   /// Profile fields are persisted together; a failed write rolls all of them back.
   /// All settings are written atomically, including plugin grants.
   Future<void> setSettings(Map<String, String> values) async {
-    final pluginKey = RegExp(r'^plugin\.v1\.[a-z0-9_.-]{1,80}
+    final pluginKey = RegExp(r'^plugin\.v1\.[a-z0-9_.-]{1,80}$');
+    final packageKey = RegExp(r'^plugin\.package\.v1\.[a-z0-9_.-]{1,80}$');
     if (values.keys.any((key) =>
         !_allowedSettings.contains(key) && !pluginKey.hasMatch(key) &&
         !packageKey.hasMatch(key))) {
