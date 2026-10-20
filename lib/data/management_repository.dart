@@ -514,6 +514,7 @@ class ManagementRepository {
     'pix_key', 'pix_name', 'pix_city', 'owner_avatar', 'owner_name',
     'owner_profession', 'owner_business', 'owner_cnpj', 'owner_phone',
     'owner_city', 'owner_photo_base64', 'owner_onboarded', 'custom_categories',
+     'document_brand', 'document_footer', 'document_color',
   };
 
   Future<void> setSetting(String key, String value) =>
