@@ -27,9 +27,6 @@ class _OwnerProfilePageState extends State<OwnerProfilePage> {
   late final TextEditingController cnpj;
   late final TextEditingController phone;
   late final TextEditingController city;
-  late final TextEditingController documentBrand;
-  late final TextEditingController documentFooter;
-  late String documentColor;
   late String avatar;
   late String photoBase64;
   bool saving = false;
@@ -58,9 +55,6 @@ class _OwnerProfilePageState extends State<OwnerProfilePage> {
     cnpj = TextEditingController(text: c.ownerCnpj);
     phone = TextEditingController(text: c.ownerPhone);
     city = TextEditingController(text: c.ownerCity);
-    documentBrand = TextEditingController(text: c.documentBrand);
-    documentFooter = TextEditingController(text: c.documentFooter);
-    documentColor = c.documentColor;
     avatar = c.ownerAvatar;
     photoBase64 = c.ownerPhotoBase64;
   }
@@ -73,8 +67,6 @@ class _OwnerProfilePageState extends State<OwnerProfilePage> {
     cnpj.dispose();
     phone.dispose();
     city.dispose();
-    documentBrand.dispose();
-    documentFooter.dispose();
     super.dispose();
   }
 
@@ -136,9 +128,6 @@ class _OwnerProfilePageState extends State<OwnerProfilePage> {
         phone: phone.text,
         city: city.text,
         photoBase64: photoBase64,
-        documentBrand: documentBrand.text,
-        documentFooter: documentFooter.text,
-        documentColor: documentColor,
       );
       if (mounted) Navigator.pop(context, true);
     } catch (error) {
@@ -242,23 +231,6 @@ class _OwnerProfilePageState extends State<OwnerProfilePage> {
           input(phone, 'Telefone comercial (opcional)', Icons.phone_outlined,
               keyboard: TextInputType.phone),
           input(city, 'Cidade / UF (opcional)', Icons.location_city_outlined),
-          const Divider(height: 32),
-          Text('Documentos PDF', style: theme.textTheme.titleMedium),
-          const SizedBox(height: 12),
-          input(documentBrand, 'Nome ou marca no cabeçalho',
-              Icons.title_outlined),
-          input(documentFooter, 'Texto do rodapé',
-              Icons.notes_outlined),
-          const Text('Cor dos documentos'),
-          Wrap(spacing: 8, children: [
-            for (final color in const ['186A60', '205A9C', '7542A0',
-                                       'A04836', '303943'])
-              ChoiceChip(
-                label: Text('#$color'),
-                selected: documentColor == color,
-                onSelected: (_) => setState(() => documentColor = color),
-              ),
-          ]),
           const SizedBox(height: 20),
         ],
       ),
