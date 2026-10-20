@@ -538,6 +538,7 @@ class ManagementRepository {
     'owner_profession', 'owner_business', 'owner_cnpj', 'owner_phone',
     'owner_city', 'owner_photo_base64', 'owner_onboarded', 'custom_categories',
      'document_brand', 'document_footer', 'document_color',
+     'document_layout', 'document_logo_base64',
   };
 
   Future<void> setSetting(String key, String value) =>
