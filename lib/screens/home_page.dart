@@ -100,6 +100,7 @@ class _HomePageState extends State<HomePage> {
           selected: {period},
           onSelectionChanged: (values) => setState(() => period = values.first),
         ),
+        ),
         const SizedBox(height: 14),
         Container(
           clipBehavior: Clip.antiAlias,
