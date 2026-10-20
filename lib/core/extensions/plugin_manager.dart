@@ -213,18 +213,34 @@ class PluginManager extends ChangeNotifier {
     final disabled = jsonEncode({
       'enabled': false, 'capabilities': <String>[],
     });
+    final packages = await repository.pluginPackages();
+    final ids = <String>{
+      for (final manifest in available) manifest.id,
+    };
+    for (final value in packages.values) {
+      if (value.isEmpty) continue;
+      try {
+        ids.add(DeclarativePlugin.parse(value).manifest.id);
+      } catch (_) {
+        // Malformed backup packages are never activated.
+      }
+    }
     await repository.setSettings({
-      for (final manifest in available)
-        '$storagePrefix${manifest.id}': disabled,
+      for (final id in ids) '$storagePrefix$id': disabled,
     });
     await reload();
   }
 
   /// Refresh permissions after a backup restore, not after every client edit.
   Future<void> reload() async {
-    for (final manifest in available) {
+    for (final manifest in available.toList()) {
       await registry.deactivate(manifest.id);
     }
+    for (final id in _imported.toList()) {
+      registry.unregister(id);
+    }
+    _imported.clear();
+    _packageErrors.clear();
     _errors.clear();
     _ready = false;
     _loading = null;
