@@ -114,3 +114,20 @@ Revisão aprofundada do app-base:
 Consulte [o relatório de auditoria](docs/AUDITORIA_V03.md) e [licenças de terceiros](THIRD_PARTY_NOTICES.md).
 
 **Estado de validação:** alterações e testes foram publicados no GitHub, porém este ambiente não possui Flutter nem Android SDK. Ainda é obrigatório executar `BUILDAR.bat` no Windows e confirmar `flutter analyze`, `flutter test` e geração do APK. Não use dados reais nem instale sobre o app anterior antes de conferir backup e compatibilidade.
+
+
+## Sistema de plugins — 0.4.0+5
+
+**Mais → Plugins gratuitos** permite ativar, abrir e desativar módulos
+incluídos no aplicativo. Os dois plugins iniciais são Agenda de serviços e
+Resumo de clientes. Por padrão ficam desativados. A ativação mostra as
+permissões solicitadas e pede consentimento. As escolhas persistem
+localmente no SQLite, sem migração da versão 5, e aparecem nos backups.
+Após restaurar em qualquer aparelho, as permissões são revogadas e exigem
+novo consentimento. O app-base funciona independentemente dos plugins.
+
+O sistema é de **módulos Flutter incluídos no APK**: não executa ZIPs de
+código Dart, não usa loja remota e não ativa LAN, notas fiscais ou pagamentos.
+A documentação de arquitetura, limitações e testes está em
+[docs/PLUGINS.md](docs/PLUGINS.md). Execute `BUILDAR.bat` antes de instalar
+qualquer atualização sobre dados importantes.
