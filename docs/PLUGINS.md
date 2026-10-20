@@ -23,6 +23,10 @@ Emissão de nota fiscal **não foi implementada**.
   capacidades) e ativação. `PluginLifecycle` é opcional para encerrar recursos.
 - `OfUiPlugin` cria uma tela Flutter, usando somente o `PluginContext`
   concedido. Plugins **não recebem `Database` nem `ManagementRepository`**.
+- O adaptador de dados **minimiza informações**: `readClients` entrega apenas
+  nome, tipo e identificação local; não entrega CPF, CNPJ, telefone, e-mail,
+  endereços, anotações nem fotos. `readServices` entrega apenas título,
+  cliente, status e datas, sem preços ou informações financeiras.
 - `PluginRegistry` rejeita duplicados, IDs inválidos, incompatibilidade de API
   e permissões incompletas/excessivas. Desativação revoga o contexto inclusive
   se o plugin reteve uma referência. Acesso é checado antes **e depois** de
