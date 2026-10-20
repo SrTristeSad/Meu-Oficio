@@ -16,33 +16,45 @@ void main() {
     sqflite.databaseFactory = ffi.databaseFactoryFfiNoIsolate;
   });
 
-  testWidgets('catálogo explica permissões e permite cancelar ativação',
-      (tester) async {
-    final dir = await Directory.systemTemp.createTemp('oficio_hub_');
-    final db = await const AppDatabase().open(
+  late Directory dir;
+  late sqflite.Database db;
+  late AppController controller;
+
+  // I/O do SQLite fora do relógio simulado de testWidgets.
+  setUp(() async {
+    dir = await Directory.systemTemp.createTemp('oficio_hub_');
+    db = await const AppDatabase().open(
         pathOverride: '${dir.path}/plugins.sqlite');
-    final controller = AppController(ManagementRepository(db));
+    controller = AppController(ManagementRepository(db));
     await controller.refresh();
     await controller.plugins.initialize();
-    try {
-      await tester.pumpWidget(MaterialApp(
-          home: PluginsPage(controller: controller)));
-      await tester.pump();
-      expect(find.text('Agenda de serviços'), findsOneWidget);
-      expect(find.text('Resumo de clientes'), findsOneWidget);
-      expect(controller.plugins.isActive('oficio.agenda'), isFalse);
+  });
 
-      await tester.tap(find.text('Ativar grátis').first);
-      await tester.pump();
-      expect(find.text('Consultar pedidos e agendamentos'), findsOneWidget);
-      await tester.tap(find.text('Cancelar'));
-      await tester.pump();
-      expect(controller.plugins.isActive('oficio.agenda'), isFalse);
-      await tester.pumpWidget(const SizedBox.shrink());
-    } finally {
-      controller.dispose();
-      await db.close();
-      await dir.delete(recursive: true);
-    }
+  tearDown(() async {
+    controller.dispose();
+    await db.close();
+    await dir.delete(recursive: true);
+  });
+
+  testWidgets('catálogo explica permissões e permite cancelar ativação',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+        home: PluginsPage(controller: controller)));
+    await tester.pumpAndSettle();
+    expect(find.text('Agenda de serviços'), findsOneWidget);
+    expect(find.text('Resumo de clientes'), findsOneWidget);
+    expect(controller.plugins.isActive('oficio.agenda'), isFalse);
+
+    // A interface atual mostra "Ativar", e não "Ativar grátis".
+    await tester.tap(find.text('Ativar').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Consultar títulos, clientes e datas dos pedidos'),
+        findsOneWidget);
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    expect(controller.plugins.isActive('oficio.agenda'), isFalse);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
   });
 }
