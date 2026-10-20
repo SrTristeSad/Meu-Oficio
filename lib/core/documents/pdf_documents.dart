@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:intl/intl.dart';
@@ -20,22 +21,103 @@ class PdfDocuments {
         bold: pw.Font.helveticaBold(),
       );
 
-  static pw.Widget _heading(String name, String subtitle, {String brand = '', PdfColor color = accent}) => pw.Column(
+  static pw.MemoryImage? _logoImage(String base64) {
+    if (base64.isEmpty) return null;
+    try {
+      return pw.MemoryImage(base64Decode(base64));
+    } catch (_) {
+      // Legacy or invalid settings must never prevent PDF generation.
+      return null;
+    }
+  }
+
+  static pw.Widget _heading(String name, String subtitle, {
+    String brand = '',
+    PdfColor color = accent,
+    String layout = 'classic',
+    String logoBase64 = '',
+  }) {
+    final logo = _logoImage(logoBase64);
+    final company = brand.trim();
+
+    if (layout == 'modern') {
+      return pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
-          if (brand.trim().isNotEmpty) pw.Text(brand.trim(),
-              style: pw.TextStyle(
-                  fontSize: 12, color: color, fontWeight: pw.FontWeight.bold)),
-          pw.SizedBox(height: 12),
-          pw.Text(name,
-              style: pw.TextStyle(
-                  fontSize: 23, fontWeight: pw.FontWeight.bold)),
-          pw.SizedBox(height: 4),
-          pw.Text(subtitle,
-              style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700)),
-          pw.Divider(color: color, thickness: 1.2),
+          pw.Container(
+            padding: const pw.EdgeInsets.all(16),
+            decoration: pw.BoxDecoration(
+              color: color, borderRadius: pw.BorderRadius.circular(5)),
+            child: pw.Row(children: [
+              if (logo != null) ...[
+                pw.Image(logo, width: 68, height: 40,
+                    fit: pw.BoxFit.contain),
+                pw.SizedBox(width: 11),
+              ],
+              pw.Expanded(child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  if (company.isNotEmpty)
+                    pw.Text(company, style: pw.TextStyle(
+                      color: PdfColors.white,
+                      fontSize: 13, fontWeight: pw.FontWeight.bold)),
+                  pw.SizedBox(height: 5),
+                  pw.Text(name, style: pw.TextStyle(
+                    color: PdfColors.white, fontSize: 19,
+                    fontWeight: pw.FontWeight.bold)),
+                ],
+              )),
+            ]),
+          ),
+          pw.SizedBox(height: 8),
+          pw.Text(subtitle, style: const pw.TextStyle(
+              fontSize: 10, color: PdfColors.grey700)),
         ],
       );
+    }
+
+    final identity = pw.Row(children: [
+      if (logo != null) ...[
+        pw.Image(logo, width: 65, height: 37, fit: pw.BoxFit.contain),
+        pw.SizedBox(width: 9),
+      ],
+      if (company.isNotEmpty)
+        pw.Expanded(child: pw.Text(company, style: pw.TextStyle(
+          color: color, fontSize: layout == 'minimal' ? 11 : 13,
+          fontWeight: pw.FontWeight.bold))),
+    ]);
+
+    if (layout == 'minimal') {
+      return pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          if (company.isNotEmpty || logo != null) identity,
+          pw.SizedBox(height: 24),
+          pw.Text(name, style: pw.TextStyle(
+              fontSize: 22, fontWeight: pw.FontWeight.bold)),
+          pw.SizedBox(height: 5),
+          pw.Text(subtitle, style: const pw.TextStyle(
+              fontSize: 10, color: PdfColors.grey700)),
+          pw.SizedBox(height: 12),
+          pw.Divider(color: PdfColors.grey300, thickness: .7),
+        ],
+      );
+    }
+
+    return pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        if (company.isNotEmpty || logo != null) identity,
+        pw.SizedBox(height: 12),
+        pw.Text(name, style: pw.TextStyle(
+            fontSize: 23, fontWeight: pw.FontWeight.bold)),
+        pw.SizedBox(height: 4),
+        pw.Text(subtitle, style: const pw.TextStyle(
+            fontSize: 10, color: PdfColors.grey700)),
+        pw.Divider(color: color, thickness: 1.2),
+      ],
+    );
+  }
 
   static pw.Widget _detail(String label, String value) => pw.Padding(
         padding: const pw.EdgeInsets.symmetric(vertical: 4),
@@ -81,6 +163,8 @@ class PdfDocuments {
     String professionalName = '', String businessName = '', String cnpj = '',
     String documentBrand = '', String documentFooter = '',
     String documentColor = '186A60',
+    String documentLayout = 'classic',
+    String documentLogoBase64 = '',
   }) async {
     final doc = pw.Document(theme: _theme);
     final issued = DateFormat('dd/MM/yyyy HH:mm').format(DateTime.now());
@@ -91,7 +175,8 @@ class PdfDocuments {
       build: (_) => [
         _heading('Orçamento de serviço', 'Emitido em $issued',
           brand: documentBrand.isEmpty ? (businessName.isEmpty ? professionalName : businessName) : documentBrand,
-          color: _color(documentColor)),
+          color: _color(documentColor),
+          layout: documentLayout, logoBase64: documentLogoBase64),
         _professional(professionalName, businessName, cnpj),
         pw.SizedBox(height: 14),
         _detail('Cliente:', job.clientName),
@@ -163,6 +248,8 @@ class PdfDocuments {
     String professionalName = '', String businessName = '', String cnpj = '',
     String documentBrand = '', String documentFooter = '',
     String documentColor = '186A60',
+    String documentLayout = 'classic',
+    String documentLogoBase64 = '',
   }) async {
     if (job.paidCents <= 0) {
       throw StateError('Sem pagamento registrado para emitir recibo.');
@@ -176,7 +263,8 @@ class PdfDocuments {
         _heading('Recibo de recebimento (registro manual)',
           'Emitido em ${DateFormat('dd/MM/yyyy HH:mm').format(DateTime.now())}',
           brand: documentBrand.isEmpty ? (businessName.isEmpty ? professionalName : businessName) : documentBrand,
-          color: _color(documentColor)),
+          color: _color(documentColor),
+          layout: documentLayout, logoBase64: documentLogoBase64),
         pw.SizedBox(height: 14),
         _professional(professionalName, businessName, cnpj),
         _detail('Cliente:', job.clientName),
@@ -203,6 +291,8 @@ class PdfDocuments {
     String professionalName = '', String businessName = '', String cnpj = '',
     String documentBrand = '', String documentFooter = '',
     String documentColor = '186A60',
+    String documentLayout = 'classic',
+    String documentLogoBase64 = '',
   }) async {
     final titles = {
       ChartPeriod.week: 'Semana atual',
@@ -232,7 +322,8 @@ class PdfDocuments {
       build: (_) => [
         _heading('Relatório financeiro', titles[period]!,
           brand: documentBrand.isEmpty ? (businessName.isEmpty ? professionalName : businessName) : documentBrand,
-          color: _color(documentColor)),
+          color: _color(documentColor),
+          layout: documentLayout, logoBase64: documentLogoBase64),
         _professional(professionalName, businessName, cnpj),
         pw.SizedBox(height: 13),
         _detail('Receitas:', Money.format(income)),
