@@ -115,9 +115,13 @@ class MainActivity : FlutterActivity() {
                     stream.write(bytes)
                     stream.flush()
                 } ?: throw IllegalStateException("Não foi possível escrever o PDF.")
-                resolver.update(uri, ContentValues().apply {
+                val published = resolver.update(uri, ContentValues().apply {
                     put(MediaStore.MediaColumns.IS_PENDING, 0)
                 }, null, null)
+                if (published != 1) {
+                    throw IllegalStateException(
+                        "O Android não confirmou a publicação do PDF.")
+                }
             } catch (e: Exception) {
                 resolver.delete(uri, null, null)
                 throw e
