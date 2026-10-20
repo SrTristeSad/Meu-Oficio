@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../data/management_repository.dart';
 import '../data/models.dart';
 import '../core/utils/cnpj.dart';
+import '../core/extensions/plugin_manager.dart';
 
 enum ChartPeriod { week, month, year }
 
@@ -17,6 +18,7 @@ class AppController extends ChangeNotifier {
   AppController(this.repository);
 
   final ManagementRepository repository;
+  late final PluginManager plugins = PluginManager(repository);
 
   List<ClientRecord> clients = const [];
   List<ServiceTemplate> templates = const [];
@@ -32,6 +34,12 @@ class AppController extends ChangeNotifier {
   String ownerPhotoBase64 = '';
   bool ownerOnboarded = false;
   List<String> customCategories = const [];
+
+  @override
+  void dispose() {
+    plugins.dispose();
+    super.dispose();
+  }
 
   Future<void> refresh() async {
     clients = await repository.clients();
