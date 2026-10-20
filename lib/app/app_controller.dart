@@ -32,6 +32,9 @@ class AppController extends ChangeNotifier {
   String ownerPhone = '';
   String ownerCity = '';
   String ownerPhotoBase64 = '';
+  String documentBrand = '';
+  String documentFooter = '';
+  String documentColor = '186A60';
   bool ownerOnboarded = false;
   List<String> customCategories = const [];
 
