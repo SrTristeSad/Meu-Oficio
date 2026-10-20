@@ -51,11 +51,7 @@ class _ServicesPageState extends State<ServicesPage> {
           style: Theme.of(context).textTheme.labelSmall?.copyWith(
             color: Theme.of(context).colorScheme.primary,
             letterSpacing: 1.45, fontWeight: FontWeight.w900)),
-        const SizedBox(height: 6),
-        Text('Cada cliente, um pedido.',
-          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w900)),
-        const SizedBox(height: 15),
+        const SizedBox(height: 10),
         TextField(
           onChanged: (text) => setState(() => search = text),
           decoration: const InputDecoration(
@@ -139,11 +135,7 @@ class _ServicesPageState extends State<ServicesPage> {
         Text('Serviços que você oferece',
           style: theme.textTheme.headlineSmall?.copyWith(
               fontWeight: FontWeight.w900)),
-        const SizedBox(height: 5),
-        const Text('Cadastre cada tipo de serviço uma vez. Depois '
-            'crie pedidos para Maria, João ou qualquer cliente '
-            'sem preencher tudo de novo.'),
-        const SizedBox(height: 16),
+        const SizedBox(height: 11),
         FilledButton.icon(
           onPressed: () => Navigator.push(context,
             MaterialPageRoute<bool>(builder: (_) =>
