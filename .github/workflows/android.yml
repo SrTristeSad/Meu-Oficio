@@ -1,0 +1,146 @@
+name: Android - testes e build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: 'true'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  FLUTTER_VERSION: '3.50.3'
+  FLUTTER_REVISION: '493b58a7f990b9f69491a0116208c713946ece77'
+
+jobs:
+  android:
+    name: Analisar, testar e compilar
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Baixar repositorio
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+
+      - name: Instalar Flutter stable verificado
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --retry 3 \
+            https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json \
+            -o "$RUNNER_TEMP/flutter-releases.json"
+          python3 - <<'PY'
+          import json, os, pathlib, re
+          root = pathlib.Path(os.environ['RUNNER_TEMP'])
+          data = json.loads((root / 'flutter-releases.json').read_text())
+          expected = f"stable/linux/flutter_linux_{os.environ['FLUTTER_VERSION']}-stable.tar.xz"
+          release = next(r for r in data['releases'] if r['channel'] == 'stable'
+                         and r['version'] == os.environ['FLUTTER_VERSION']
+                         and r['hash'] == os.environ['FLUTTER_REVISION']
+                         and r['archive'] == expected)
+          assert re.fullmatch(r'[a-fA-F0-9]{64}', release['sha256'])
+          (root / 'flutter-archive-path').write_text(expected)
+          (root / 'flutter.sha256').write_text(release['sha256'] + '  flutter.tar.xz\n')
+          PY
+          cd "$RUNNER_TEMP"
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://storage.googleapis.com/flutter_infra_release/releases/$(cat flutter-archive-path)" \
+            -o flutter.tar.xz
+          sha256sum --check flutter.sha256
+          tar -xf flutter.tar.xz
+          rm flutter.tar.xz
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          echo "FLUTTER_ROOT=$RUNNER_TEMP/flutter" >> "$GITHUB_ENV"
+
+      - name: Preparar Java e Android SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          java -version
+          sdkmanager --install "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358"
+          flutter --version
+          flutter doctor -v
+          flutter precache --android
+
+      - name: Resolver dependencias
+        run: flutter pub get --enforce-lockfile
+
+      - name: Analisar
+        run: flutter analyze --no-fatal-infos
+
+      - name: Testar
+        run: flutter test --no-pub --reporter expanded
+
+      - name: Compilar APK debug
+        run: flutter build apk --debug --no-pub
+
+      - name: Gerar chave temporaria exclusiva para o AAB de CI
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          password="$(openssl rand -hex 24)"
+          echo "::add-mask::$password"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/oficio-ci.p12" \
+            -storetype PKCS12 -alias oficio-ci -keyalg RSA -keysize 2048 \
+            -validity 30 -dname "CN=Meu Oficio CI - NAO PUBLICAR" \
+            -storepass "$password" -keypass "$password" -noprompt
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=oficio-ci\nkeyPassword=%s\n' \
+            "$RUNNER_TEMP/oficio-ci.p12" "$password" "$password" > android/key.properties
+
+      - name: Compilar AAB release de teste (nao publicar)
+        run: flutter build appbundle --release --no-pub
+
+      - name: Verificar pacotes e preparar artefatos
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=build/app/outputs/flutter-apk/app-debug.apk
+          aab=build/app/outputs/bundle/release/app-release.aab
+          test -s "$apk" && test -s "$aab"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$apk"
+          jarsigner -verify "$aab"
+          python3 - "$aab" <<'PY'
+          import re, sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              names = z.namelist()
+              assert z.testzip() is None, 'Arquivo AAB corrompido'
+              assert 'BundleConfig.pb' in names
+              assert 'base/manifest/AndroidManifest.xml' in names
+              assert any(re.fullmatch(r'META-INF/[^/]+\.SF', n) for n in names)
+              assert any(re.fullmatch(r'META-INF/[^/]+\.(RSA|DSA|EC)', n) for n in names)
+              assert 'base/lib/arm64-v8a/libflutter.so' in names
+          PY
+          mkdir -p build/ci
+          cp "$apk" build/ci/meu-oficio-debug.apk
+          cp "$aab" build/ci/meu-oficio-ci-NAO-PUBLICAR.aab
+          cd build/ci
+          sha256sum *.apk *.aab > SHA256SUMS.txt
+          printf '%s\n' "Commit: $GITHUB_SHA" \
+            "APK debug para instalacao de teste." \
+            "AAB release com assinatura descartavel de CI. NAO enviar a Play Store." \
+            "Google Drive desabilitado (sem OAuth)." > LEIA.txt
+          cat SHA256SUMS.txt
+
+      - name: Remover chave temporaria
+        if: always()
+        run: rm -f android/key.properties "$RUNNER_TEMP/oficio-ci.p12"
+
+      - name: Disponibilizar APK e AAB de teste
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: meu-oficio-android-ci-${{ github.run_number }}
+          path: build/ci/
+          if-no-files-found: error
+          retention-days: 14

@@ -109,3 +109,23 @@ Referências oficiais (consultadas em 17/12/2026):
 - https://support.google.com/googleplay/android-developer/answer/14151465
 - https://support.google.com/googleplay/android-developer/answer/10144311
 - https://support.google.com/googleplay/android-developer/answer/10787469
+
+## 5. GitHub Actions — compilação automática de teste
+
+O workflow `.github/workflows/android.yml` roda em pushes na main e também
+pode ser iniciado manualmente em Actions. Usa Flutter 3.50.3 com revisão e
+SHA-256 do SDK verificados, Java 17 e SDK Android 36, executa análise estática
+e testes antes de compilar.
+
+Ao concluir, abra Actions → Android - testes e build → execução desejada →
+Artifacts. O ZIP contém APK debug, AAB release **assinado com chave
+descartável de CI**, SHA256SUMS.txt e informações da compilação.
+O AAB de CI tem o sufixo NAO-PUBLICAR e nunca deve ser enviado à Play Store.
+A chave temporária não é incluída nos artefatos nem no repositório.
+O AAB oficial continua sendo construído com a chave de upload privada
+pelo PUBLICAR_PLAY_STORE.bat. Os builds CI não habilitam Drive.
+
+O APK debug pode ter assinatura diferente de instalações anteriores.
+Não desinstale uma instalação com dados reais sem backup recuperável.
+A CI confirma compilação e testes Flutter, mas não substitui testes Android
+físico, alinhamento de páginas de 16 KiB nem validação no Play Console.
