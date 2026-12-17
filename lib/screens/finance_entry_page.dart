@@ -104,7 +104,8 @@ class _FinanceEntryPageState extends State<FinanceEntryPage> {
         if (type == 'expense') ...[
           DropdownButtonFormField<int?>(
             key: ValueKey('expense-order-$jobId'),
-            initialValue: jobId,
+            initialValue: widget.controller.jobs.any(
+                (job) => job.id == jobId && job.status != 'cancelled') ? jobId : null,
             isExpanded: true,
             decoration: const InputDecoration(
               labelText: 'Vincular gasto a um pedido (opcional)',
@@ -113,7 +114,7 @@ class _FinanceEntryPageState extends State<FinanceEntryPage> {
             items: [
               const DropdownMenuItem<int?>(value: null,
                 child: Text('Despesa geral do negócio')),
-              for (final job in widget.controller.jobs)
+              for (final job in widget.controller.jobs.where((j) => j.status != 'cancelled'))
                 DropdownMenuItem<int?>(value: job.id,
                   child: Text('${job.clientName} · ${job.title}',
                     overflow: TextOverflow.ellipsis)),

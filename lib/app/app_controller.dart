@@ -322,49 +322,35 @@ class AppController extends ChangeNotifier {
     await refresh();
   }
 
-  bool _thisMonth(int epoch) {
-    final date = DateTime.fromMillisecondsSinceEpoch(epoch);
-    final now = DateTime.now();
-    return date.year == now.year && date.month == now.month;
-  }
-
-  int get monthIncome => entries
-      .where((e) => !e.isVoid && e.type == 'income' && _thisMonth(e.createdAt))
-      .fold(0, (sum, e) => sum + e.amountCents);
-
-  int get monthExpense => entries
-      .where((e) => !e.isVoid && e.type == 'expense' && _thisMonth(e.createdAt))
-      .fold(0, (sum, e) => sum + e.amountCents);
-
+  int get monthIncome => amountFor(ChartPeriod.month, 'income');
+  int get monthExpense => amountFor(ChartPeriod.month, 'expense');
   int get monthResult => monthIncome - monthExpense;
 
-  int amountFor(ChartPeriod period, String type) {
+  Iterable<FinanceEntry> _periodEntries(ChartPeriod period) {
     final now = DateTime.now();
-    final start = switch (period) {
-      ChartPeriod.week => DateTime(now.year, now.month,
-          now.day - now.weekday + 1),
-      ChartPeriod.month => DateTime(now.year, now.month),
-      ChartPeriod.year => DateTime(now.year),
+    final monday = now.day - now.weekday + 1;
+    final (start, end) = switch (period) {
+      ChartPeriod.week => (DateTime(now.year, now.month, monday),
+          DateTime(now.year, now.month, monday + 7)),
+      ChartPeriod.month => (DateTime(now.year, now.month),
+          DateTime(now.year, now.month + 1)),
+      ChartPeriod.year => (DateTime(now.year), DateTime(now.year + 1)),
     };
-    return entries.where((e) => !e.isVoid && e.type == type &&
-        e.createdAt >= start.millisecondsSinceEpoch)
-        .fold(0, (int sum, e) => sum + e.amountCents);
+    return entries.where((entry) => !entry.isVoid &&
+        entry.createdAt >= start.millisecondsSinceEpoch &&
+        entry.createdAt < end.millisecondsSinceEpoch);
   }
 
+  int amountFor(ChartPeriod period, String type) =>
+      _periodEntries(period).where((e) => e.type == type)
+          .fold(0, (int sum, e) => sum + e.amountCents);
+
   int materialExpenseFor(ChartPeriod period) {
-    final now = DateTime.now();
-    final start = switch (period) {
-      ChartPeriod.week => DateTime(now.year, now.month,
-          now.day - now.weekday + 1),
-      ChartPeriod.month => DateTime(now.year, now.month),
-      ChartPeriod.year => DateTime(now.year),
-    };
     final ids = jobs.expand((job) => job.materialItems)
         .where((item) => item.expenseEntryId != null)
         .map((item) => item.expenseEntryId).toSet();
-    return entries.where((entry) => ids.contains(entry.id) &&
-        !entry.isVoid && entry.type == 'expense' &&
-        entry.createdAt >= start.millisecondsSinceEpoch)
+    return _periodEntries(period).where((entry) =>
+        ids.contains(entry.id) && entry.type == 'expense')
         .fold(0, (int sum, entry) => sum + entry.amountCents);
   }
 

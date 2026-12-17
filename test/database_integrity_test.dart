@@ -407,7 +407,8 @@ void main() {
   test('restaura 30 comprovantes grandes sem importar permissões', () async {
     final service = BackupService(database);
     final job = await repository.addJob(title: 'Teste', priceCents: 500);
-    final content = base64Encode(Uint8List(1250000));
+    final content = base64Encode(Uint8List(1250000)
+      ..setAll(0, ascii.encode('%PDF-1.7')));
     for (var i = 0; i < 30; i++) {
       await repository.addProof(jobId: job, filename: 'doc$i.pdf',
           mimeType: 'application/pdf', base64Content: content);
@@ -433,7 +434,7 @@ void main() {
     );
     await repository.addProof(
       jobId: id, filename: 'comprovante.png',
-      mimeType: 'image/png', base64Content: 'AQIDBA==',
+      mimeType: 'image/png', base64Content: 'iVBORw0KGgoAAAANSUhEUg==',
     );
     await repository.setSetting('pix_key', 'cliente@example.com');
     await repository.setSetting('owner_avatar', 'portrait:5');

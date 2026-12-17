@@ -4,6 +4,7 @@ import 'package:sqflite/sqflite.dart';
 
 import 'models.dart';
 import '../core/utils/cnpj.dart';
+import '../core/pix/pix_payload.dart';
 
 /// Centralized persistence and validation. Extension modules do not
 /// access the SQLite database directly.
@@ -355,21 +356,71 @@ class ManagementRepository {
     if (jobId != null && type != 'expense') {
       throw ArgumentError('Para receber de um cliente, use o botão Receber do pedido.');
     }
-    if (jobId != null) {
-      final existing = await db.query('jobs', columns: ['id'],
-          where: 'id = ?', whereArgs: [jobId], limit: 1);
-      if (existing.isEmpty) throw StateError('Pedido não encontrado.');
-    }
     if (type != 'income' && type != 'expense') {
       throw ArgumentError('Tipo de lançamento inválido.');
     }
     if (amountCents <= 0) throw ArgumentError('O valor deve ser positivo.');
-    return db.insert('finance_entries', {
-      'job_id': jobId,
-      'type': type,
-      'amount_cents': amountCents,
-      'note': note.trim(),
-      'created_at': DateTime.now().millisecondsSinceEpoch,
+    return db.transaction((txn) async {
+      if (jobId != null) {
+        final jobs = await txn.query('jobs', columns: ['status'],
+            where: 'id = ?', whereArgs: [jobId], limit: 1);
+        if (jobs.isEmpty) throw StateError('Pedido não encontrado.');
+        if (jobs.single['status'] == 'cancelled') {
+          throw StateError('Reabra o pedido antes de registrar um gasto.');
+        }
+      }
+      return txn.insert('finance_entries', {
+        'job_id': jobId,
+        'type': type,
+        'amount_cents': amountCents,
+        'note': note.trim(),
+        'created_at': DateTime.now().millisecondsSinceEpoch,
+      });
+    });
+  }
+
+  /// Recheck the live balance for both Pix requests and actual receipts.
+  static Future<String> _checkCharge(
+      Transaction txn, int jobId, int amountCents) async {
+    if (amountCents <= 0) throw ArgumentError('Informe um valor positivo.');
+    final rows = await txn.rawQuery('''
+      SELECT j.title, j.status, j.price_cents - COALESCE(SUM(e.amount_cents), 0) AS balance
+      FROM jobs j LEFT JOIN finance_entries e
+        ON e.job_id = j.id AND e.type = 'income' AND e.is_void = 0
+      WHERE j.id = ? GROUP BY j.id
+    ''', [jobId]);
+    if (rows.isEmpty) throw StateError('Pedido não encontrado.');
+    final job = rows.single;
+    if (job['status'] == 'cancelled') {
+      throw StateError('Este pedido foi cancelado.');
+    }
+    final balance = job['balance'] as int;
+    if (balance <= 0) throw StateError('Este pedido não tem saldo a receber.');
+    if (amountCents > balance) {
+      throw StateError('O valor supera o saldo em aberto do pedido.');
+    }
+    return job['title'] as String;
+  }
+
+  /// Creating a static QR code never creates an income entry.
+  Future<String> generatePix({
+    required String key,
+    required String merchantName,
+    required String city,
+    int? jobId,
+    int? amountCents,
+  }) async {
+    if (jobId != null && amountCents == null) {
+      throw ArgumentError('Informe o valor a cobrar neste pedido.');
+    }
+    final code = PixPayload.generate(key: key, merchantName: merchantName,
+        city: city, amountCents: amountCents);
+    return db.transaction((txn) async {
+      if (jobId != null) await _checkCharge(txn, jobId, amountCents!);
+      await _writeSettings(txn, {
+        'pix_key': key, 'pix_name': merchantName, 'pix_city': city,
+      });
+      return code;
     });
   }
 
@@ -378,33 +429,13 @@ class ManagementRepository {
     required int jobId,
     required int amountCents,
   }) async {
-    if (amountCents <= 0) throw ArgumentError('O valor deve ser positivo.');
     return db.transaction((transaction) async {
-      final rows = await transaction.query(
-        'jobs',
-        columns: ['price_cents', 'status', 'title'],
-        where: 'id = ?',
-        whereArgs: [jobId],
-        limit: 1,
-      );
-      if (rows.isEmpty) throw StateError('Serviço não encontrado.');
-      if (rows.first['status'] == 'cancelled') {
-        throw StateError('Um serviço cancelado não pode receber pagamento.');
-      }
-      final paid = await transaction.rawQuery('''
-        SELECT COALESCE(SUM(amount_cents), 0) AS amount
-        FROM finance_entries WHERE job_id = ? AND type = 'income' AND is_void = 0
-      ''', [jobId]);
-      final balance =
-          (rows.first['price_cents'] as int) - (paid.first['amount'] as int);
-      if (amountCents > balance) {
-        throw StateError('Pagamento maior do que o saldo em aberto.');
-      }
+      final title = await _checkCharge(transaction, jobId, amountCents);
       return transaction.insert('finance_entries', {
         'job_id': jobId,
         'type': 'income',
         'amount_cents': amountCents,
-        'note': 'Pagamento: ${rows.first['title']}',
+        'note': 'Pagamento: $title',
         'created_at': DateTime.now().millisecondsSinceEpoch,
       });
     });
@@ -554,16 +585,19 @@ class ManagementRepository {
         !packageKey.hasMatch(key))) {
       throw ArgumentError('Configuração inválida.');
     }
-    await db.transaction((txn) async {
-      final now = DateTime.now().millisecondsSinceEpoch;
-      for (final setting in values.entries) {
-        await txn.insert('app_settings', {
-          'setting_key': setting.key,
-          'setting_value': setting.value.trim(),
-          'created_at': now,
-        }, conflictAlgorithm: ConflictAlgorithm.replace);
-      }
-    });
+    await db.transaction((txn) => _writeSettings(txn, values));
+  }
+
+  static Future<void> _writeSettings(
+      Transaction txn, Map<String, String> values) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    for (final setting in values.entries) {
+      await txn.insert('app_settings', {
+        'setting_key': setting.key,
+        'setting_value': setting.value.trim(),
+        'created_at': now,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+    }
   }
 
   Future<List<PaymentProof>> proofsForJob(int jobId) async {
@@ -576,9 +610,20 @@ class ManagementRepository {
     required int jobId, required String filename,
     required String mimeType, required String base64Content,
   }) async {
-    if (!{'image/png', 'image/jpeg', 'application/pdf'}.contains(mimeType) ||
-        base64Content.length > 1800000 || base64Content.isEmpty) {
-      throw ArgumentError('Arquivo inválido ou acima de 1,3 MB.');
+    // Check the file signature as well as the extension supplied by the picker.
+    final signature = switch (mimeType) {
+      'image/png' => const [137, 80, 78, 71, 13, 10, 26, 10],
+      'image/jpeg' => const [255, 216, 255],
+      'application/pdf' => const [37, 80, 68, 70, 45],
+      _ => throw ArgumentError('Formato de comprovante inválido.'),
+    };
+    if (base64Content.length > 1666668) {
+      throw ArgumentError('O comprovante deve ter até 1,25 MB.');
+    }
+    final data = base64Decode(base64Content);
+    if (data.length > 1250000 || data.length <= signature.length ||
+        !signature.asMap().entries.every((e) => data[e.key] == e.value)) {
+      throw ArgumentError('O conteúdo não corresponde ao formato ou excede 1,25 MB.');
     }
     await db.insert('payment_proofs', {
       'job_id': jobId,

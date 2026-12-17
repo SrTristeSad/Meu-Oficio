@@ -45,8 +45,7 @@ class _HomePageState extends State<HomePage> {
       return day.year == now.year && day.month == now.month &&
           day.day == now.day;
     }).length;
-    final ratio = received + pending == 0
-        ? 0.0 : received / (received + pending);
+
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 7, 18, 32),
@@ -146,7 +145,7 @@ class _HomePageState extends State<HomePage> {
                   ]),
                   const SizedBox(height: 18),
                   Row(children: [
-                    const Expanded(child: Text('Lucro líquido registrado',
+                    const Expanded(child: Text('Saldo do período',
                       style: TextStyle(color: Colors.white70, fontSize: 14))),
                     ContextHelpButton(
                       key: const ValueKey('home_profit_help'),
@@ -154,8 +153,7 @@ class _HomePageState extends State<HomePage> {
                       message: 'Resultado = valores recebidos menos despesas '
                           'pagas e registradas no período. '
                           'O saldo de pagamentos pendentes não entra no '
-                          'resultado. A barra compara o recebido com o '
-                          'recebido mais o saldo a receber.',
+                          'resultado. A receber mostra todos os períodos.',
                       color: Colors.white70,
                     ),
                   ]),
@@ -182,16 +180,6 @@ class _HomePageState extends State<HomePage> {
                       style: const TextStyle(color: Colors.white,
                         fontWeight: FontWeight.w800)),
                   ]),
-                  const SizedBox(height: 15),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: LinearProgressIndicator(
-                      value: ratio.clamp(0.0, 1.0).toDouble(),
-                      minHeight: 6,
-                      backgroundColor: Colors.white.withAlpha(39),
-                      valueColor: const AlwaysStoppedAnimation<Color>(
-                        OfDesign.coral)),
-                  ),
 
                 ],
               ),

@@ -7,6 +7,8 @@ import 'package:meu_oficio/app/app_controller.dart';
 import 'package:meu_oficio/data/app_database.dart';
 import 'package:meu_oficio/data/management_repository.dart';
 import 'package:meu_oficio/screens/shell.dart';
+import 'package:meu_oficio/screens/pix_page.dart';
+import 'package:meu_oficio/screens/finance_entry_page.dart';
 import 'package:meu_oficio/screens/client_form_page.dart';
 import 'package:meu_oficio/screens/service_form_page.dart';
 import 'package:sqflite/sqflite.dart';
@@ -195,5 +197,37 @@ void main() {
 
     await tester.pumpWidget(const SizedBox.shrink());
     await advance(tester);
+  });
+
+  testWidgets('Pix lista apenas saldos abertos e gastos excluem cancelados',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(380, 1100));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final repo = controller.repository;
+    final id = await tester.runAsync(() async {
+      final open = await repo.addJob(title: 'Pendente', priceCents: 9000);
+      await repo.registerJobPayment(jobId: open, amountCents: 2000);
+      final paid = await repo.addJob(title: 'Quitado', priceCents: 100);
+      await repo.registerJobPayment(jobId: paid, amountCents: 100);
+      final cancelled = await repo.addJob(title: 'Cancelado', priceCents: 100);
+      await repo.updateJobStatus(cancelled, 'cancelled');
+      await controller.refresh();
+      return open;
+    });
+    expect(id, isNotNull);
+    await tester.pumpWidget(MaterialApp(
+      home: PixPage(controller: controller, initialJobId: id)));
+    await advance(tester);
+    expect(find.text('70,00'), findsOneWidget);
+    expect(find.textContaining('Saldo em aberto'), findsOneWidget);
+    expect(find.textContaining('Quitado', skipOffstage: false), findsNothing);
+    expect(find.textContaining('Cancelado', skipOffstage: false), findsNothing);
+    await tester.pumpWidget(MaterialApp(
+      home: FinanceEntryPage(controller: controller, initialJobId: id)));
+    await advance(tester);
+    expect(find.textContaining('Quitado', skipOffstage: false), findsWidgets);
+    expect(find.textContaining('Cancelado', skipOffstage: false), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 }

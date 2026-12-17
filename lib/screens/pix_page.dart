@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../app/app_controller.dart';
-import '../core/pix/pix_payload.dart';
 import '../core/utils/money.dart';
 import 'common.dart';
 import 'proofs_page.dart';
@@ -96,22 +95,15 @@ class _PixPageState extends State<PixPage> {
       showMessage(context, 'Informe um valor positivo, como 50,00.');
       return;
     }
-    String code;
+    setState(() {
+      creating = true;
+      payload = null;
+    });
     try {
-      code = PixPayload.generate(
+      final code = await widget.controller.repository.generatePix(
         key: keyInput.text, merchantName: nameInput.text,
-        city: cityInput.text, amountCents: amount,
+        city: cityInput.text, amountCents: amount, jobId: selectedJobId,
       );
-    } catch (error) {
-      showMessage(context, friendlyError(error));
-      return;
-    }
-    setState(() => creating = true);
-    try {
-      final repo = widget.controller.repository;
-      await repo.setSetting('pix_key', keyInput.text);
-      await repo.setSetting('pix_name', nameInput.text);
-      await repo.setSetting('pix_city', cityInput.text);
       if (mounted) {
         setState(() {
           payload = code;
@@ -128,6 +120,9 @@ class _PixPageState extends State<PixPage> {
   @override
   Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme;
+    final eligible = widget.controller.jobs.where((job) => job.outstandingCents > 0);
+    final current = eligible.where((job) => job.id == selectedJobId).firstOrNull;
+    final unavailable = selectedJobId != null && current == null;
     return Scaffold(
       appBar: AppBar(title: const Text('Cobrança Pix')),
       body: ListView(
@@ -154,11 +149,15 @@ class _PixPageState extends State<PixPage> {
               subtitle: Text(keyInput.text,
                   maxLines: 1, overflow: TextOverflow.ellipsis),
               trailing: TextButton(
-                onPressed: () => setState(() => editingPix = true),
+                onPressed: creating ? null : () => setState(() {
+                  editingPix = true;
+                  payload = null;
+                }),
                 child: const Text('Editar')),
             )),
           if (editingPix) ...[
           TextField(
+            enabled: !creating,
             controller: keyInput,
             decoration: const InputDecoration(
               labelText: 'Sua chave Pix *',
@@ -175,6 +174,7 @@ class _PixPageState extends State<PixPage> {
           ),
           const SizedBox(height: 11),
           TextField(
+            enabled: !creating,
             controller: nameInput,
             decoration: const InputDecoration(
               labelText: 'Nome do recebedor *',
@@ -183,6 +183,7 @@ class _PixPageState extends State<PixPage> {
           ),
           const SizedBox(height: 11),
           TextField(
+            enabled: !creating,
             controller: cityInput,
             decoration: const InputDecoration(
               labelText: 'Cidade *',
@@ -193,7 +194,7 @@ class _PixPageState extends State<PixPage> {
           ],
           const SizedBox(height: 12),
           DropdownButtonFormField<int?>(
-            initialValue: selectedJobId,
+            initialValue: unavailable ? null : selectedJobId,
             isExpanded: true,
             decoration: const InputDecoration(
               labelText: 'Pedido (opcional)',
@@ -203,32 +204,36 @@ class _PixPageState extends State<PixPage> {
                 title: 'Vincular cobrança a um pedido',
                 message: 'Selecione um pedido para preencher o valor '
                     'com o saldo que falta receber. Você pode alterar '
-                    'o valor antes de gerar o Pix. '
+                    'o valor para cobrar apenas uma parte. '
                     'Cobrança livre não vincula um pedido.',
               )),
             items: [
               const DropdownMenuItem<int?>(
                 value: null, child: Text('Cobrança livre')),
-              for (final job in widget.controller.jobs)
+              for (final job in eligible)
                 DropdownMenuItem<int?>(
                   value: job.id, child: Text('${job.clientName}: ${job.title}',
                     overflow: TextOverflow.ellipsis)),
             ],
-            onChanged: _chooseJob,
+            onChanged: creating ? null : _chooseJob,
           ),
           const SizedBox(height: 11),
           TextField(
+            enabled: !creating,
             controller: valueInput,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
-              labelText: 'Valor (opcional)',
+            decoration: InputDecoration(
+              labelText: selectedJobId == null ? 'Valor (opcional)' : 'Valor a cobrar *',
+              helperText: current == null ? null :
+                  'Saldo em aberto: ${Money.format(current.outstandingCents)}',
+              errorText: unavailable ? 'Pedido indisponível. Escolha outro pedido.' : null,
               hintText: 'Ex.: 150,00',
-              prefixIcon: Icon(Icons.payments_outlined)),
+              prefixIcon: const Icon(Icons.payments_outlined)),
             onChanged: (_) => setState(() => payload = null),
           ),
           const SizedBox(height: 15),
           FilledButton.icon(
-            onPressed: creating ? null : _generate,
+            onPressed: creating || unavailable ? null : _generate,
             icon: const Icon(Icons.qr_code_2),
             label: const Text('Gerar QR Pix e Copia e Cola'),
           ),
