@@ -7,7 +7,9 @@ import 'common.dart';
 
 class FinanceEntryPage extends StatefulWidget {
   const FinanceEntryPage({
-    super.key, required this.controller, this.initialJobId,
+    super.key,
+    required this.controller,
+    this.initialJobId,
   });
   final AppController controller;
   final int? initialJobId;
@@ -47,7 +49,11 @@ class _FinanceEntryPageState extends State<FinanceEntryPage> {
     setState(() => busy = true);
     try {
       await widget.controller.addEntry(
-          type, cents, note.text, jobId: type == 'expense' ? jobId : null);
+        type,
+        cents,
+        note.text,
+        jobId: type == 'expense' ? jobId : null,
+      );
       if (mounted) Navigator.pop(context, true);
     } catch (error) {
       if (mounted) {
@@ -63,24 +69,32 @@ class _FinanceEntryPageState extends State<FinanceEntryPage> {
     body: ListView(
       padding: const EdgeInsets.all(19),
       children: [
-        Text('Tipo de movimentação',
-          style: Theme.of(context).textTheme.titleMedium),
+        Text(
+          'Tipo de movimentação',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
         const SizedBox(height: 12),
-        SegmentedButton<String>(
-          segments: const [
-            ButtonSegment(
-              value: 'income', label: Text('Receita'),
-              icon: Icon(Icons.south_west)),
-            ButtonSegment(
-              value: 'expense', label: Text('Despesa'),
-              icon: Icon(Icons.north_east)),
-          ],
-          selected: {type},
-          onSelectionChanged: (selected) =>
-              setState(() {
-                type = selected.first;
-                if (type == 'income') jobId = null;
-              }),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: SegmentedButton<String>(
+            segments: const [
+              ButtonSegment(
+                value: 'income',
+                label: Text('Receita'),
+                icon: Icon(Icons.south_west),
+              ),
+              ButtonSegment(
+                value: 'expense',
+                label: Text('Despesa'),
+                icon: Icon(Icons.north_east),
+              ),
+            ],
+            selected: {type},
+            onSelectionChanged: (selected) => setState(() {
+              type = selected.first;
+              if (type == 'income') jobId = null;
+            }),
+          ),
         ),
         const SizedBox(height: 20),
         TextField(
@@ -89,7 +103,8 @@ class _FinanceEntryPageState extends State<FinanceEntryPage> {
           decoration: const InputDecoration(
             labelText: r'Valor (R$) *',
             hintText: '150,00',
-            prefixIcon: Icon(Icons.payments_outlined)),
+            prefixIcon: Icon(Icons.payments_outlined),
+          ),
         ),
         const SizedBox(height: 13),
         TextField(
@@ -98,35 +113,52 @@ class _FinanceEntryPageState extends State<FinanceEntryPage> {
           decoration: const InputDecoration(
             labelText: 'Descrição / motivo',
             hintText: 'Ex.: Material, mão de obra, adiantamento...',
-            prefixIcon: Icon(Icons.notes_outlined)),
+            prefixIcon: Icon(Icons.notes_outlined),
+          ),
         ),
         const SizedBox(height: 12),
         if (type == 'expense') ...[
           DropdownButtonFormField<int?>(
             key: ValueKey('expense-order-$jobId'),
-            initialValue: widget.controller.jobs.any(
-                (job) => job.id == jobId && job.status != 'cancelled') ? jobId : null,
+            initialValue:
+                widget.controller.jobs.any(
+                  (job) => job.id == jobId && job.status != 'cancelled',
+                )
+                ? jobId
+                : null,
             isExpanded: true,
             decoration: const InputDecoration(
               labelText: 'Vincular gasto a um pedido (opcional)',
               prefixIcon: Icon(Icons.assignment_outlined),
             ),
             items: [
-              const DropdownMenuItem<int?>(value: null,
-                child: Text('Despesa geral do negócio')),
-              for (final job in widget.controller.jobs.where((j) => j.status != 'cancelled'))
-                DropdownMenuItem<int?>(value: job.id,
-                  child: Text('${job.clientName} · ${job.title}',
-                    overflow: TextOverflow.ellipsis)),
+              const DropdownMenuItem<int?>(
+                value: null,
+                child: Text('Despesa geral do negócio'),
+              ),
+              for (final job in widget.controller.jobs.where(
+                (j) => j.status != 'cancelled',
+              ))
+                DropdownMenuItem<int?>(
+                  value: job.id,
+                  child: Text(
+                    '${job.clientName} · ${job.title}',
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
             ],
             onChanged: (id) => setState(() => jobId = id),
           ),
           const SizedBox(height: 9),
-          const Text('O gasto vinculado reduz o lucro estimado do pedido. '
-              'Não altera o preço combinado com o cliente.'),
+          const Text(
+            'O gasto vinculado reduz o lucro estimado do pedido. '
+            'Não altera o preço combinado com o cliente.',
+          ),
         ] else
-          const Text('Receita geral não quita um pedido. '
-              'Para registrar pagamento do cliente, abra o pedido e toque em Receber.'),
+          const Text(
+            'Receita geral não quita um pedido. '
+            'Para registrar pagamento do cliente, abra o pedido e toque em Receber.',
+          ),
         const SizedBox(height: 20),
         FilledButton.icon(
           onPressed: busy ? null : save,
@@ -140,7 +172,9 @@ class _FinanceEntryPageState extends State<FinanceEntryPage> {
 
 class VoidEntryPage extends StatefulWidget {
   const VoidEntryPage({
-    super.key, required this.controller, required this.entry,
+    super.key,
+    required this.controller,
+    required this.entry,
   });
   final AppController controller;
   final FinanceEntry entry;
@@ -179,22 +213,30 @@ class _VoidEntryPageState extends State<VoidEntryPage> {
     body: ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        Card(child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Valor registrado',
-                style: Theme.of(context).textTheme.bodySmall),
-              Text(Money.format(widget.entry.amountCents),
-                style: Theme.of(context).textTheme.headlineSmall),
-              const SizedBox(height: 9),
-              const Text('O lançamento não será apagado. '
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Valor registrado',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                Text(
+                  Money.format(widget.entry.amountCents),
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+                const SizedBox(height: 9),
+                const Text(
+                  'O lançamento não será apagado. '
                   'Ficará marcado como estornado e fora dos totais, '
-                  'preservando o histórico.'),
-            ],
+                  'preservando o histórico.',
+                ),
+              ],
+            ),
           ),
-        )),
+        ),
         const SizedBox(height: 17),
         TextField(
           controller: reason,
@@ -202,7 +244,8 @@ class _VoidEntryPageState extends State<VoidEntryPage> {
           decoration: const InputDecoration(
             labelText: 'Motivo do estorno *',
             hintText: 'Ex.: Valor registrado incorretamente',
-            prefixIcon: Icon(Icons.notes_outlined)),
+            prefixIcon: Icon(Icons.notes_outlined),
+          ),
         ),
         const SizedBox(height: 18),
         FilledButton.icon(

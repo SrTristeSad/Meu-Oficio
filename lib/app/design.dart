@@ -20,19 +20,25 @@ class OfDesign {
       surface: light ? paper : const Color(0xFF121D1B),
       onSurface: light ? ink : const Color(0xFFF3F4EC),
     );
-    final textTheme = Typography.material2021().black.apply(
-      bodyColor: scheme.onSurface,
-      displayColor: scheme.onSurface,
-    );
+    final textTheme =
+        (light
+                ? Typography.material2021().black
+                : Typography.material2021().white)
+            .apply(bodyColor: scheme.onSurface, displayColor: scheme.onSurface);
     return ThemeData(
       useMaterial3: true,
+      materialTapTargetSize: MaterialTapTargetSize.padded,
       colorScheme: scheme,
       scaffoldBackgroundColor: scheme.surface,
       textTheme: textTheme.copyWith(
         headlineSmall: textTheme.headlineSmall?.copyWith(
-          fontWeight: FontWeight.w800, letterSpacing: -.7),
+          fontWeight: FontWeight.w800,
+          letterSpacing: -.7,
+        ),
         titleLarge: textTheme.titleLarge?.copyWith(
-          fontWeight: FontWeight.w800, letterSpacing: -.3),
+          fontWeight: FontWeight.w800,
+          letterSpacing: -.3,
+        ),
       ),
       appBarTheme: AppBarTheme(
         backgroundColor: scheme.surface,
@@ -41,14 +47,15 @@ class OfDesign {
         toolbarHeight: 70,
         titleTextStyle: TextStyle(
           color: scheme.onSurface,
-          fontSize: 22, fontWeight: FontWeight.w800),
+          fontSize: 22,
+          fontWeight: FontWeight.w800,
+        ),
       ),
       cardTheme: CardThemeData(
         margin: const EdgeInsets.symmetric(vertical: 5),
         elevation: 0,
         color: light ? Colors.white : const Color(0xFF202E2B),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -56,28 +63,37 @@ class OfDesign {
         labelStyle: TextStyle(color: scheme.onSurfaceVariant),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(17),
-          borderSide: BorderSide.none),
+          borderSide: BorderSide.none,
+        ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(17),
-          borderSide: BorderSide.none),
+          borderSide: BorderSide.none,
+        ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(17),
-          borderSide: BorderSide(color: scheme.primary, width: 1.5)),
+          borderSide: BorderSide(color: scheme.primary, width: 1.5),
+        ),
         contentPadding: const EdgeInsets.symmetric(
-          vertical: 17, horizontal: 15),
+          vertical: 17,
+          horizontal: 15,
+        ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size(0, 48),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14))),
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size(0, 47),
+          minimumSize: const Size(0, 48),
           side: BorderSide(color: scheme.outlineVariant),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14))),
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
       ),
       navigationBarTheme: NavigationBarThemeData(
         height: 76,
@@ -87,13 +103,17 @@ class OfDesign {
         indicatorColor: light
             ? const Color(0xFFDDEDE4)
             : const Color(0xFF28574E),
-        labelTextStyle: WidgetStateProperty.resolveWith((states) =>
-          TextStyle(
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => TextStyle(
             color: states.contains(WidgetState.selected)
-                ? scheme.primary : scheme.onSurfaceVariant,
+                ? scheme.primary
+                : scheme.onSurfaceVariant,
             fontSize: 11.5,
             fontWeight: states.contains(WidgetState.selected)
-                ? FontWeight.w800 : FontWeight.w500)),
+                ? FontWeight.w800
+                : FontWeight.w500,
+          ),
+        ),
       ),
     );
   }

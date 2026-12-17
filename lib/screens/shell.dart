@@ -55,9 +55,15 @@ class _AppShellState extends State<AppShell> {
     if (!widget.controller.ownerOnboarded) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
-          Navigator.push(context, MaterialPageRoute<bool>(
-            builder: (_) => OwnerProfilePage(
-              controller: widget.controller, firstRun: true)));
+          Navigator.push(
+            context,
+            MaterialPageRoute<bool>(
+              builder: (_) => OwnerProfilePage(
+                controller: widget.controller,
+                firstRun: true,
+              ),
+            ),
+          );
         }
       });
     }
@@ -72,18 +78,22 @@ class _AppShellState extends State<AppShell> {
       context: context,
       builder: (dialog) => AlertDialog(
         title: const Text('Sair do Meu Ofício?'),
+        scrollable: true,
         content: const Text('Seus dados já salvos continuarão no aparelho.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false),
-              child: const Text('Continuar trabalhando')),
-          FilledButton(onPressed: () => Navigator.pop(dialog, true),
-              child: const Text('Sair')),
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: const Text('Continuar trabalhando'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: const Text('Sair'),
+          ),
         ],
       ),
     );
     if (exit == true) SystemNavigator.pop();
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -92,51 +102,73 @@ class _AppShellState extends State<AppShell> {
     final controller = widget.controller;
 
     return AnimatedBuilder(
-        animation: controller,
-        builder: (context, _) => PopScope(
-          canPop: false,
-          onPopInvokedWithResult: (didPop, result) {
-            if (!didPop) _handleBack();
-          },
-          child: Scaffold(
+      animation: controller,
+      builder: (context, _) => PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, result) {
+          if (!didPop) _handleBack();
+        },
+        child: Scaffold(
           appBar: AppBar(
             titleSpacing: 20,
-            title: Row(children: [
-              Container(
-                width: 38, height: 38,
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primary,
-                  borderRadius: BorderRadius.circular(12)),
-                child: const Center(child: Text('M',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w900,
-                    fontSize: 23, color: Colors.white))),
-              ),
-              const SizedBox(width: 10),
-              Flexible(child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('MEU OFÍCIO', maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: Theme.of(context).colorScheme.primary,
-                      letterSpacing: 1.45,
-                      fontWeight: FontWeight.w900)),
-                  const SizedBox(height: 1),
-                  Text(labels[tab], maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w900)),
-                ],
-              )),
-            ]),
+            title: Row(
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.primary,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Center(
+                    child: Text(
+                      'M',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 23,
+                        color: Theme.of(context).colorScheme.onPrimary,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'MEU OFÍCIO',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: Theme.of(context).colorScheme.primary,
+                          letterSpacing: 1.45,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 1),
+                      Text(
+                        labels[tab],
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w900),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
             actions: [
               IconButton(
                 tooltip: 'Alternar aparência',
                 onPressed: widget.onToggleTheme,
-                icon: Icon(brightness == Brightness.dark
-                    ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
+                icon: Icon(
+                  brightness == Brightness.dark
+                      ? Icons.light_mode_outlined
+                      : Icons.dark_mode_outlined,
+                ),
               ),
               const SizedBox(width: 8),
             ],
@@ -144,15 +176,22 @@ class _AppShellState extends State<AppShell> {
           body: IndexedStack(
             index: tab,
             children: [
-              HomePage(controller: controller, navigateTo: _selectTab,
-                  openOrders: _openOrders),
+              HomePage(
+                controller: controller,
+                navigateTo: _selectTab,
+                openOrders: _openOrders,
+              ),
               if (_openedTabs.contains(1))
                 ClientsPage(controller: controller)
               else
                 const SizedBox.shrink(),
               if (_openedTabs.contains(2))
-                ServicesPage(key: ValueKey(orderRequest), controller: controller,
-                    initialFilter: orderFilter, initialJobId: focusedJob)
+                ServicesPage(
+                  key: ValueKey(orderRequest),
+                  controller: controller,
+                  initialFilter: orderFilter,
+                  initialJobId: focusedJob,
+                )
               else
                 const SizedBox.shrink(),
               if (_openedTabs.contains(3))
@@ -168,29 +207,41 @@ class _AppShellState extends State<AppShell> {
           bottomNavigationBar: NavigationBar(
             selectedIndex: tab,
             onDestinationSelected: _selectTab,
-            labelBehavior: MediaQuery.sizeOf(context).width < 410
+            labelBehavior:
+                MediaQuery.sizeOf(context).width < 410 ||
+                    MediaQuery.textScalerOf(context).scale(12) > 15
                 ? NavigationDestinationLabelBehavior.onlyShowSelected
                 : NavigationDestinationLabelBehavior.alwaysShow,
             destinations: const [
               NavigationDestination(
-                  icon: Icon(Icons.home_outlined),
-                  selectedIcon: Icon(Icons.home), label: 'Início'),
+                icon: Icon(Icons.home_outlined),
+                selectedIcon: Icon(Icons.home),
+                label: 'Início',
+              ),
               NavigationDestination(
-                  icon: Icon(Icons.people_outline),
-                  selectedIcon: Icon(Icons.people), label: 'Clientes'),
+                icon: Icon(Icons.people_outline),
+                selectedIcon: Icon(Icons.people),
+                label: 'Clientes',
+              ),
               NavigationDestination(
-                  icon: Icon(Icons.work_outline),
-                  selectedIcon: Icon(Icons.work), label: 'Pedidos'),
+                icon: Icon(Icons.work_outline),
+                selectedIcon: Icon(Icons.work),
+                label: 'Pedidos',
+              ),
               NavigationDestination(
-                  icon: Icon(Icons.account_balance_wallet_outlined),
-                  selectedIcon: Icon(Icons.account_balance_wallet),
-                  label: 'Finanças'),
+                icon: Icon(Icons.account_balance_wallet_outlined),
+                selectedIcon: Icon(Icons.account_balance_wallet),
+                label: 'Finanças',
+              ),
               NavigationDestination(
-                  icon: Icon(Icons.grid_view_outlined),
-                  selectedIcon: Icon(Icons.grid_view), label: 'Mais'),
+                icon: Icon(Icons.grid_view_outlined),
+                selectedIcon: Icon(Icons.grid_view),
+                label: 'Mais',
+              ),
             ],
           ),
-        )),
+        ),
+      ),
     );
   }
 }

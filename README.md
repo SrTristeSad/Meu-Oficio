@@ -213,3 +213,20 @@ Para validar no Android: configure a senha de tela, ative o bloqueio,
 saia e retorne ao app, cancele e confirme a autenticação, verifique a
 captura de tela, reinicie o processo e teste a desativação. Confira também
 a exportação/restauração do backup e o compartilhamento dos PDFs.
+
+## Revisão final de experiência e acessibilidade
+
+O menu Mais agrupa ferramentas de trabalho, dados e extensões. As telas
+de início, clientes, pedidos, materiais e finanças reorganizam controles
+quando a tela é estreita ou o tamanho de fonte do Android aumenta.
+Os lançamentos e materiais mantêm os valores no texto do cartão para
+evitar competir por espaço com os botões de ação. O gráfico financeiro
+inclui a descrição dos recebimentos e despesas por período na árvore
+de acessibilidade. As mensagens do canal Android não exibem caminhos
+privados nem mensagens técnicas brutas. Os dados Pix são carregados
+antes de liberar o formulário, com possibilidade de tentar novamente.
+
+Testes de widget cobrem dimensões de 320 dp, texto ampliado a 200%,
+tema escuro, navegação, dados não vazios e valores longos. Esses testes
+não substituem a verificação em um aparelho real com TalkBack, teclado,
+tamanho de fonte do sistema, modo escuro e Android SDK 36.

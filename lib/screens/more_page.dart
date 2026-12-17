@@ -22,113 +22,128 @@ class MorePage extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 8, 18, 30),
       children: [
-        Container(
-          padding: const EdgeInsets.fromLTRB(22, 23, 22, 23),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFF172D2C), Color(0xFF235D55)]),
-            borderRadius: BorderRadius.circular(26),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('CAIXA DE FERRAMENTAS',
-                style: TextStyle(
-                  color: Color(0xFFA2E5D0), fontSize: 11,
-                  fontWeight: FontWeight.bold, letterSpacing: 2.1)),
-              const SizedBox(height: 10),
-              Text('Tudo para o seu trabalho.',
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  color: Colors.white, fontWeight: FontWeight.w900)),
-              const SizedBox(height: 7),
-              const Text('Documentos, cobranças e seus dados.',
-                style: TextStyle(color: Color(0xFFD5EAE1))),
-            ],
-          ),
-        ),
-        const SizedBox(height: 17),
         InkWell(
-          onTap: () => Navigator.push(context, MaterialPageRoute<void>(
-              builder: (_) => OwnerProfilePage(controller: controller))),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) => OwnerProfilePage(controller: controller),
+            ),
+          ),
           borderRadius: BorderRadius.circular(20),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 10),
-            child: Row(children: [
-              CustomerAvatar(name: controller.ownerName,
-                emoji: controller.ownerAvatar,
-                photoBase64: controller.ownerPhotoBase64, radius: 28),
-              const SizedBox(width: 13),
-              Expanded(child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(controller.ownerName.isEmpty
-                      ? 'Meu perfil profissional'
-                      : controller.ownerName,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800)),
-                  const Text('Profissão, CNPJ, nome e foto'),
-                ],
-              )),
-              const Icon(Icons.arrow_outward),
-            ]),
+            child: Row(
+              children: [
+                CustomerAvatar(
+                  name: controller.ownerName,
+                  emoji: controller.ownerAvatar,
+                  photoBase64: controller.ownerPhotoBase64,
+                  radius: 28,
+                ),
+                const SizedBox(width: 13),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        controller.ownerName.isEmpty
+                            ? 'Meu perfil profissional'
+                            : controller.ownerName,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const Text('Profissão, CNPJ, nome e foto'),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.arrow_outward),
+              ],
+            ),
           ),
         ),
-        const SizedBox(height: 11),
-        _ToolCard(
-          icon: Icons.extension_outlined,
-          tint: const Color(0xFF655CB5),
-          title: 'Plugins gratuitos',
-          description: 'Ativar ferramentas extras e gerenciar permissões',
-          onTap: () => Navigator.push(context, MaterialPageRoute<void>(
-            builder: (_) => PluginsPage(controller: controller))),
-        ),
-        const SizedBox(height: 11),
-        _ToolCard(
-          icon: Icons.palette_outlined,
-          tint: const Color(0xFF855AB5),
-          title: 'Personalizar documentos',
-          description: 'Modelos, cores, logotipo e prévia dos PDFs',
-          onTap: () => Navigator.push(context, MaterialPageRoute<void>(
-            builder: (_) => DocumentAppearancePage(controller: controller))),
-        ),
-        const SizedBox(height: 11),
-        _ToolCard(
-          icon: Icons.picture_as_pdf_rounded,
-          tint: const Color(0xFFE88B58),
-          title: 'Documentos e relatórios',
-          description: 'Orçamentos, recibos e PDF financeiro',
-          onTap: () => Navigator.push(context, MaterialPageRoute<void>(
-            builder: (_) => DocumentsPage(controller: controller))),
-        ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 18),
+        Text('Trabalho', style: theme.textTheme.titleMedium),
+        const SizedBox(height: 8),
         _ToolCard(
           icon: Icons.qr_code_2_rounded,
           tint: const Color(0xFF31A896),
           title: 'Pix e comprovantes',
           description: 'Cobrar pela sua chave e guardar anexos',
-          onTap: () => Navigator.push(context, MaterialPageRoute<void>(
-            builder: (_) => PixPage(controller: controller))),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) => PixPage(controller: controller),
+            ),
+          ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
+        _ToolCard(
+          icon: Icons.picture_as_pdf_rounded,
+          tint: const Color(0xFFE88B58),
+          title: 'Documentos e relatórios',
+          description: 'Orçamentos, recibos e PDF financeiro',
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) => DocumentsPage(controller: controller),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        _ToolCard(
+          icon: Icons.palette_outlined,
+          tint: const Color(0xFF855AB5),
+          title: 'Personalizar documentos',
+          description: 'Modelos, cores, logotipo e prévia dos PDFs',
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) => DocumentAppearancePage(controller: controller),
+            ),
+          ),
+        ),
+        const SizedBox(height: 18),
+        Text('Seus dados', style: theme.textTheme.titleMedium),
+        const SizedBox(height: 8),
         _ToolCard(
           icon: Icons.cloud_upload_outlined,
           tint: const Color(0xFF5B7DA4),
           title: 'Backup e restauração',
           description: 'Cópia criptografada, aparelho ou Drive',
-          onTap: () => Navigator.push(context, MaterialPageRoute<void>(
-            builder: (_) => BackupPage(controller: controller))),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) => BackupPage(controller: controller),
+            ),
+          ),
         ),
-
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         _ToolCard(
           icon: Icons.security_outlined,
           tint: const Color(0xFF477B70),
           title: 'Segurança e privacidade',
           description: 'Bloqueio do aplicativo e informações sobre seus dados',
-          onTap: () => Navigator.push(context, MaterialPageRoute<void>(
-            builder: (_) => const PrivacyPage())),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(builder: (_) => const PrivacyPage()),
+          ),
         ),
-
+        const SizedBox(height: 18),
+        Text('Extensões', style: theme.textTheme.titleMedium),
+        const SizedBox(height: 8),
+        _ToolCard(
+          icon: Icons.extension_outlined,
+          tint: const Color(0xFF655CB5),
+          title: 'Plugins gratuitos',
+          description: 'Ativar ferramentas extras e gerenciar permissões',
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) => PluginsPage(controller: controller),
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -136,8 +151,11 @@ class MorePage extends StatelessWidget {
 
 class _ToolCard extends StatelessWidget {
   const _ToolCard({
-    required this.icon, required this.tint, required this.title,
-    required this.description, required this.onTap,
+    required this.icon,
+    required this.tint,
+    required this.title,
+    required this.description,
+    required this.onTap,
   });
   final IconData icon;
   final Color tint;
@@ -152,29 +170,40 @@ class _ToolCard extends StatelessWidget {
       color: theme.colorScheme.surfaceContainerLow,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
-        onTap: onTap, borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(15, 18, 15, 18),
-          child: Row(children: [
-            Container(
-              width: 54, height: 54,
-              decoration: BoxDecoration(
-                color: tint.withAlpha(32),
-                borderRadius: BorderRadius.circular(17)),
-              child: Icon(icon, color: tint, size: 27)),
-            const SizedBox(width: 14),
-            Expanded(child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800)),
-                const SizedBox(height: 4),
-                Text(description, style: theme.textTheme.bodySmall),
-              ],
-            )),
-            const Icon(Icons.arrow_outward, size: 19),
-          ]),
+          child: Row(
+            children: [
+              Container(
+                width: 54,
+                height: 54,
+                decoration: BoxDecoration(
+                  color: tint.withAlpha(32),
+                  borderRadius: BorderRadius.circular(17),
+                ),
+                child: Icon(icon, color: theme.colorScheme.onSurface, size: 27),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(description, style: theme.textTheme.bodySmall),
+                  ],
+                ),
+              ),
+              const Icon(Icons.arrow_outward, size: 19),
+            ],
+          ),
         ),
       ),
     );
