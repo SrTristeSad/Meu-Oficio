@@ -39,7 +39,8 @@ no esquema SQLite, na criptografia, no formato de backup ou no Pix.
   e teclado; os testes Flutter não substituem esses testes Android.
 - [ ] Publicar a política de privacidade com contato verdadeiro; revisar
   formulário Segurança de dados de acordo com a configuração de Drive.
-- [ ] Finalizar material gráfico e ficha.
+- [x] Preparar ícone, imagem promocional e ficha PT-BR em store/pt-BR.
+- [ ] Validar/substituir as prévias de tela com capturas do Android real.
 - [ ] Enviar ao teste interno/fechado e corrigir regressões, antes de pedir
   acesso à produção e definir versão estável.
 

@@ -84,8 +84,10 @@ Pendências na conta Play Console:
 - [ ] Identidade e contato verdadeiro do desenvolvedor.
 - [ ] Política pública de privacidade em página web acessível sem login
   (texto inicial em PRIVACIDADE.md; informar contato real).
-- [ ] Ícone da loja 512x512, imagem promocional 1024x500 e capturas reais
-  do aplicativo, sem dados pessoais reais. O ícone Android está no repositório.
+- [x] Ícone da loja 512x512, imagem promocional 1024x500 e ficha PT-BR
+  preparados em [store/pt-BR](../store/pt-BR/README.md).
+- [ ] Validar/substituir as quatro prévias Flutter por capturas reais do
+  aplicativo instalado em Android, sem dados pessoais reais.
 - [ ] Segurança de dados: declarar conforme o comportamento **do build enviado**.
   Revisar dados de clientes, identidade, fotos, comprovantes e finanças locais,
   exportações voluntárias e Drive opcional, inclusive o SDK de autenticação.
