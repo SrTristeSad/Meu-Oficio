@@ -188,3 +188,24 @@ O carregamento inicial ainda mantém os registros textuais e os lançamentos
 financeiros em memória, para preservar os relatórios e a pesquisa offline.
 A paginação SQL completa e a migração de anexos para arquivos próprios são
 melhorias futuras. O limite de backup permanece em 64 MiB.
+
+## Segurança e privacidade
+
+Em Mais > Segurança e privacidade, o bloqueio opcional utiliza o PIN,
+padrão ou senha do próprio Android. Quando ativo, exige confirmação na
+abertura e após o retorno do segundo plano, oculta telas e diálogos,
+e solicita ao Android a proteção contra capturas de tela. O bloqueio
+pode ser desativado apenas após confirmação da credencial do aparelho.
+
+A cópia automática dos dados privados pelo Android foi desabilitada.
+Exporte um backup .oficio cifrado antes de trocar de celular ou limpar
+os dados. O banco SQLite não possui criptografia independente e os PDFs
+públicos e arquivos compartilhados não são protegidos pelo bloqueio.
+
+A política em docs/PRIVACIDADE.md ainda precisa de endereço público e
+contato do responsável antes da publicação na Google Play.
+
+Para validar no Android: configure a senha de tela, ative o bloqueio,
+saia e retorne ao app, cancele e confirme a autenticação, verifique a
+captura de tela, reinicie o processo e teste a desativação. Confira também
+a exportação/restauração do backup e o compartilhamento dos PDFs.

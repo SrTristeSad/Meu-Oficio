@@ -6,6 +6,8 @@ import 'app/design.dart';
 import 'data/app_database.dart';
 import 'data/management_repository.dart';
 import 'screens/shell.dart';
+import 'core/privacy/device_lock.dart';
+import 'screens/privacy_gate.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,10 +23,18 @@ class MeuOficioBootstrap extends StatefulWidget {
 
 class _MeuOficioBootstrapState extends State<MeuOficioBootstrap> {
   late final Future<AppController> controller = _initialize();
+  final lock = DeviceLockController(const AndroidDeviceLock());
+  @override
+  void initState() {
+    super.initState();
+    lock.initialize();
+  }
+
   final ValueNotifier<ThemeMode> themeMode = ValueNotifier(ThemeMode.system);
 
   @override
   void dispose() {
+    lock.dispose();
     themeMode.dispose();
     super.dispose();
   }
@@ -53,6 +63,8 @@ class _MeuOficioBootstrapState extends State<MeuOficioBootstrap> {
       builder: (context, currentMode, _) => FutureBuilder<AppController>(
         future: controller,
         builder: (context, snapshot) => MaterialApp(
+          builder: (context, child) => PrivacyGate(controller: lock,
+              child: child ?? const SizedBox.shrink()),
           debugShowCheckedModeBanner: false,
           title: 'Meu Ofício',
           theme: OfDesign.theme(Brightness.light),
@@ -74,8 +86,7 @@ class _MeuOficioBootstrapState extends State<MeuOficioBootstrap> {
                     padding: const EdgeInsets.all(24),
                     child: Text(
                       'Não foi possível abrir os dados locais. '
-                      'Nenhum registro foi apagado.\n\n'
-                      '${snapshot.error}',
+                      'Nenhum registro foi apagado. Feche e abra novamente o aplicativo.',
                       textAlign: TextAlign.center,
                     ),
                   ),

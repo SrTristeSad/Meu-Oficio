@@ -8,6 +8,7 @@ import 'pix_page.dart';
 import 'profile_page.dart';
 import 'plugins_page.dart';
 import 'avatar_widgets.dart';
+import 'privacy_page.dart';
 
 /// Only functional destinations appear here. Local device synchronization
 /// is deliberately kept out of the core UI and will be an optional plugin.
@@ -116,6 +117,16 @@ class MorePage extends StatelessWidget {
           description: 'Cópia criptografada, aparelho ou Drive',
           onTap: () => Navigator.push(context, MaterialPageRoute<void>(
             builder: (_) => BackupPage(controller: controller))),
+        ),
+
+        const SizedBox(height: 10),
+        _ToolCard(
+          icon: Icons.security_outlined,
+          tint: const Color(0xFF477B70),
+          title: 'Segurança e privacidade',
+          description: 'Bloqueio do aplicativo e informações sobre seus dados',
+          onTap: () => Navigator.push(context, MaterialPageRoute<void>(
+            builder: (_) => const PrivacyPage())),
         ),
 
       ],

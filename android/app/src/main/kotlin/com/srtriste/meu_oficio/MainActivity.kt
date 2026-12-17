@@ -1,6 +1,11 @@
 package com.srtriste.meu_oficio
 
 import android.Manifest
+import android.app.Activity
+import android.app.KeyguardManager
+import android.content.Context
+import android.os.Bundle
+import android.view.WindowManager
 import android.content.ClipData
 import android.content.ContentValues
 import android.content.Intent
@@ -26,8 +31,101 @@ class MainActivity : FlutterActivity() {
     private val io = Executors.newSingleThreadExecutor()
     private var pendingPermission: Pair<MethodCall, MethodChannel.Result>? = null
 
+    private val securityChannel = "com.srtriste.meu_oficio/device_lock"
+    private val credentialRequest = 8137
+    private data class CredentialOperation(
+        val enable: Boolean?, val result: MethodChannel.Result
+    )
+    private var pendingCredential: CredentialOperation? = null
+    private val lockPrefs by lazy {
+        getSharedPreferences("oficio_device_protection", Context.MODE_PRIVATE)
+    }
+    private val keyguard by lazy {
+        getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+    }
+
+    private fun lockEnabled() = lockPrefs.getBoolean("enabled", false)
+
+    private fun applyPrivacyFlag() {
+        if (lockEnabled()) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // Apply before the first Flutter frame, including after process death.
+        super.onCreate(savedInstanceState)
+        applyPrivacyFlag()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun confirmCredential(enable: Boolean?, result: MethodChannel.Result) {
+        if (pendingCredential != null) {
+            result.error("BUSY", "Confirmação em andamento.", null)
+            return
+        }
+        if (!keyguard.isDeviceSecure) {
+            result.error("NO_DEVICE_LOCK", "Configure PIN, padrão ou senha nas configurações do Android.", null)
+            return
+        }
+        val intent = keyguard.createConfirmDeviceCredentialIntent(
+            "Meu Ofício", "Confirme o bloqueio de tela do aparelho."
+        )
+        if (intent == null) {
+            result.error("NO_DEVICE_LOCK", "Bloqueio de tela indisponível.", null)
+            return
+        }
+        try {
+            pendingCredential = CredentialOperation(enable, result)
+            startActivityForResult(intent, credentialRequest)
+        } catch (e: Exception) {
+            pendingCredential = null
+            result.error("AUTH_ERROR", "Não foi possível abrir o bloqueio de tela.", null)
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != credentialRequest) return
+        val op = pendingCredential ?: return
+        pendingCredential = null
+        if (resultCode != Activity.RESULT_OK) {
+            op.result.success(false)
+            return
+        }
+        if (op.enable != null) {
+            if (!lockPrefs.edit().putBoolean("enabled", op.enable).commit()) {
+                op.result.error("SAVE_ERROR", "Não foi possível salvar a proteção.", null)
+                return
+            }
+            applyPrivacyFlag()
+        }
+        op.result.success(true)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, securityChannel)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "status" -> result.success(mapOf(
+                        "enabled" to lockEnabled(), "secure" to keyguard.isDeviceSecure
+                    ))
+                    "authenticate" -> confirmCredential(null, result)
+                    "setEnabled" -> {
+                        val enabled = call.argument<Boolean>("enabled")
+                        if (enabled == null) {
+                            result.error("INVALID", "Configuração inválida.", null)
+                        } else {
+                            confirmCredential(enabled, result)
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -241,6 +339,8 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        pendingCredential?.result?.success(false)
+        pendingCredential = null
         io.shutdown()
         super.onDestroy()
     }

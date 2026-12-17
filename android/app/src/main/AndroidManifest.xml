@@ -5,6 +5,9 @@
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="28" />
     <application
+        android:allowBackup="false"
+        android:fullBackupContent="@xml/oficio_backup_rules"
+        android:dataExtractionRules="@xml/oficio_data_extraction_rules"
         android:label="Meu Ofício"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
