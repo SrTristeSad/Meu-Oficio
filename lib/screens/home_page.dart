@@ -5,6 +5,7 @@ import '../app/design.dart';
 import '../core/utils/money.dart';
 import 'avatar_widgets.dart';
 import 'common.dart';
+import 'services_page.dart';
 
 /// Focused daily workspace: large typographic balance, cash-flow distinction
 /// and tactile shortcuts. No fictional chart points or decorative fake data.
@@ -13,9 +14,11 @@ class HomePage extends StatefulWidget {
     super.key,
     required this.controller,
     required this.navigateTo,
+    required this.openOrders,
   });
   final AppController controller;
   final ValueChanged<int> navigateTo;
+  final void Function(OrderFilter filter, {int? jobId}) openOrders;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -36,16 +39,11 @@ class _HomePageState extends State<HomePage> {
     final net = received - spent;
     final pending = controller.receivables;
     final active = controller.activeJobs;
-    final waitingPayment = controller.jobs.where((job) =>
-        job.outstandingCents > 0).length;
     final now = DateTime.now();
-    final appointmentsToday = controller.jobs.where((job) {
-      if (job.status != 'open' || job.scheduledAt == null) return false;
-      final day = DateTime.fromMillisecondsSinceEpoch(job.scheduledAt!);
-      return day.year == now.year && day.month == now.month &&
-          day.day == now.day;
-    }).length;
-
+    final waitingPayment = controller.jobs.where(
+        (job) => OrderFilter.pending.matches(job, now)).length;
+    final appointmentsToday = controller.jobs.where(
+        (job) => OrderFilter.today.matches(job, now)).length;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 7, 18, 32),
@@ -217,8 +215,8 @@ class _HomePageState extends State<HomePage> {
           final tiles = <Widget>[
             _ActionTile(label: 'Clientes', icon: Icons.person_add_alt_1_rounded,
                 number: '01', onTap: () => navigateTo(1)),
-            _ActionTile(label: 'Serviços', icon: Icons.build_circle_outlined,
-                number: '02', onTap: () => navigateTo(2)),
+            _ActionTile(label: 'Pedidos', icon: Icons.build_circle_outlined,
+                number: '02', onTap: () => widget.openOrders(OrderFilter.all)),
             _ActionTile(label: 'Finanças', icon: Icons.payments_outlined,
                 number: '03', onTap: () => navigateTo(3)),
           ];
@@ -244,7 +242,7 @@ class _HomePageState extends State<HomePage> {
             style: theme.textTheme.titleLarge?.copyWith(
               fontWeight: FontWeight.w900))),
           TextButton(
-            onPressed: () => navigateTo(2),
+            onPressed: () => widget.openOrders(OrderFilter.all),
             child: const Text('Ver pedidos →')),
         ]),
         if (appointmentsToday > 0)
@@ -253,7 +251,7 @@ class _HomePageState extends State<HomePage> {
             title: Text('$appointmentsToday serviço(s) previsto(s) para hoje'),
             subtitle: const Text('Veja seus compromissos em Pedidos'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => navigateTo(2),
+            onTap: () => widget.openOrders(OrderFilter.today),
           )),
         if (waitingPayment > 0)
           Card(child: ListTile(
@@ -261,12 +259,12 @@ class _HomePageState extends State<HomePage> {
             title: Text('$waitingPayment pedido(s) com pagamento pendente'),
             subtitle: Text('Saldo total: ${Money.format(pending)}'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => navigateTo(2),
+            onTap: () => widget.openOrders(OrderFilter.pending),
           )),
         if (controller.jobs.isEmpty)
           const EmptyMessage(
             icon: Icons.handyman_outlined,
-            title: 'Tudo começa com um serviço.',
+            title: 'Comece pelo primeiro pedido.',
             description: 'Registre o primeiro trabalho. '
               'Os valores exibidos aqui virão apenas dos seus dados.',
           )
@@ -279,7 +277,7 @@ class _HomePageState extends State<HomePage> {
                 color: c.surfaceContainerLow,
                 borderRadius: BorderRadius.circular(18)),
               child: InkWell(
-                onTap: () => navigateTo(2),
+                onTap: () => widget.openOrders(OrderFilter.all, jobId: job.id),
                 child: Row(children: [
                   Container(
                     height: 53, width: 53,

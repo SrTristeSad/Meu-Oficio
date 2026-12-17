@@ -35,6 +35,8 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
   late String category;
   late List<JobMaterial> materialItems;
   bool busy = false;
+  bool detailsOpen = false;
+  bool materialsOpen = false;
 
   static const icons = <String>[
     '🔧', '⚡', '🪛', '🧹', '🎨', '💻', '📱',
@@ -266,16 +268,12 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
           padding: const EdgeInsets.fromLTRB(18, 8, 18, 25),
           children: [
             if (!isEditing && widget.controller.templates.isNotEmpty) ...[
-              Text('Escolha um serviço do seu catálogo',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800)),
-              const SizedBox(height: 7),
               DropdownButtonFormField<int?>(
                 key: ValueKey('template-$selectedTemplateId'),
                 initialValue: selectedTemplateId,
                 isExpanded: true,
                 decoration: const InputDecoration(
-                  labelText: 'Serviço padrão (opcional)',
+                  labelText: 'Usar catálogo (opcional)',
                   prefixIcon: Icon(Icons.grid_view_outlined),
                 ),
                 items: [
@@ -312,29 +310,6 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
               ),
               const SizedBox(height: 15),
             ],
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(children: [
-                  Text(iconEmoji,
-                    style: const TextStyle(fontSize: 56)),
-                  const SizedBox(height: 4),
-                  Text('Ícone do serviço',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 6),
-                  Text('Escolha um símbolo fácil de reconhecer',
-                    style: theme.textTheme.bodySmall),
-                  const SizedBox(height: 13),
-                  OutlinedButton.icon(
-                    onPressed: busy ? null : chooseIcon,
-                    icon: const Icon(Icons.emoji_emotions_outlined),
-                    label: const Text('Trocar ícone'),
-                  ),
-                ]),
-              ),
-            ),
-            const SizedBox(height: 16),
             field(
               fieldKey: const ValueKey('service_name_input'),
               controller: title,
@@ -345,61 +320,6 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
                 value == null || value.trim().isEmpty
                     ? 'Informe o nome do serviço'
                     : null,
-            ),
-            DropdownButtonFormField<String>(
-              key: ValueKey('category-$category'),
-              initialValue: category,
-              isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Categoria',
-                prefixIcon: Icon(Icons.category_outlined)),
-              items: [
-                for (final item in <String>{...categories,
-                    ...widget.controller.customCategories, category})
-                  DropdownMenuItem(value: item, child: Text(item)),
-              ],
-              onChanged: (value) {
-                if (value != null) setState(() => category = value);
-              },
-            ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: () async {
-                  final input = TextEditingController();
-                  final value = await showDialog<String>(context: context,
-                    builder: (ctx) => AlertDialog(
-                      title: const Text('Nova categoria'),
-                      content: TextField(controller: input,
-                        decoration: const InputDecoration(hintText: 'Ex.: Soldagem')),
-                      actions: [
-                        TextButton(onPressed: () => Navigator.pop(ctx),
-                          child: const Text('Cancelar')),
-                        FilledButton(onPressed: () => Navigator.pop(ctx, input.text),
-                          child: const Text('Adicionar')),
-                      ],
-                    ));
-                  if (value == null || !mounted) return;
-                  try {
-                    await widget.controller.addCategory(value);
-                    if (mounted) setState(() => category = value.trim());
-                  } catch (error) {
-                    if (context.mounted) {
-                      showMessage(context, friendlyError(error));
-                    }
-                  }
-                },
-                icon: const Icon(Icons.add_circle_outline),
-                label: const Text('Criar categoria'),
-              ),
-            ),
-            const SizedBox(height: 14),
-            field(
-              controller: notes,
-              label: 'Descrição do trabalho',
-              icon: Icons.description_outlined,
-              hint: 'O que será feito? Qual o problema do cliente?',
-              maxLines: 3,
             ),
             field(
               fieldKey: const ValueKey('service_price_input'),
@@ -414,34 +334,22 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
                     ? 'Informe o valor em reais' : null,
             ),
             const SizedBox(height: 4),
-            Text('Quem pediu o serviço?',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600)),
-            const SizedBox(height: 8),
-            if (selectedClient.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Row(children: [
-                  CustomerAvatar(
-                    name: selectedClient.first.name,
-                    emoji: selectedClient.first.avatarEmoji,
-                    photoBase64: selectedClient.first.photoBase64,
-                    radius: 18,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text(selectedClient.first.name)),
-                ]),
-              ),
             DropdownButtonFormField<int?>(
               key: ValueKey('client-$clientId'),
               initialValue: clientId,
               isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Cliente que contratou',
-                prefixIcon: Icon(Icons.person_outline)),
+              decoration: InputDecoration(
+                labelText: 'Cliente (opcional)',
+                prefixIcon: selectedClient.isEmpty ? const Icon(Icons.person_outline)
+                    : Padding(padding: const EdgeInsets.all(8), child: CustomerAvatar(
+                        name: selectedClient.first.name,
+                        emoji: selectedClient.first.avatarEmoji,
+                        photoBase64: selectedClient.first.photoBase64,
+                        radius: 16,
+                      ))),
               items: [
                 const DropdownMenuItem<int?>(
-                  value: null, child: Text('Não vincular agora')),
+                  value: null, child: Text('Sem cliente')),
                 for (final client in widget.controller.clients)
                   DropdownMenuItem<int?>(
                     value: client.id,
@@ -472,10 +380,6 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
               ),
             ),
             const SizedBox(height: 8),
-            Text('Planejamento',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600)),
-            const SizedBox(height: 8),
             Card(child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: 12, vertical: 8),
@@ -497,101 +401,157 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
               ]),
             )),
             const SizedBox(height: 12),
-            field(
-              controller: location,
-              label: 'Local do atendimento',
-              icon: Icons.location_on_outlined,
-              hint: 'Endereço ou local do serviço',
-              maxLines: 2,
-            ),
-            if (materials.text.isNotEmpty)
-              ExpansionTile(
-                title: const Text('Anotações antigas de materiais'),
-                subtitle: const Text('Texto livre salvo antes da lista de peças'),
-                children: [
-                  field(
-                    controller: materials,
-                    label: 'Notas anteriores de materiais',
-                    icon: Icons.notes_outlined,
-                    maxLines: 3,
-                  ),
-                ],
-              ),
-
-            const SizedBox(height: 17),
-            Row(children: [
-              Expanded(child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Peças e materiais',
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800)),
-                  const Text('Detalhe quem fornece cada item',
-                    style: TextStyle(fontSize: 12)),
-                ],
-              )),
-              FilledButton.tonalIcon(
-                onPressed: busy ? null : () => openMaterial(),
-                icon: const Icon(Icons.add),
-                label: const Text('Peça'),
-              ),
-            ]),
-            const SizedBox(height: 10),
-            if (materialItems.isEmpty)
-              Container(
-                padding: const EdgeInsets.all(17),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(18),
+            ExpansionTile(
+              key: const ValueKey('order_details'),
+              initiallyExpanded: detailsOpen,
+              onExpansionChanged: (open) => detailsOpen = open,
+              tilePadding: EdgeInsets.zero,
+              title: const Text('Detalhes do pedido'),
+              subtitle: const Text('Descrição, local, categoria e ícone'),
+              children: [
+                OutlinedButton.icon(
+                  onPressed: busy ? null : chooseIcon,
+                  icon: Text(iconEmoji),
+                  label: const Text('Trocar ícone'),
                 ),
-                child: const Row(children: [
-                  Icon(Icons.inventory_2_outlined),
-                  SizedBox(width: 10),
-                  Expanded(child: Text('Nenhuma peça adicionada. '
-                      'Toque em Peça para montar sua lista.')),
-                ]),
-              ),
-            for (var i = 0; i < materialItems.length; i++)
-              Card(child: ListTile(
-                leading: CircleAvatar(
-                  child: Text(materialItems[i].payer == 'provider' ? '🧰' : '📦')),
-                title: Text(materialItems[i].name),
-                subtitle: Text(
-                  '${(materialItems[i].quantityMilli / 1000).toStringAsFixed(2)} × '
-                  '${Money.format(materialItems[i].unitPriceCents)}'
-                  '\n${materialItems[i].payer == 'provider' ? 'Pago pelo prestador' : 'Pago pelo cliente'}'
-                  '${materialItems[i].recorded ? ' • Saída registrada' : ''}'),
-                isThreeLine: true,
-                trailing: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(Money.format(materialItems[i].totalCents),
-                      style: const TextStyle(fontWeight: FontWeight.bold)),
-                    if (!materialItems[i].recorded)
-                      InkWell(
-                        onTap: () => setState(() => materialItems.removeAt(i)),
-                        child: const Icon(Icons.close, size: 20),
-                      ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  key: ValueKey('category-$category'),
+                  initialValue: category,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Categoria',
+                    prefixIcon: Icon(Icons.category_outlined)),
+                  items: [
+                    for (final item in <String>{...categories,
+                        ...widget.controller.customCategories, category})
+                      DropdownMenuItem(value: item, child: Text(item)),
                   ],
+                  onChanged: (value) {
+                    if (value != null) setState(() => category = value);
+                  },
                 ),
-                onTap: () => openMaterial(i),
-              )),
-            const SizedBox(height: 13),
-            Row(children: [
-              _costTile('Saída prevista', providerCost,
-                Icons.south_west_rounded, const Color(0xFFB45B38)),
-              const SizedBox(width: 8),
-              _costTile('Lucro estimado',
-                (Money.parseCents(price.text) ?? 0) - providerCost,
-                Icons.trending_up, const Color(0xFF21786B)),
-            ]),
-            const SizedBox(height: 6),
-            Text('Material comprado pelo cliente: ${Money.format(clientCost)}. '
-              'O preço combinado não muda automaticamente. Não é despesa do prestador. A saída no Financeiro só será '
-              'registrada quando você confirmar a compra.',
-              style: theme.textTheme.bodySmall),
-            const SizedBox(height: 10),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: () async {
+                      final input = TextEditingController();
+                      final value = await showDialog<String>(context: context,
+                        builder: (ctx) => AlertDialog(
+                          title: const Text('Nova categoria'),
+                          content: TextField(controller: input,
+                            decoration: const InputDecoration(hintText: 'Ex.: Soldagem')),
+                          actions: [
+                            TextButton(onPressed: () => Navigator.pop(ctx),
+                              child: const Text('Cancelar')),
+                            FilledButton(onPressed: () => Navigator.pop(ctx, input.text),
+                              child: const Text('Adicionar')),
+                          ],
+                        ));
+                      if (value == null || !mounted) return;
+                      try {
+                        await widget.controller.addCategory(value);
+                        if (mounted) setState(() => category = value.trim());
+                      } catch (error) {
+                        if (context.mounted) {
+                          showMessage(context, friendlyError(error));
+                        }
+                      }
+                    },
+                    icon: const Icon(Icons.add_circle_outline),
+                    label: const Text('Criar categoria'),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                field(
+                  controller: notes,
+                  label: 'Descrição do trabalho',
+                  icon: Icons.description_outlined,
+                  hint: 'O que será feito? Qual o problema do cliente?',
+                  maxLines: 3,
+                ),
+                field(
+                  controller: location,
+                  label: 'Local do atendimento',
+                  icon: Icons.location_on_outlined,
+                  hint: 'Endereço ou local do serviço',
+                  maxLines: 2,
+                ),
+              ],
+            ),
+            ExpansionTile(
+              key: const ValueKey('order_materials'),
+              initiallyExpanded: materialsOpen,
+              onExpansionChanged: (open) => materialsOpen = open,
+              tilePadding: EdgeInsets.zero,
+              title: const Text('Peças e materiais'),
+              subtitle: Text(materialItems.isEmpty
+                  ? 'Adicionar itens e calcular custos'
+                  : '${materialItems.length} item(ns) • Custo próprio ${Money.format(providerCost)}'),
+              children: [
+                if (materials.text.isNotEmpty)
+                  ExpansionTile(
+                    title: const Text('Anotações antigas de materiais'),
+                    subtitle: const Text('Texto livre salvo antes da lista de peças'),
+                    children: [
+                      field(
+                        controller: materials,
+                        label: 'Notas anteriores de materiais',
+                        icon: Icons.notes_outlined,
+                        maxLines: 3,
+                      ),
+                    ],
+                  ),
+
+                FilledButton.tonalIcon(
+                  onPressed: busy ? null : () => openMaterial(),
+                  icon: const Icon(Icons.add),
+                  label: const Text('Adicionar peça'),
+                ),
+                const SizedBox(height: 10),
+                for (var i = 0; i < materialItems.length; i++)
+                  Card(child: ListTile(
+                    leading: CircleAvatar(
+                      child: Text(materialItems[i].payer == 'provider' ? '🧰' : '📦')),
+                    title: Text(materialItems[i].name),
+                    subtitle: Text(
+                      '${(materialItems[i].quantityMilli / 1000).toStringAsFixed(2)} × '
+                      '${Money.format(materialItems[i].unitPriceCents)}'
+                      '\n${materialItems[i].payer == 'provider' ? 'Pago pelo prestador' : 'Pago pelo cliente'}'
+                      '${materialItems[i].recorded ? ' • Saída registrada' : ''}'),
+                    isThreeLine: true,
+                    trailing: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(Money.format(materialItems[i].totalCents),
+                          style: const TextStyle(fontWeight: FontWeight.bold)),
+                        if (!materialItems[i].recorded)
+                          InkWell(
+                            onTap: () => setState(() => materialItems.removeAt(i)),
+                            child: const Icon(Icons.close, size: 20),
+                          ),
+                      ],
+                    ),
+                    onTap: () => openMaterial(i),
+                  )),
+                const SizedBox(height: 13),
+                Row(children: [
+                  _costTile('Saída prevista', providerCost,
+                    Icons.south_west_rounded, const Color(0xFFB45B38)),
+                  const SizedBox(width: 8),
+                  _costTile('Lucro estimado',
+                    (Money.parseCents(price.text) ?? 0) - providerCost,
+                    Icons.trending_up, const Color(0xFF21786B)),
+                ]),
+                const SizedBox(height: 6),
+                Text('Material comprado pelo cliente: ${Money.format(clientCost)}. '
+                  'O preço combinado não muda automaticamente. Não é despesa do prestador. A saída no Financeiro só será '
+                  'registrada quando você confirmar a compra.',
+                  style: theme.textTheme.bodySmall),
+                const SizedBox(height: 10),
+              ],
+            ),
           ],
         ),
       ),

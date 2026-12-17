@@ -141,7 +141,7 @@ void main() {
         reason: 'O formulário do cliente deve fechar depois de salvar.');
     expect(find.text('Maria'), findsOneWidget);
 
-    await tester.tap(find.text('Serviços').last);
+    await tester.tap(find.byIcon(Icons.work_outline));
     await advance(tester);
     expect(tester.takeException(), isNull);
 
@@ -156,9 +156,7 @@ void main() {
       home: AppShell(controller: controller, onToggleTheme: () {}),
     ));
 
-    await tester.tap(find.text('Serviços').last);
-    await advance(tester);
-    await tester.tap(find.text('Pedidos').last);
+    await tester.tap(find.byIcon(Icons.work_outline));
     await advance(tester);
     await tester.tap(find.byKey(const ValueKey('service_create')));
     await advance(tester);
@@ -227,6 +225,129 @@ void main() {
     await advance(tester);
     expect(find.textContaining('Quitado', skipOffstage: false), findsWidgets);
     expect(find.textContaining('Cancelado', skipOffstage: false), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('atalhos abrem a lista correta mesmo após buscar no catálogo',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 1550));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.runAsync(() async {
+      final repo = controller.repository;
+      final today = await repo.addJob(title: 'Visita quitada', priceCents: 5000,
+          scheduledAt: DateTime.now().millisecondsSinceEpoch);
+      await repo.registerJobPayment(jobId: today, amountCents: 5000);
+      await repo.addJob(title: 'Portão pendente', priceCents: 9000,
+          notes: 'Detalhe do portão');
+      final cancelled = await repo.addJob(title: 'Cancelado', priceCents: 5000,
+          scheduledAt: DateTime.now().millisecondsSinceEpoch);
+      await repo.updateJobStatus(cancelled, 'cancelled');
+      await controller.refresh();
+    });
+    await tester.pumpWidget(MaterialApp(
+        home: AppShell(controller: controller, onToggleTheme: () {})));
+    Future<void> tap(Finder target) async {
+      await tester.ensureVisible(target);
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+    Future<void> home() => tap(find.byIcon(Icons.home_outlined));
+
+    await tap(find.text('Ver pedidos →'));
+    expect(find.text('Pedidos (3)'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('order_search')), 'inexistente');
+    await tester.pumpAndSettle();
+    expect(find.text('Nenhum pedido encontrado'), findsOneWidget);
+    await tap(find.text('Catálogo'));
+    expect(find.text('Serviços que você oferece'), findsOneWidget);
+    await home();
+    await tap(find.textContaining('previsto(s) para hoje'));
+    expect(find.text('Visita quitada'), findsOneWidget);
+    expect(find.text('Pedidos (1)'), findsOneWidget);
+    expect(find.text('Portão pendente'), findsNothing);
+    await home();
+    await tap(find.textContaining('com pagamento pendente'));
+    expect(find.text('Pedidos (1)'), findsOneWidget);
+    expect(find.text('Portão pendente'), findsOneWidget);
+    expect(find.text('Visita quitada'), findsNothing);
+    await home();
+    await tap(find.text('Portão pendente'));
+    expect(find.text('Detalhe do portão'), findsOneWidget);
+    expect(find.text('Receber'), findsOneWidget);
+    await tap(find.text('Ver todos os pedidos'));
+    expect(find.text('Pedidos (3)'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('cadastros compactos mantêm dados opcionais em 320 pixels',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(320, 740));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(MaterialApp(home: ClientFormPage(controller: controller)));
+    expect(find.byKey(const ValueKey('client_name_input')), findsOneWidget);
+    expect(find.text('Foto do cliente'), findsNothing);
+    await tester.tap(find.text('Mais informações (opcional)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Foto do cliente'), findsOneWidget);
+    await tester.pumpWidget(MaterialApp(home: ServiceFormPage(controller: controller)));
+    expect(find.byKey(const ValueKey('service_price_input')), findsOneWidget);
+    expect(find.text('Trocar ícone'), findsNothing);
+    expect(find.text('Adicionar peça'), findsNothing);
+    final details = find.byKey(const ValueKey('order_details'));
+    await tester.ensureVisible(details);
+    await tester.tap(find.text('Detalhes do pedido'));
+    await tester.pumpAndSettle();
+    final description = find.widgetWithText(TextFormField, 'Descrição do trabalho');
+    await showInput(tester, description);
+    await tester.enterText(description, 'Sem perder a anotação');
+    await closeKeyboard(tester);
+    await tester.ensureVisible(find.text('Detalhes do pedido'));
+    await tester.tap(find.text('Detalhes do pedido'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Peças e materiais'));
+    await tester.tap(find.text('Peças e materiais'));
+    await tester.pumpAndSettle();
+    expect(find.text('Adicionar peça'), findsOneWidget);
+    await tester.ensureVisible(find.text('Detalhes do pedido'));
+    await tester.tap(find.text('Detalhes do pedido'));
+    await tester.pumpAndSettle();
+    await showInput(tester, description);
+    expect(tester.widget<TextFormField>(description).controller!.text,
+        'Sem perder a anotação');
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('pedido avulso criado no catálogo volta para a lista em 320 px',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(320, 720));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(MaterialApp(
+      home: AppShell(controller: controller, onToggleTheme: () {})));
+    await tester.tap(find.byIcon(Icons.work_outline));
+    await advance(tester);
+    await tester.tap(find.text('Catálogo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Criar pedido avulso'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('service_name_input')), 'Pintura');
+    await tester.enterText(find.byKey(const ValueKey('service_price_input')), '250,00');
+    await closeKeyboard(tester);
+    await submitAndWaitForClose(tester,
+      button: find.byKey(const ValueKey('service_submit')),
+      form: find.byType(ServiceFormPage),
+      saved: () => controller.jobs.length == 1,
+      operation: 'pedido avulso');
+    expect(find.text('Pintura'), findsOneWidget);
+    expect(find.text('Pedidos (1)'), findsOneWidget);
+    await tester.ensureVisible(find.text('Receber'));
+    await tester.tap(find.text('Receber'));
+    await tester.pumpAndSettle();
+    expect(find.text('Registrar pagamento'), findsOneWidget);
+    await showInput(tester, find.text('Confirmar recebimento'));
+    expect(controller.jobs.single.paidCents, 0);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });

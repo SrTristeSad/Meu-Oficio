@@ -14,8 +14,28 @@ import 'finance_entry_page.dart';
 import 'pix_page.dart';
 import 'service_template_page.dart';
 
+enum OrderFilter {
+  all('Todos'), today('Hoje'), pending('A receber'), open('Em aberto'),
+  completed('Concluídos'), cancelled('Cancelados');
+
+  const OrderFilter(this.label);
+  final String label;
+
+  bool matches(JobRecord job, DateTime now) => switch (this) {
+    all => true,
+    today => job.status == 'open' && job.scheduledAt != null &&
+        DateUtils.isSameDay(DateTime.fromMillisecondsSinceEpoch(job.scheduledAt!), now),
+    pending => job.outstandingCents > 0,
+    open || completed || cancelled => job.status == name,
+  };
+}
+
 class ServicesPage extends StatefulWidget {
-  const ServicesPage({super.key, required this.controller});
+  const ServicesPage({super.key, required this.controller,
+      this.initialFilter = OrderFilter.all, this.initialJobId});
+
+  final OrderFilter initialFilter;
+  final int? initialJobId;
 
   final AppController controller;
 
@@ -24,18 +44,43 @@ class ServicesPage extends StatefulWidget {
 }
 
 class _ServicesPageState extends State<ServicesPage> {
-  String search = '';
-  String status = 'all';
-  bool showCatalog = true;
-  String catalogSearch = '';
+  final search = TextEditingController();
+  final catalogSearch = TextEditingController();
+  late OrderFilter filter = widget.initialFilter;
+  late int? focusedId = widget.initialJobId;
+  bool showCatalog = false;
+
+  @override
+  void dispose() {
+    search.dispose();
+    catalogSearch.dispose();
+    super.dispose();
+  }
+
+  void _resetOrders() {
+    search.clear();
+    setState(() {
+      filter = OrderFilter.all;
+      focusedId = null;
+      showCatalog = false;
+    });
+  }
+
+  Future<void> _newOrder([ServiceTemplate? template]) async {
+    final saved = await Navigator.push<bool>(context,
+        MaterialPageRoute(builder: (_) => ServiceFormPage(
+            controller: widget.controller, template: template)));
+    if (mounted && saved == true) _resetOrders();
+  }
 
   @override
   Widget build(BuildContext context) {
     final controller = widget.controller;
     if (showCatalog) return _catalog(controller);
-    final needle = search.trim().toLowerCase();
+    final needle = search.text.trim().toLowerCase();
+    final now = DateTime.now();
     final jobs = controller.jobs.where((job) {
-      final matches = status == 'all' || job.status == status;
+      final matches = focusedId == null ? filter.matches(job, now) : job.id == focusedId;
       return matches &&
           (job.title.toLowerCase().contains(needle) ||
           job.clientName.toLowerCase().contains(needle) ||
@@ -43,67 +88,70 @@ class _ServicesPageState extends State<ServicesPage> {
     }).toList();
 
     return ListView(
+      key: const ValueKey('orders_list'),
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
       children: [
         _modePicker(),
-        const SizedBox(height: 18),
-        Text('PEDIDOS DOS CLIENTES',
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            color: Theme.of(context).colorScheme.primary,
-            letterSpacing: 1.45, fontWeight: FontWeight.w900)),
-        const SizedBox(height: 10),
-        TextField(
-          onChanged: (text) => setState(() => search = text),
-          decoration: const InputDecoration(
-            hintText: 'Buscar serviço, cliente ou categoria',
-            prefixIcon: Icon(Icons.search),
-          ),
-        ),
         const SizedBox(height: 12),
         Row(children: [
-          Expanded(child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Pedidos registrados',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold)),
-              Text('${controller.activeJobs} em andamento',
-                style: Theme.of(context).textTheme.bodySmall),
-            ],
-          )),
+          Expanded(child: Text(focusedId != null ? 'Detalhes' : 'Pedidos (${jobs.length})',
+              style: Theme.of(context).textTheme.titleMedium)),
           FilledButton.icon(
             key: const ValueKey('service_create'),
-            onPressed: () => showAddServiceSheet(context, controller),
+            onPressed: () => _newOrder(),
             icon: const Icon(Icons.add),
             label: const Text('Novo pedido'),
           ),
         ]),
         const SizedBox(height: 10),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(children: [
-            _statusChip('Todos', 'all'),
-            _statusChip('Em aberto', 'open'),
-            _statusChip('Concluídos', 'completed'),
-            _statusChip('Cancelados', 'cancelled'),
-          ]),
-        ),
+        if (focusedId != null)
+          Align(alignment: Alignment.centerLeft, child: TextButton.icon(
+            onPressed: _resetOrders, icon: const Icon(Icons.arrow_back),
+            label: const Text('Ver todos os pedidos')))
+        else ...[
+          TextField(
+            key: const ValueKey('order_search'),
+            controller: search,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              hintText: 'Buscar pedido ou cliente',
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: search.text.isEmpty ? null : IconButton(
+                tooltip: 'Limpar busca', icon: const Icon(Icons.clear),
+                onPressed: () => setState(search.clear)),
+            ),
+          ),
+          const SizedBox(height: 8),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(children: [
+              for (final option in OrderFilter.values)
+                Padding(padding: const EdgeInsets.only(right: 7),
+                  child: ChoiceChip(
+                    label: Text(option.label),
+                    selected: filter == option,
+                    onSelected: (_) => setState(() => filter = option),
+                  )),
+            ]),
+          ),
+        ],
         const SizedBox(height: 8),
         if (jobs.isEmpty)
           EmptyMessage(
             icon: Icons.handyman_outlined,
-            title: search.isEmpty && status == 'all'
+            title: needle.isEmpty && filter == OrderFilter.all && focusedId == null
                 ? 'Registre seu primeiro pedido'
-                : 'Nenhum serviço encontrado',
-            description: search.isEmpty && status == 'all'
+                : 'Nenhum pedido encontrado',
+            description: needle.isEmpty && filter == OrderFilter.all && focusedId == null
                 ? 'Escolha um serviço do catálogo ou crie um pedido avulso.'
-                : 'Experimente outra busca ou categoria de situação.',
+                : 'Experimente outro filtro ou limpe a busca.',
           )
         else
           for (final job in jobs)
             _ServiceCard(
               key: ValueKey(job.id),
               job: job,
+              expanded: focusedId != null,
               controller: controller,
             ),
       ],
@@ -115,10 +163,10 @@ class _ServicesPageState extends State<ServicesPage> {
     scrollDirection: Axis.horizontal,
     child: SegmentedButton<bool>(
     segments: const [
-      ButtonSegment(value: true, icon: Icon(Icons.grid_view_rounded),
-          label: Text('Meus serviços')),
       ButtonSegment(value: false, icon: Icon(Icons.receipt_long_outlined),
           label: Text('Pedidos')),
+      ButtonSegment(value: true, icon: Icon(Icons.grid_view_rounded),
+          label: Text('Catálogo')),
     ],
     selected: {showCatalog},
     onSelectionChanged: (v) => setState(() => showCatalog = v.first),
@@ -128,6 +176,7 @@ class _ServicesPageState extends State<ServicesPage> {
   Widget _catalog(AppController controller) {
     final theme = Theme.of(context);
     return ListView(
+      key: const ValueKey('catalog_list'),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
       children: [
         _modePicker(),
@@ -144,13 +193,14 @@ class _ServicesPageState extends State<ServicesPage> {
         ),
         const SizedBox(height: 11),
         OutlinedButton.icon(
-          onPressed: () => showAddServiceSheet(context, controller),
+          onPressed: () => _newOrder(),
           icon: const Icon(Icons.edit_note),
           label: const Text('Criar pedido avulso'),
         ),
         const SizedBox(height: 13),
         TextField(
-          onChanged: (value) => setState(() => catalogSearch = value),
+          controller: catalogSearch,
+          onChanged: (_) => setState(() {}),
           decoration: const InputDecoration(
             hintText: 'Buscar no meu catálogo',
             prefixIcon: Icon(Icons.search_outlined),
@@ -166,7 +216,7 @@ class _ServicesPageState extends State<ServicesPage> {
                 'continuam disponíveis na aba Pedidos.',
           ),
         for (final template in controller.templates.where((item) {
-          final query = catalogSearch.trim().toLowerCase();
+          final query = catalogSearch.text.trim().toLowerCase();
           return item.title.toLowerCase().contains(query) ||
               item.category.toLowerCase().contains(query);
         }))
@@ -190,9 +240,7 @@ class _ServicesPageState extends State<ServicesPage> {
               ),
               Row(children: [
                 Expanded(child: FilledButton.tonalIcon(
-                  onPressed: () => Navigator.push(context,
-                    MaterialPageRoute<bool>(builder: (_) =>
-                      ServiceFormPage(controller: controller, template: template))),
+                  onPressed: () => _newOrder(template),
                   icon: const Icon(Icons.person_add_alt),
                   label: const Text('Novo pedido de cliente'),
                 )),
@@ -203,24 +251,18 @@ class _ServicesPageState extends State<ServicesPage> {
     );
   }
 
-  Widget _statusChip(String label, String value) => Padding(
-    padding: const EdgeInsets.only(right: 7),
-    child: FilterChip(
-      label: Text(label),
-      selected: status == value,
-      onSelected: (_) => setState(() => status = value),
-    ),
-  );
 }
 
 class _ServiceCard extends StatelessWidget {
   const _ServiceCard({
     super.key,
     required this.job,
+    required this.expanded,
     required this.controller,
   });
 
   final JobRecord job;
+  final bool expanded;
   final AppController controller;
 
 
@@ -330,9 +372,11 @@ class _ServiceCard extends StatelessWidget {
     };
 
     return Card(child: ExpansionTile(
-      key: PageStorageKey('job-${job.id}'),
-      leading: CircleAvatar(
-        radius: 24,
+      key: PageStorageKey('job-${job.id}-$expanded'),
+      initiallyExpanded: expanded,
+      tilePadding: const EdgeInsets.symmetric(horizontal: 10),
+      leading: MediaQuery.sizeOf(context).width < 360 ? null : CircleAvatar(
+        radius: 21,
         backgroundColor: scheme.primaryContainer,
         child: Text(job.iconEmoji.isEmpty ? '🔧' : job.iconEmoji,
             style: const TextStyle(fontSize: 23)),
@@ -373,27 +417,31 @@ class _ServiceCard extends StatelessWidget {
               fontWeight: FontWeight.w600,
             ),
           ),
-          if (job.providerMaterialsCents > 0 || job.extraExpensesCents > 0) ...[
-            const SizedBox(height: 3),
-            Text('Lucro estimado: ${Money.format(job.estimatedNetCents)}',
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: job.estimatedNetCents >= 0
-                    ? scheme.primary : scheme.error,
-                fontWeight: FontWeight.w800)),
-          ],
+          if (job.status != 'cancelled')
+            Text(job.outstandingCents > 0
+                ? 'Falta receber ${Money.format(job.outstandingCents)}'
+                : 'Sem saldo a receber',
+              style: theme.textTheme.labelLarge),
+          if (job.outstandingCents > 0)
+            TextButton.icon(
+              onPressed: () => showRegisterPaymentSheet(context, controller, job),
+              icon: const Icon(Icons.payments_outlined),
+              label: const Text('Receber'),
+            ),
+          if (job.scheduledAt != null)
+            Text(DateFormat('dd/MM/yyyy').format(
+                DateTime.fromMillisecondsSinceEpoch(job.scheduledAt!))),
         ],
       ),
       childrenPadding: const EdgeInsets.fromLTRB(15, 0, 15, 14),
       children: [
         const Divider(height: 1),
+        if (job.materialItems.isEmpty && job.extraExpensesCents > 0)
+          _moneyLine('Lucro estimado', job.estimatedNetCents, scheme.primary),
         if (job.category.isNotEmpty)
           _detail(Icons.category_outlined, 'Categoria', job.category),
         if (job.notes.isNotEmpty)
           _detail(Icons.notes_outlined, 'Descrição', job.notes),
-        if (job.scheduledAt != null)
-          _detail(Icons.calendar_month_outlined, 'Data prevista',
-            DateFormat('dd/MM/yyyy').format(
-              DateTime.fromMillisecondsSinceEpoch(job.scheduledAt!))),
         if (job.location.isNotEmpty)
           _detail(Icons.location_on_outlined, 'Local', job.location),
         if (job.materials.isNotEmpty)
@@ -495,13 +543,6 @@ class _ServiceCard extends StatelessWidget {
               icon: const Icon(Icons.receipt_long_outlined),
               label: const Text('Recibo'),
             ),
-          if (job.status != 'cancelled' && job.outstandingCents > 0)
-            FilledButton.tonalIcon(
-              onPressed: () => showRegisterPaymentSheet(
-                context, controller, job),
-              icon: const Icon(Icons.payments_outlined),
-              label: const Text('Receber'),
-            ),
         ]),
       ],
     ));
@@ -522,13 +563,6 @@ class _ServiceCard extends StatelessWidget {
         title: Text(title),
         subtitle: Text(value),
       );
-}
-
-Future<void> showAddServiceSheet(
-    BuildContext context, AppController controller) async {
-  await Navigator.of(context).push<bool>(MaterialPageRoute(
-    builder: (_) => ServiceFormPage(controller: controller),
-  ));
 }
 
 Future<void> showEditServiceSheet(

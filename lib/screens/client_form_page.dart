@@ -186,40 +186,18 @@ class _ClientFormPageState extends State<ClientFormPage> {
           key: const ValueKey('client_form_list'),
           padding: const EdgeInsets.fromLTRB(18, 8, 18, 26),
           children: [
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(children: [
-                  CustomerAvatar(
-                    name: name.text.trim().isEmpty ? 'Cliente' : name.text,
-                    emoji: avatarEmoji,
-                    photoBase64: photoBase64,
-                    radius: 44,
-                  ),
-                  const SizedBox(height: 10),
-                  const SizedBox(height: 13),
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: 9,
-                    runSpacing: 7,
-                    children: [
-                    OutlinedButton.icon(
-                      onPressed: busy ? null : pickPhoto,
-                      icon: const Icon(Icons.add_photo_alternate_outlined),
-                      label: const Text('Foto do cliente'),
-                    ),
-                    if (photoBase64.isNotEmpty)
-                      TextButton.icon(
-                        onPressed: busy ? null : () =>
-                            setState(() => photoBase64 = ''),
-                        icon: const Icon(Icons.delete_outline),
-                        label: const Text('Remover foto'),
-                      ),
-                  ]),
-                ]),
-              ),
+            field(
+              fieldKey: const ValueKey('client_name_input'),
+              controller: name, label: 'Nome do cliente *',
+              icon: Icons.person_outline,
+              validator: (value) =>
+                  value == null || value.trim().isEmpty
+                  ? 'Informe o nome do cliente' : null,
             ),
-            const SizedBox(height: 16),
+            field(
+              controller: phone, label: 'Telefone / WhatsApp',
+              icon: Icons.phone_outlined, keyboardType: TextInputType.phone,
+              hint: '(00) 90000-0000'),
             Text('Tipo de cliente',
               style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w600)),
@@ -243,27 +221,17 @@ class _ClientFormPageState extends State<ClientFormPage> {
             ),
         ),
             const SizedBox(height: 18),
-            field(
-              fieldKey: const ValueKey('client_name_input'),
-              controller: name, label: 'Nome do cliente *',
-              icon: Icons.person_outline,
-              validator: (value) =>
-                  value == null || value.trim().isEmpty
-                  ? 'Informe o nome do cliente' : null,
-            ),
             if (clientType == 'business')
               field(
                 controller: businessName, label: 'Nome da empresa',
                 icon: Icons.business_outlined),
-            field(
-              controller: phone, label: 'Telefone / WhatsApp',
-              icon: Icons.phone_outlined, keyboardType: TextInputType.phone,
-              hint: '(00) 90000-0000'),
             Card(
               child: ExpansionTile(
                 initiallyExpanded: editing,
                 title: const Text('Mais informações (opcional)'),
-                subtitle: const Text('E-mail, endereço, CNPJ e anotações'),
+                subtitle: Text(clientType == 'business'
+                    ? 'CNPJ, e-mail, endereço, foto e anotações'
+                    : 'E-mail, endereço, foto e anotações'),
                 leading: const Icon(Icons.tune_outlined),
                 childrenPadding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
                 children: [
@@ -298,6 +266,20 @@ class _ClientFormPageState extends State<ClientFormPage> {
                     icon: Icons.notes_outlined,
                     hint: 'Preferências, orientações, informações úteis',
                     lines: 3),
+                  const Divider(),
+                  CustomerAvatar(name: name.text.trim().isEmpty ? 'Cliente' : name.text,
+                      emoji: avatarEmoji, photoBase64: photoBase64, radius: 28),
+                  OutlinedButton.icon(
+                    onPressed: busy ? null : pickPhoto,
+                    icon: const Icon(Icons.add_photo_alternate_outlined),
+                    label: const Text('Foto do cliente'),
+                  ),
+                  if (photoBase64.isNotEmpty)
+                    TextButton.icon(
+                      onPressed: busy ? null : () => setState(() => photoBase64 = ''),
+                      icon: const Icon(Icons.delete_outline),
+                      label: const Text('Remover foto'),
+                    ),
                 ],
               ),
             ),

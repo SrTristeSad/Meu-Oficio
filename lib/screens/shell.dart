@@ -26,7 +26,22 @@ class _AppShellState extends State<AppShell> {
   int tab = 0;
   final Set<int> _openedTabs = {0};
 
+  OrderFilter orderFilter = OrderFilter.all;
+  int? focusedJob;
+  int orderRequest = 0;
+
+  void _openOrders(OrderFilter filter, {int? jobId}) {
+    setState(() {
+      orderFilter = filter;
+      focusedJob = jobId;
+      orderRequest++;
+      _openedTabs.add(2);
+      tab = 2;
+    });
+  }
+
   void _selectTab(int next) {
+    if (next == 2) return _openOrders(OrderFilter.all);
     if (next == tab) return;
     setState(() {
       tab = next;
@@ -72,7 +87,7 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
-    const labels = ['Início', 'Clientes', 'Serviços', 'Financeiro', 'Mais'];
+    const labels = ['Início', 'Clientes', 'Pedidos', 'Financeiro', 'Mais'];
     final brightness = Theme.of(context).brightness;
     final controller = widget.controller;
 
@@ -129,13 +144,15 @@ class _AppShellState extends State<AppShell> {
           body: IndexedStack(
             index: tab,
             children: [
-              HomePage(controller: controller, navigateTo: _selectTab),
+              HomePage(controller: controller, navigateTo: _selectTab,
+                  openOrders: _openOrders),
               if (_openedTabs.contains(1))
                 ClientsPage(controller: controller)
               else
                 const SizedBox.shrink(),
               if (_openedTabs.contains(2))
-                ServicesPage(controller: controller)
+                ServicesPage(key: ValueKey(orderRequest), controller: controller,
+                    initialFilter: orderFilter, initialJobId: focusedJob)
               else
                 const SizedBox.shrink(),
               if (_openedTabs.contains(3))
@@ -163,7 +180,7 @@ class _AppShellState extends State<AppShell> {
                   selectedIcon: Icon(Icons.people), label: 'Clientes'),
               NavigationDestination(
                   icon: Icon(Icons.work_outline),
-                  selectedIcon: Icon(Icons.work), label: 'Serviços'),
+                  selectedIcon: Icon(Icons.work), label: 'Pedidos'),
               NavigationDestination(
                   icon: Icon(Icons.account_balance_wallet_outlined),
                   selectedIcon: Icon(Icons.account_balance_wallet),
