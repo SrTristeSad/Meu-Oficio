@@ -2,13 +2,13 @@
 
 **Requisito:** Flutter SDK no PATH, Android SDK/Android Studio instalados e licenças do Android aceitas. O build pode precisar de internet para baixar dependências.
 
-1. Baixe a branch `feat/flutter-foundation` e abra a pasta raiz do projeto no Windows.
+1. Baixe a branch `main` e abra a pasta raiz do projeto no Windows.
 2. Execute com duplo clique: `scripts\validar_android.bat`.
 3. A janela **não fecha imediatamente**; erros aparecem no terminal e ficam salvos em `build_logs\validacao_android.log`.
-4. O script executa `flutter doctor`, `flutter create`, `flutter pub get`, `flutter analyze`, `flutter test` e `flutter build apk --debug`.
+4. O script executa `flutter doctor`, conferência dos arquivos Android, `flutter pub get --enforce-lockfile`, `flutter analyze`, `flutter test` e `flutter build apk --debug`.
 5. Após sucesso, o APK de teste fica em `build\app\outputs\flutter-apk\app-debug.apk`.
 
-O arquivo `android/app/src/main/AndroidManifest.xml` contém a permissão INTERNET para o Drive; não solicita acesso amplo ao armazenamento nem rede local. Gere o projeto **sem** `flutter create --overwrite`, para preservar as telas existentes.
+O arquivo `android/app/src/main/AndroidManifest.xml` contém a permissão INTERNET para o Drive; não solicita acesso amplo ao armazenamento nem rede local. Os arquivos Android são versionados; não execute `flutter create` novamente. Para AAB e assinatura, veja [o guia de publicação](PUBLICACAO_PLAY_STORE.md).
 
 ## Testes incluídos
 
@@ -18,18 +18,18 @@ O arquivo `android/app/src/main/AndroidManifest.xml` contém a permissão INTERN
 - Criptografia, senha incorreta e adulteração de backup.
 - Banco SQLite em ambiente de testes, pagamentos parciais, estorno, auditoria, restauração transacional e migração v1→v2.
 
-## Pendências que impedem publicar
+## Pendências de validação real
 
 - Configuração do OAuth do Google Drive, teste real de autorização e restauração.
 - Testes de acessibilidade, celulares modestos, migrações e segurança em dispositivos reais.
-- Gerador de cobrança Pix real e anexos de comprovantes.
-- PDF com identificação comercial completa e validade do orçamento.
+- Conferir QR Pix estático e anexos de comprovantes em aparelho real.
+- Conferir PDFs com identificação comercial e validade do orçamento.
 
 O script **não usa GitHub Actions**, não faz deploy e não envia dados do usuário a servidores próprios.
 
 ## Erro corrigido: FilePickerPlugin não encontrado
 
-Se o Java acusar `cannot find symbol com.mr.flutter.plugin.filepicker.FilePickerPlugin`, a versão `file_picker` 11.x pode não compilar Kotlin com certas configurações AGP 9. Nesta versão o `pubspec.yaml` fixa `file_picker: 10.3.10`, e a restauração usa `FilePicker.platform.pickFiles()`, a API suportada. O BAT executa `flutter clean` e `flutter pub get` antes de recompilar, regenerando os registradores de plugins. **Não editar `GeneratedPluginRegistrant.java` manualmente.**
+Se o Java acusar `cannot find symbol com.mr.flutter.plugin.filepicker.FilePickerPlugin`, a versão `file_picker` 11.x pode não compilar Kotlin com certas configurações AGP 9. Nesta versão o `pubspec.yaml` fixa `file_picker: 10.3.10`, e a restauração usa `FilePicker.platform.pickFiles()`, a API suportada. O BAT de limpeza executa `flutter clean` e `flutter pub get` antes de recompilar, regenerando os registradores de plugins. **Não editar `GeneratedPluginRegistrant.java` manualmente.**
 
 Se estiver reaproveitando uma pasta extraída antiga, é preferível extrair o pacote corrigido em **uma pasta nova**, porque os diretórios `android/`, `build/` e `.dart_tool/` antigos podem conter artefatos incompatíveis.
 

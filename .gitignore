@@ -24,3 +24,8 @@ coverage/
 
 # Local build and diagnostics
 build_logs/
+**/android/.gradle/
+**/android/.cxx/
+**/android/**/GeneratedPluginRegistrant.java
+*.p12
+*.pfx

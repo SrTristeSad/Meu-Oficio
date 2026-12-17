@@ -1,24 +1,19 @@
-MEU OFICIO - PACOTE DE TESTE ANDROID
-==================================
-1. Extraia o ZIP inteiro para uma nova pasta.
-2. Tenha Flutter SDK e Android SDK instalados no Windows.
-3. Abra a pasta do projeto e execute BUILDAR.bat.
-4. Aguarde a validacao, os testes e a compilacao do APK de depuracao.
-5. Se aprovado, o APK fica em:
-   build\app\outputs\flutter-apk\app-debug.apk
-6. Se houver erro, o log fica em:
-   build_logs\validacao_android.log
+MEU OFICIO - ANDROID
+===================
+1. Instale Flutter stable 3.50.3, Android Studio/SDK 36 e Java.
+2. Extraia o repositorio completo. Nao execute flutter create.
+3. Execute BUILDAR.bat para validar e gerar o APK de depuracao.
+4. APK: build\app\outputs\flutter-apk\app-debug.apk
+5. Log: build_logs\validacao_android.log
 
-NOVO
-- Tela vermelha _dependents.isEmpty: alterada estrutura dos
-  formularios para paginas com ciclo de vida proprio.
-- Clientes: avatar por emoji ou foto, contato, endereco e detalhes.
-- Servicos: nome, icone, categoria, descricao, data, local e materiais.
-- SQLite v3 com migracao que preserva os clientes e servicos antigos.
-- Backup ainda aceita snapshots de schema 2 e 3.
+RELEASE PARA GOOGLE PLAY
+Leia docs\PUBLICACAO_PLAY_STORE.md. Configure a chave de upload
+em android\key.properties (arquivo privado). Execute
+PUBLICAR_PLAY_STORE.bat para gerar app-release.aab assinado.
+O BAT nao publica automaticamente na loja.
 
 IMPORTANTE
-Nao apague dados de producao nem desinstale o aplicativo anterior
-sem garantir um backup externo recuperavel. Os testes precisam passar.
-Google Drive requer OAuth configurado. Plugins pagos ainda nao foram
-implementados. Nenhum GitHub Actions foi usado.
+Nao desinstale um aplicativo com dados reais sem backup recuperavel.
+Um pacote com assinatura diferente nao atualiza a instalacao anterior.
+Google Drive requer OAuth configurado; sem isso o backup manual funciona.
+A compilacao e os testes em aparelhos reais ainda precisam ser validados.

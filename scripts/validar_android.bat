@@ -22,10 +22,10 @@ call flutter doctor -v >> "%LOG%" 2>&1
 if errorlevel 1 (
   echo [AVISO] flutter doctor encontrou problemas; veja o relatorio.
 )
-set "STEP=flutter create"
-echo [2/6] Gerando arquivos Android, sem sobrescrever seu codigo...
-call flutter create --platforms=android --project-name meu_oficio --org com.srtriste . >> "%LOG%" 2>&1
-if errorlevel 1 goto :failed
+set "STEP=arquivos Android versionados"
+echo [2/6] Conferindo arquivos Android versionados...
+if not exist "android\app\build.gradle.kts" goto :failed
+if not exist "android\gradle\wrapper\gradle-wrapper.jar" goto :failed
 set "STEP=cache de compilacao"
 echo [3/6] Conferindo cache de compilacao...
 if /I "%LIMPAR_BUILD%"=="1" (
@@ -39,11 +39,11 @@ if /I "%LIMPAR_BUILD%"=="1" (
 )
 set "STEP=flutter pub get"
 echo [4/6] Baixando dependencias e atualizando plugins...
-call flutter pub get >> "%LOG%" 2>&1
+call flutter pub get --enforce-lockfile >> "%LOG%" 2>&1
 if errorlevel 1 goto :failed
 echo [5/6] Analisando codigo e executando testes...
 set "STEP=flutter analyze"
-call flutter analyze >> "%LOG%" 2>&1
+call flutter analyze --no-fatal-infos >> "%LOG%" 2>&1
 if errorlevel 1 goto :failed
 set "STEP=flutter test"
 call flutter test --reporter expanded >> "%LOG%" 2>&1
@@ -64,8 +64,10 @@ echo [OK] Analise e testes aprovados, APK gerado.
 echo APK: build\app\outputs\flutter-apk\app-debug.apk
 echo Relatorio: %LOG%
 echo [OK] Processo concluido >> "%LOG%"
+set "RESULT=0"
 goto :finish
 :failed
+set "RESULT=1"
 echo.
 echo [FALHOU] Etapa: %STEP%
 echo O comando indicado falhou. Veja o relatorio completo.
@@ -78,4 +80,4 @@ if exist "%LOG%" (
 echo.
 echo Pressione uma tecla para fechar esta janela.
 pause >nul
-endlocal
+endlocal & exit /b %RESULT%

@@ -1,0 +1,6 @@
+# Copy to key.properties locally and replace all values. Never commit that file.
+# Relative paths are resolved from android/. Windows paths: use forward slashes.
+storeFile=C:/chaves/meu-oficio-upload.jks
+storePassword=
+keyAlias=meu-oficio-upload
+keyPassword=

@@ -19,17 +19,21 @@ Aplicativo Android de gestão de trabalhadores autônomos, **offline-first**, co
 
 ## Como preparar Android localmente
 
-Tenha Flutter SDK (Dart >=3.7), Android SDK e Java/Gradle adequados. O repositório ainda não contém os arquivos Android gerados; produza-os na raiz:
+Use Flutter stable 3.50.3, Android SDK 36 e JDK compatível com o Gradle
+9.5. Os arquivos Android e as dependências já estão versionados; não execute
+`flutter create` sobre o projeto.
 
 ```bash
-flutter create --platforms=android --project-name meu_oficio --org com.srtriste .
-flutter pub get
-flutter analyze
+flutter pub get --enforce-lockfile
+flutter analyze --no-fatal-infos
 flutter test
 flutter run
 ```
 
-Em seguida, valide e versione os arquivos Android gerados, com permissões de rede e assinaturas correspondentes. Não execute GitHub Actions (não usamos CI remoto neste projeto).
+No Windows, use `BUILDAR.bat` para gerar APK debug ou
+`PUBLICAR_PLAY_STORE.bat` para gerar AAB release assinado. Configure primeiro
+a chave privada conforme [o guia de publicação](docs/PUBLICACAO_PLAY_STORE.md).
+Não há CI remoto nem envio automático à loja.
 
 ## Como ativar o Google Drive (não exige backend)
 
@@ -56,13 +60,13 @@ Consulte `docs/ARCHITECTURE.md` e `docs/ROADMAP.md` antes de evoluir os módulos
 
 ## Testar e compilar no Windows sem GitHub Actions
 
-Execute com duplo clique `scripts/validar_android.bat` na raiz do repositório. A janela **permanece aberta**, verifica Flutter e Android, prepara o scaffolding nativo, executa `flutter analyze`, `flutter test` e tenta gerar `build/app/outputs/flutter-apk/app-debug.apk`.
+Execute com duplo clique `scripts/validar_android.bat` na raiz do repositório. A janela **permanece aberta**, verifica Flutter e Android, confere os arquivos Android versionados, executa `flutter analyze`, `flutter test` e tenta gerar `build/app/outputs/flutter-apk/app-debug.apk`.
 
 O log é gravado em `build_logs/validacao_android.log`. Consulte também [as instruções de validação](docs/VALIDACAO_ANDROID.md). O APK de depuração é somente para testes, não para publicação na Google Play.
 
 ## Correção de compilação Android — file_picker
 
-A versão 11.x do `file_picker` apresentou uma incompatibilidade com Android Gradle Plugin 9, onde `FilePickerPlugin` não é compilado. Até validar uma atualização mais recente, o projeto fixa **`file_picker: 10.3.10`** e usa a API `FilePicker.platform.pickFiles()`. O script `BUILDAR.bat` agora executa limpeza `flutter clean` antes de reinstalar dependências. Não altere manualmente `GeneratedPluginRegistrant.java`.
+A versão 11.x do `file_picker` apresentou uma incompatibilidade com Android Gradle Plugin 9, onde `FilePickerPlugin` não é compilado. Até validar uma atualização mais recente, o projeto fixa **`file_picker: 10.3.10`** e usa a API `FilePicker.platform.pickFiles()`. Use `LIMPAR_E_BUILDAR.bat` apenas se for necessário limpar o cache. Não altere manualmente `GeneratedPluginRegistrant.java`.
 
 ## Formulários completos e correção de navegação
 

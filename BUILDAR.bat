@@ -9,4 +9,4 @@ if not exist "scripts\validar_android.bat" (
   exit /b 1
 )
 call "scripts\validar_android.bat"
-endlocal
+endlocal & exit /b %errorlevel%
