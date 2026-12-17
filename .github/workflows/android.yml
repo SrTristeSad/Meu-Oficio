@@ -92,6 +92,9 @@ jobs:
       - name: Testar
         run: flutter test --no-pub --reporter expanded
 
+      - name: Testar verificador de alinhamento
+        run: python3 -m unittest discover -s scripts -p test_validar_alinhamento_android.py
+
       - name: Compilar APK debug
         run: flutter build apk --debug --no-pub
 
@@ -133,6 +136,8 @@ jobs:
               assert 'base/lib/arm64-v8a/libflutter.so' in names
           PY
           mkdir -p build/ci
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 -v 4 "$apk" > build/ci/zipalign-apk.txt
+          python3 scripts/validar_alinhamento_android.py "$apk" "$aab" | tee build/ci/alinhamento-16k.txt
           cp "$apk" build/ci/meu-oficio-debug.apk
           cp "$aab" build/ci/meu-oficio-ci-NAO-PUBLICAR.aab
           cd build/ci

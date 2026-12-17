@@ -127,5 +127,30 @@ pelo PUBLICAR_PLAY_STORE.bat. Os builds CI não habilitam Drive.
 
 O APK debug pode ter assinatura diferente de instalações anteriores.
 Não desinstale uma instalação com dados reais sem backup recuperável.
-A CI confirma compilação e testes Flutter, mas não substitui testes Android
-físico, alinhamento de páginas de 16 KiB nem validação no Play Console.
+A CI confirma compilação, testes Flutter e verificações estáticas de
+alinhamento nativo de 16 KiB; não substitui teste físico/emulador Android
+de 16 KiB nem validação final com bundletool e Play Console.
+
+### Resultado da candidata em 17/12/2026
+
+A execução [50159052659](https://github.com/SrTristeSad/Meu-Oficio/actions/runs/50159052659)
+do commit c4b89f1 passou nos 109 testes Flutter e na compilação do APK debug
+e AAB release de teste. A análise estática registrou 52 apontamentos
+informativos, sem erros ou warnings fatais. Assinaturas verificadas na CI;
+os dois SHA-256 conferidos no ZIP baixado. A verificação estática local
+confirmou 10 bibliotecas do APK, 9 do AAB e PAGE_ALIGNMENT_16K no BundleConfig.
+O APK debug possui bibliotecas nativas descomprimidas alinhadas no ZIP.
+Nenhuma afirmação de teste físico ou aprovação da loja é feita.
+
+O verificador independente em `scripts/validar_alinhamento_android.py`
+usa a biblioteca padrão Python e o esquema BundleConfig do bundletool 1.18.3.
+A CI executa seus testes, o verificador e zipalign oficial; disponibiliza
+os relatórios no ZIP de cada build bem-sucedida. Para verificar localmente
+os dois pacotes disponíveis:
+
+```powershell
+python scripts/validar_alinhamento_android.py meu-oficio-debug.apk meu-oficio-ci-NAO-PUBLICAR.aab
+```
+
+Referência do esquema:
+https://github.com/google/bundletool/blob/1.18.3/src/main/proto/config.proto
