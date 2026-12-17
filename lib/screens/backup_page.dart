@@ -68,7 +68,7 @@ class _BackupPageState extends State<BackupPage> {
       if (mounted) {
         showMessage(context, friendlyError(error));
         setState(() => message =
-            error is ArgumentError || error is StateError
+            error is ArgumentError || error is StateError || error is FormatException
                 ? friendlyError(error)
                 : 'Não foi possível concluir. Verifique a senha, '
                   'o arquivo e as configurações da conta Google.');
@@ -135,8 +135,8 @@ class _BackupPageState extends State<BackupPage> {
 
   Future<void> _importLocal() => _run(() async {
         final picked = await FilePicker.platform.pickFiles(
-          type: FileType.custom,
-          allowedExtensions: ['oficio'],
+          // Android may not map the custom .oficio extension to a MIME type.
+          type: FileType.any,
           allowMultiple: false,
           withData: false,
         );
@@ -152,7 +152,7 @@ class _BackupPageState extends State<BackupPage> {
         final selected = File(path);
         if (await selected.length() > BackupService.maxFileBytes) {
           throw const FormatException(
-            'Backup maior que o limite permitido de 16 MiB.',
+            'Backup maior que o limite permitido de 64 MiB.',
           );
         }
         final bytes = await selected.readAsBytes();
@@ -160,24 +160,26 @@ class _BackupPageState extends State<BackupPage> {
       });
 
   Future<void> _confirmRestore(Uint8List encrypted) async {
+    final passphrase = password.text;
     // Decrypt and validate before touching the database.
     final snapshot = await BackupService.decryptSnapshot(
-        encrypted, password.text);
+        encrypted, passphrase);
     if (!mounted) return;
     final tables = snapshot['tables'] as Map;
     final clients = (tables['clients'] as List).length;
     final jobs = (tables['jobs'] as List).length;
     final items = (tables['finance_entries'] as List).length;
+    final proofs = (tables['payment_proofs'] as List?)?.length ?? 0;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Substituir dados atuais?'),
         content: Text(
           'Este backup contém $clients clientes, $jobs serviços e '
-          '$items lançamentos.\n\n'
+          '$items lançamentos e $proofs comprovantes.\n\n'
           'Se confirmar, os dados atuais serão substituídos. '
           'Antes disso, criaremos uma cópia criptografada de recuperação '
-          'neste aparelho. Essa cópia também será perdida '
+          'neste aparelho com a senha informada agora. A cópia será perdida '
           'se o aplicativo for desinstalado.'),
         actions: [
           TextButton(
@@ -194,13 +196,29 @@ class _BackupPageState extends State<BackupPage> {
     // Never replace existing records unless the safety backup was written.
     final safeFile = File(
         '${(await _recoveryDirectory()).path}/pre_restore_$_filename');
-    final safe = await service.encryptCurrent(password.text);
-    await safeFile.writeAsBytes(safe, flush: true);
+    final safe = await service.encryptCurrent(passphrase);
+    final temporary = File('${safeFile.path}.tmp');
+    try {
+      await temporary.writeAsBytes(safe, flush: true);
+      await temporary.rename(safeFile.path);
+    } finally {
+      if (await temporary.exists()) await temporary.delete();
+    }
     await service.restore(snapshot);
-    await widget.controller.refresh();
-    // Imported permissions cannot authorize access on a different device.
-    await widget.controller.plugins.revokeAfterRestore();
-    await _loadLocalRecovery();
+    // The transaction has committed. Do not report a failed restore if only
+    // the in-memory view or recovery file listing could not be refreshed.
+    try {
+      await widget.controller.plugins.reload();
+      await widget.controller.refresh();
+      await _loadLocalRecovery();
+    } catch (_) {
+      if (mounted) {
+        const warning = 'Dados restaurados. Feche e abra o aplicativo para atualizar a tela.';
+        setState(() => message = warning);
+        showMessage(context, warning);
+      }
+      return;
+    }
     if (mounted) {
       setState(() => message =
           'Dados restaurados. A cópia anterior está disponível em '
@@ -214,14 +232,18 @@ class _BackupPageState extends State<BackupPage> {
       });
 
   Future<void> _restoreRecovery(File file) => _run(() async {
-        final bytes = await file.readAsBytes();
-        await _confirmRestore(Uint8List.fromList(bytes));
+        if (await file.length() > BackupService.maxFileBytes) {
+          throw const FormatException('Cópia acima de 64 MiB.');
+        }
+        await _confirmRestore(await file.readAsBytes());
       });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Scaffold(
+    return PopScope(
+      canPop: !busy,
+      child: Scaffold(
       appBar: AppBar(title: const Text('Backup e recuperação')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 34),
@@ -235,10 +257,13 @@ class _BackupPageState extends State<BackupPage> {
               const SizedBox(height: 8),
               const Text('Os backups são criptografados no celular com '
                   'uma senha sua antes de sair do aplicativo. '
-                  'Guarde essa senha: não podemos recuperá-la.'),
+                  'Guarde essa senha: não podemos recuperá-la.\n\n'
+                  'Até 64 MiB, incluindo comprovantes. Copie os PDFs gerados '
+                  'separadamente. Novos backups exigem a versão atual ou posterior.'),
               const SizedBox(height: 14),
               TextField(
                 controller: password,
+                enabled: !busy,
                 obscureText: !showPassword,
                 autocorrect: false,
                 decoration: InputDecoration(
@@ -255,6 +280,7 @@ class _BackupPageState extends State<BackupPage> {
               const SizedBox(height: 10),
               TextField(
                 controller: repeated,
+                enabled: !busy,
                 obscureText: !showPassword,
                 autocorrect: false,
                 decoration: const InputDecoration(
@@ -272,7 +298,7 @@ class _BackupPageState extends State<BackupPage> {
             label: const Text('Exportar arquivo criptografado'),
           ),
           const SizedBox(height: 7),
-          OutlinedButton.icon(
+          if (DriveBackup.configured) OutlinedButton.icon(
             onPressed: busy ? null : _uploadDrive,
             icon: const Icon(Icons.cloud_upload_outlined),
             label: const Text('Salvar uma cópia no Google Drive'),
@@ -284,6 +310,7 @@ class _BackupPageState extends State<BackupPage> {
             label: const Text('Restaurar de um arquivo .oficio'),
           ),
           const SizedBox(height: 14),
+          if (DriveBackup.configured) ...[
           Text('Backups no Google Drive',
             style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.bold)),
@@ -310,6 +337,7 @@ class _BackupPageState extends State<BackupPage> {
                 child: const Text('Restaurar')),
             )),
           const SizedBox(height: 12),
+          ],
           Text('Cópias anteriores neste aparelho',
             style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.bold)),
@@ -334,6 +362,6 @@ class _BackupPageState extends State<BackupPage> {
             child: SelectableText(message!)),
         ],
       ),
-    );
+    ));
   }
 }

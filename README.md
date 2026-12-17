@@ -46,7 +46,11 @@ A rotina Drive é **manual**. Cada cópia é cifrada no celular com AES-256-GCM;
 
 Valores financeiros usam centavos inteiros. Um serviço com pagamentos não pode ser reduzido para valor menor que o já recebido. Os estornos têm justificativa e as somas ignoram lançamentos estornados. Nenhum comprovante de imagem confirma automaticamente um pagamento.
 
-O backup criptografado atual inclui clientes, pedidos, materiais, comprovantes, configurações, catálogo e histórico financeiro; limite de 16 MiB. PDFs salvos na pasta interna são arquivos separados e não entram automaticamente nesse backup.
+O backup criptografado atual inclui clientes, pedidos, materiais, comprovantes, configurações, catálogo e histórico financeiro. O limite é de **64 MiB por arquivo** e 50.000 registros por tabela. Copie a pasta dos PDFs gerados separadamente.
+
+O formato OFICIO2 usa blocos de até 512 KiB protegidos por AES-256-GCM com posição autenticada e marcador final obrigatório. A extensão continua sendo `.oficio`. O app lê os arquivos JSON antigos de até 16 MiB (esquemas 2 a 5). Versões antigas do app não conseguem ler OFICIO2. Mantenha a cópia anterior até confirmar a recuperação.
+
+Antes de substituir os dados, o app salva uma cópia local criptografada com a senha usada para abrir o arquivo selecionado. Se faltar espaço ou o banco atual ultrapassar o limite de backup, a restauração é interrompida sem substituir os dados. A importação preserva os pacotes de plugins, mas exige nova autorização neste aparelho. O Google Drive aparece somente quando a compilação inclui `GOOGLE_WEB_CLIENT_ID`.
 
 Consulte `docs/ARCHITECTURE.md` e `docs/ROADMAP.md` antes de evoluir os módulos.
 
@@ -72,7 +76,7 @@ O banco SQLite agora é v3 e preserva registros de versões anteriores por migra
 - A rede local não aparece no aplicativo-base: ficou reservada a um plugin opcional em `lib/plugins/local_network/` e não opera até ser implementada e instalada.
 - Avatares: 12 retratos vetoriais originais em galeria de seleção, ou imagem própria para clientes. Perfil profissional local com nome e avatar.
 - Tema renovado, com papéis claros, verde-petróleo, coral e listas personalizadas.
-- Banco migrado de v1/v2/v3 para **SQLite v4**; backup de dados versão 4 aceita importação de backups antigos v2/v3. Fotos e anexos entram no backup, com limite total de 16 MiB.
+- Banco migrado de v1/v2/v3 para **SQLite v4**; backup de dados versão 4 aceita importação de backups antigos v2/v3. Naquela versão, fotos e anexos entravam no limite de 16 MiB.
 - Versão Android **0.2.0+2**: compilada localmente com `BUILDAR.bat`, projetada para atualizar a instalação existente sem apagar dados. **Não desinstale o app anterior** antes de confirmar que seu backup é recuperável.
 
 O Pix não verifica o pagamento. Um print, anexo ou QR não é evidência de crédito bancário; confirme sempre no aplicativo do banco antes de registrar recebimento. PDFs não substituem documentos fiscais.

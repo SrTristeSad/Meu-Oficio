@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 
+import 'backup_service.dart';
+
 /// The user authorizes access exclusively to this app's hidden Drive folder.
 /// It does not require any backend under our control.
 class DriveBackup {
@@ -13,6 +15,8 @@ class DriveBackup {
   static const _scope = 'https://www.googleapis.com/auth/drive.appdata';
   static const _webClientId =
       String.fromEnvironment('GOOGLE_WEB_CLIENT_ID', defaultValue: '');
+
+  static bool get configured => _webClientId.isNotEmpty;
 
   Future<void>? _initialized;
   GoogleSignInAccount? _account;
@@ -156,17 +160,25 @@ class DriveBackup {
     final token = await _authorizationToken();
     final uri = Uri.https('www.googleapis.com', '/drive/v3/files/$fileId',
         {'alt': 'media'});
-    final response = await http.get(uri, headers: {
-      'Authorization': 'Bearer $token',
-    });
-    if (response.statusCode != 200) {
-      throw StateError('Não foi possível baixar o backup: HTTP ${response.statusCode}.');
+    final client = http.Client();
+    try {
+      final request = http.Request('GET', uri)
+        ..headers['Authorization'] = 'Bearer $token';
+      final response = await client.send(request);
+      if (response.statusCode != 200) {
+        throw StateError('Não foi possível baixar o backup: HTTP ${response.statusCode}.');
+      }
+      final bytes = BytesBuilder(copy: false);
+      await for (final chunk in response.stream) {
+        if (bytes.length + chunk.length > BackupService.maxFileBytes) {
+          throw StateError('Backup do Drive acima de 64 MiB.');
+        }
+        bytes.add(chunk);
+      }
+      return bytes.takeBytes();
+    } finally {
+      client.close();
     }
-    // Prevent excessive memory consumption from unexpectedly large files.
-    if (response.bodyBytes.length > 16 * 1024 * 1024) {
-      throw StateError('Arquivo remoto excede o limite de segurança.');
-    }
-    return response.bodyBytes;
   }
 }
 

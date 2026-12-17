@@ -41,14 +41,31 @@ void main() {
     await expectLater(
         BackupService.decryptSnapshot(bytes, 'outra senha bem longa'),
         throwsA(isA<SecretBoxAuthenticationError>()));
-    final wrapper = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
-    final original = wrapper['body'] as String;
-    wrapper['body'] = original.substring(0, 5) +
-        (original[5] == 'A' ? 'B' : 'A') + original.substring(6);
-    final tampered = utf8.encode(jsonEncode(wrapper));
+    final tampered = bytes.sublist(0);
+    tampered[40] ^= 1;
     await expectLater(
         BackupService.decryptSnapshot(tampered, 'uma senha muito longa'),
         throwsA(isA<SecretBoxAuthenticationError>()));
+  });
+
+  test('lê o formato JSON v1 produzido antes do OFICIO2', () async {
+    final legacy = utf8.encode(jsonEncode({
+      'magic': 'MEU_OFICIO_BACKUP', 'format': 1,
+      'cipher': 'AES-256-GCM', 'iterations': 310000,
+      'kdf': 'PBKDF2-HMAC-SHA256', 'salt': 'AAECAwQFBgcICQoLDA0ODw==',
+      'body': 'AAECAwQFBgcICQoLnt3RBm2WdshHybgRpXxbhTgcvqS/oxIyfchJzfD0guL4dyPWhoTX7f9wZ/jni08r8Uj2LElcRBRIJneSKeQMEQvZ9fqisePKACblfa0OS4yPCp5J1g5glN/AAOpN/VpjBs8zixtMQ645mKSq2q1+mUXy2KK/xvMTuMHQLKY0k3cmY8uSgIBqz5xjuhqhDB4Po50e9fM=',
+    }));
+    final old = await BackupService.decryptSnapshot(legacy, 'senha-antiga-123');
+    expect(old['schema'], 2);
+  });
+
+  test('recusa remoção do bloco final e conteúdo extra', () async {
+    const password = 'uma senha muito longa';
+    final bytes = await BackupService.encryptSnapshot(sample(), password);
+    for (final bad in [bytes.sublist(0, bytes.length - 32), [...bytes, 1]]) {
+      await expectLater(BackupService.decryptSnapshot(bad, password),
+          throwsFormatException);
+    }
   });
 
   test('recusa senha curta', () async {

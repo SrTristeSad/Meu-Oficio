@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'dart:typed_data';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -379,6 +381,51 @@ void main() {
     expect((await repository.entries()).where((entry) =>
         !entry.isVoid && entry.type == 'expense'), hasLength(1));
   });
+
+  test('rejeita material ligado a receita e preserva a base atual', () async {
+    final service = BackupService(database);
+    final job = await repository.addJob(
+      title: 'Reparo', priceCents: 500,
+      materialItems: const [
+        JobMaterial(name: 'Porca', quantityMilli: 1000,
+            unitPriceCents: 100, payer: 'provider'),
+      ],
+    );
+    final payment = await repository.registerJobPayment(
+        jobId: job, amountCents: 250);
+    final backup = await service.snapshot();
+    final tables = backup['tables'] as Map;
+    final material = Map<String, Object?>.from(
+        (tables['job_materials'] as List).single as Map);
+    material['expense_entry_id'] = payment;
+    tables['job_materials'] = [material];
+    await repository.addClient(name: 'Após backup');
+    await expectLater(service.restore(backup), throwsFormatException);
+    expect((await repository.clients()).single.name, 'Após backup');
+  });
+
+  test('restaura 30 comprovantes grandes sem importar permissões', () async {
+    final service = BackupService(database);
+    final job = await repository.addJob(title: 'Teste', priceCents: 500);
+    final content = base64Encode(Uint8List(1250000));
+    for (var i = 0; i < 30; i++) {
+      await repository.addProof(jobId: job, filename: 'doc$i.pdf',
+          mimeType: 'application/pdf', base64Content: content);
+    }
+    await repository.setSetting('plugin.v1.agenda', '{"enabled":true}');
+    await repository.setSetting('plugin.package.v1.demo', 'package');
+    const password = 'senha de teste longa';
+    final bytes = await service.encryptCurrent(password);
+    expect(bytes.length, greaterThan(16 * 1024 * 1024));
+    expect(bytes.length, lessThan(BackupService.maxFileBytes));
+    await database.delete('payment_proofs');
+    await service.restore(await BackupService.decryptSnapshot(bytes, password));
+    expect(await repository.getSetting('plugin.v1.agenda'), isEmpty);
+    expect(await repository.getSetting('plugin.package.v1.demo'), 'package');
+    final proofs = await repository.proofsForJob(job);
+    expect(proofs, hasLength(30));
+    expect(proofs.every((p) => p.contentBase64 == content), isTrue);
+  }, timeout: const Timeout(Duration(minutes: 4)));
 
   test('comprovantes e dados Pix continuam após backup e restore', () async {
     final id = await repository.addJob(

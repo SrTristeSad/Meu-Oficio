@@ -5,16 +5,17 @@ import 'dart:typed_data';
 import 'package:cryptography/cryptography.dart';
 import 'package:sqflite/sqflite.dart';
 
-/// Portable, encrypted, versioned backup of the *data supported today*.
-/// Future attachments must be explicitly included in a new format version.
+/// Portable encrypted backup. Reads legacy JSON and binary OFICIO2 files.
 class BackupService {
   BackupService(this.db);
   final Database db;
 
-  static const maxFileBytes = 16 * 1024 * 1024;
+  static const maxFileBytes = 64 * 1024 * 1024;
   static const maxRecordsPerTable = 50000;
   static const iterations = 310000;
-  static const formatVersion = 1;
+  static const _magic = 'OFICIO2\n';
+  static const _blockSize = 512 * 1024;
+  static const _overhead = 12 + 16; // AES-GCM nonce and tag.
 
   static final _cipher = AesGcm.with256bits();
   static final _kdf = Pbkdf2.hmacSha256(iterations: iterations, bits: 256);
@@ -30,7 +31,7 @@ class BackupService {
     'service_template_materials',
   ];
 
-  /// Reads all four tables within one consistent SQLite transaction.
+  /// Reads all tables within one consistent SQLite transaction.
   Future<Map<String, Object?>> snapshot() async {
     final rows = await db.transaction((txn) async {
       final values = <String, Object?>{};
@@ -61,25 +62,91 @@ class BackupService {
     final salt = List<int>.generate(16, (_) => random.nextInt(256));
     final key = await _kdf.deriveKeyFromPassword(
         password: passphrase, nonce: salt);
-    final plain = utf8.encode(jsonEncode(snapshot));
-    if (plain.length > maxFileBytes - 1024) {
-      throw StateError('O volume de dados excede o limite desta versão.');
+    final output = BytesBuilder(copy: false)
+      ..add(ascii.encode(_magic))
+      ..add(salt);
+    var index = 0;
+    // Each frame authenticates its position. A mandatory empty final frame
+    // detects truncation even when the file ends exactly at a frame boundary.
+    Future<void> emit(Uint8List data) async {
+      if (output.length + 4 + data.length + _overhead > maxFileBytes) {
+        throw StateError('Backup acima de 64 MiB. Nenhum dado foi substituído.');
+      }
+      final box = await _cipher.encrypt(data, secretKey: key,
+          aad: _number(index++));
+      final bytes = box.concatenation();
+      output..add(_number(bytes.length))..add(bytes);
     }
-    final encrypted = await _cipher.encrypt(plain, secretKey: key);
-    final package = {
-      'magic': 'MEU_OFICIO_BACKUP',
-      'format': formatVersion,
-      'kdf': 'PBKDF2-HMAC-SHA256',
-      'iterations': iterations,
-      'cipher': 'AES-256-GCM',
-      'salt': base64Encode(salt),
-      'body': base64Encode(encrypted.concatenation()),
-    };
-    final bytes = Uint8List.fromList(utf8.encode(jsonEncode(package)));
-    if (bytes.length > maxFileBytes) {
-      throw StateError('Backup muito grande para esta versão.');
+
+    final pending = BytesBuilder(copy: false);
+    for (final piece in _jsonPieces(snapshot)) {
+      var offset = 0;
+      while (offset < piece.length) {
+        final end = min(piece.length, offset + _blockSize - pending.length);
+        pending.add(Uint8List.sublistView(piece, offset, end));
+        offset = end;
+        if (pending.length == _blockSize) await emit(pending.takeBytes());
+      }
     }
-    return bytes;
+    if (pending.isNotEmpty) await emit(pending.takeBytes());
+    await emit(Uint8List(0));
+    return output.takeBytes();
+  }
+
+  static Uint8List _number(int n) =>
+      (ByteData(4)..setUint32(0, n)).buffer.asUint8List();
+
+  // Encode one row at a time instead of allocating a second full JSON string.
+  static Iterable<Uint8List> _jsonPieces(Map<String, Object?> snapshot) sync* {
+    final metadata = Map.of(snapshot)..remove('tables');
+    final header = jsonEncode(metadata);
+    yield utf8.encode('${header.substring(0, header.length - 1)},"tables":{');
+    var first = true;
+    for (final entry in (snapshot['tables'] as Map).entries) {
+      if (!_tables.contains(entry.key)) {
+        throw const FormatException('Tabela de backup desconhecida.');
+      }
+      yield utf8.encode('${first ? "" : ","}${jsonEncode(entry.key)}:[');
+      first = false;
+      var comma = false;
+      for (final row in entry.value as List) {
+        if (comma) yield Uint8List.fromList([44]);
+        yield utf8.encode(jsonEncode(row));
+        comma = true;
+      }
+      yield Uint8List.fromList([93]);
+    }
+    yield utf8.encode('}}');
+  }
+
+  static Stream<List<int>> _clearFrames(Uint8List bytes, String password) async* {
+    var offset = _magic.length + 16;
+    const invalid = FormatException('Backup incompleto ou inválido.');
+    if (bytes.length < offset + 4 + _overhead) throw invalid;
+    final key = await _kdf.deriveKeyFromPassword(password: password,
+        nonce: bytes.sublist(_magic.length, offset));
+    final view = ByteData.sublistView(bytes);
+    var index = 0;
+    while (offset + 4 <= bytes.length) {
+      final size = view.getUint32(offset);
+      offset += 4;
+      if (size < _overhead || size > _blockSize + _overhead ||
+          offset + size > bytes.length) {
+        throw invalid;
+      }
+      final box = SecretBox.fromConcatenation(
+          Uint8List.sublistView(bytes, offset, offset + size),
+          nonceLength: 12, macLength: 16);
+      final clear = await _cipher.decrypt(box, secretKey: key,
+          aad: _number(index++));
+      offset += size;
+      if (clear.isEmpty) {
+        if (offset != bytes.length) throw invalid;
+        return;
+      }
+      yield clear;
+    }
+    throw invalid;
   }
 
   static Future<Map<String, Object?>> decryptSnapshot(
@@ -90,10 +157,28 @@ class BackupService {
     if (passphrase.isEmpty) {
       throw ArgumentError('Informe a senha usada para criar o backup.');
     }
+    if (bytes.first == _magic.codeUnitAt(0)) {
+      if (bytes.length < _magic.length ||
+          ascii.decode(bytes.sublist(0, _magic.length)) != _magic) {
+        throw const FormatException('Versão de backup desconhecida.');
+      }
+      final input = bytes is Uint8List ? bytes : Uint8List.fromList(bytes);
+      final value = await _clearFrames(input, passphrase)
+          .transform(utf8.decoder).transform(json.decoder).single;
+      if (value is! Map<String, dynamic>) {
+        throw const FormatException('Conteúdo do backup inválido.');
+      }
+      _validate(value);
+      return value;
+    }
+    if (bytes.length > 16 * 1024 * 1024) {
+      throw const FormatException('Arquivo antigo ou inválido acima de 16 MiB.');
+    }
     final decoded = jsonDecode(utf8.decode(bytes));
     if (decoded is! Map<String, dynamic> ||
         decoded['magic'] != 'MEU_OFICIO_BACKUP' ||
-        decoded['format'] != formatVersion ||
+        decoded['format'] != 1 || decoded['salt'] is! String ||
+        decoded['body'] is! String ||
         decoded['cipher'] != 'AES-256-GCM' ||
         decoded['kdf'] != 'PBKDF2-HMAC-SHA256' ||
         decoded['iterations'] != iterations) {
@@ -263,8 +348,11 @@ class BackupService {
       }
     }
 
-    final expenseIds = finance
-        .map((row) => row['id'] as int).toSet();
+    final expenseJobs = {
+      for (final row in finance)
+        if (row['type'] == 'expense' && row['is_void'] == 0)
+          row['id']: row['job_id'],
+    };
     final materialIds = <int>{};
     for (final row in materials) {
       checkBase(row);
@@ -277,7 +365,7 @@ class BackupService {
           row['unit_price_cents'] is! int ||
           (row['unit_price_cents'] as int) < 0 ||
           !{'client', 'provider'}.contains(row['payer']) ||
-          (expenseId != null && !expenseIds.contains(expenseId))) {
+          (expenseId != null && (row['payer'] != 'provider' || expenseJobs[expenseId] != jobId))) {
         throw const FormatException('Lista de materiais do backup inválida.');
       }
     }
@@ -338,11 +426,23 @@ class BackupService {
         'app_settings', 'service_template_materials',
       ]) {
         final data = _table(snapshot, table);
-        final batch = txn.batch();
+        var batch = txn.batch();
+        var count = 0;
         for (final row in data) {
+          // Permissions are device-local. Never commit imported grants, even
+          // if the process stops before the UI reloads the plugin manager.
+          if (table == 'app_settings' &&
+              (row['setting_key'] as String).startsWith('plugin.v1.')) {
+            continue;
+          }
           batch.insert(table, row);
+          if (++count == (table == 'payment_proofs' ? 1 : 32)) {
+            await batch.commit(noResult: true);
+            batch = txn.batch();
+            count = 0;
+          }
         }
-        await batch.commit(noResult: true);
+        if (count > 0) await batch.commit(noResult: true);
       }
     });
   }
