@@ -230,3 +230,22 @@ Testes de widget cobrem dimensões de 320 dp, texto ampliado a 200%,
 tema escuro, navegação, dados não vazios e valores longos. Esses testes
 não substituem a verificação em um aparelho real com TalkBack, teclado,
 tamanho de fonte do sistema, modo escuro e Android SDK 36.
+
+## Candidata 0.5.0-rc.1+6
+
+A versão candidata prepara o código para o teste fechado da Google Play,
+sem alterar esquema do banco ou formato dos backups. A dependência
+`printing` foi retirada porque a geração e o compartilhamento de PDFs
+já usam `pdf` e o armazenamento de documentos existente.
+Fotos e logotipos aceitam JPEG/PNG estáticos, até 5 MB e 16 megapixels;
+são reduzidos em um isolate antes de salvar.
+
+Em Mais > Sobre e licenças é possível consultar a versão e as atribuições
+de bibliotecas. O inventário está em [docs/DEPENDENCIAS_RC1.md](docs/DEPENDENCIAS_RC1.md).
+Execute `AUDITAR_DEPENDENCIAS.bat` no Windows para consultar os alertas
+conhecidos do OSV para as versões resolvidas. A auditoria não cobre os
+artefatos nativos e não garante ausência de vulnerabilidades desconhecidas.
+
+Consulte [docs/CANDIDATA_RC1.md](docs/CANDIDATA_RC1.md) para a lista de
+validação do AAB e testes em aparelhos. O envio para a Play Store
+continua manual e depende da assinatura e da validação real.

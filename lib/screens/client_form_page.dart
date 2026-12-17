@@ -1,11 +1,8 @@
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:image/image.dart' as img;
 
 import '../app/app_controller.dart';
+import '../core/utils/safe_image.dart';
 import '../data/models.dart';
 import '../core/utils/cnpj.dart';
 import 'avatar_widgets.dart';
@@ -36,6 +33,7 @@ class _ClientFormPageState extends State<ClientFormPage> {
   late String photoBase64;
   late String clientType;
   bool busy = false;
+  bool pickingPhoto = false;
 
   @override
   void initState() {
@@ -65,10 +63,9 @@ class _ClientFormPageState extends State<ClientFormPage> {
     super.dispose();
   }
 
-
-
   Future<void> pickPhoto() async {
-    if (busy) return;
+    if (busy || pickingPhoto) return;
+    setState(() => pickingPhoto = true);
     try {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.image,
@@ -76,38 +73,23 @@ class _ClientFormPageState extends State<ClientFormPage> {
         withData: false,
       );
       if (result == null || result.files.isEmpty || !mounted) return;
-      final imageFile = result.files.single;
-      if (imageFile.size > 5 * 1024 * 1024) {
-        throw const FormatException('Escolha uma foto com até 5 MB.');
-      }
-      final raw = imageFile.bytes ??
-          (imageFile.path == null
-              ? throw const FormatException('Não foi possível ler a foto.')
-              : await File(imageFile.path!).readAsBytes());
-      final decoded = img.decodeImage(raw);
-      if (decoded == null) {
-        throw const FormatException('Use uma imagem JPEG ou PNG válida.');
-      }
-      final resized = decoded.width >= decoded.height
-          ? img.copyResize(decoded, width: 240)
-          : img.copyResize(decoded, height: 240);
-      final compressed = img.encodeJpg(resized, quality: 75);
-      final base64 = base64Encode(compressed);
-      if (base64.length > 400000) {
-        throw const FormatException('A imagem continua grande demais.');
-      }
-      if (!mounted) return;
-      setState(() => photoBase64 = base64);
+      final file = result.files.single;
+      final value = await SafeImage.prepare(
+        reportedSize: file.size,
+        bytes: file.bytes,
+        path: file.path,
+        logo: false,
+      );
+      if (mounted) setState(() => photoBase64 = value);
     } catch (error) {
-      if (mounted) {
-        showMessage(context, error is FormatException
-            ? error.message : 'Não foi possível carregar a foto.');
-      }
+      if (mounted) showMessage(context, friendlyError(error));
+    } finally {
+      if (mounted) setState(() => pickingPhoto = false);
     }
   }
 
   Future<void> save() async {
-    if (busy || !formKey.currentState!.validate()) return;
+    if (busy || pickingPhoto || !formKey.currentState!.validate()) return;
     setState(() => busy = true);
     try {
       await widget.controller.saveClientProfile(
@@ -143,23 +125,23 @@ class _ClientFormPageState extends State<ClientFormPage> {
     int lines = 1,
     String? Function(String?)? validator,
   }) => Padding(
-        padding: const EdgeInsets.only(bottom: 13),
-        child: TextFormField(
-          key: fieldKey,
-          controller: controller,
-          keyboardType: keyboardType,
-          textCapitalization: keyboardType == TextInputType.emailAddress
-              ? TextCapitalization.none
-              : TextCapitalization.sentences,
-          maxLines: lines,
-          decoration: InputDecoration(
-            labelText: label,
-            hintText: hint,
-            prefixIcon: Icon(icon),
-          ),
-          validator: validator,
-        ),
-      );
+    padding: const EdgeInsets.only(bottom: 13),
+    child: TextFormField(
+      key: fieldKey,
+      controller: controller,
+      keyboardType: keyboardType,
+      textCapitalization: keyboardType == TextInputType.emailAddress
+          ? TextCapitalization.none
+          : TextCapitalization.sentences,
+      maxLines: lines,
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: hint,
+        prefixIcon: Icon(icon),
+      ),
+      validator: validator,
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -171,13 +153,19 @@ class _ClientFormPageState extends State<ClientFormPage> {
         minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
         child: FilledButton.icon(
           key: const ValueKey('client_submit'),
-          onPressed: busy ? null : save,
+          onPressed: busy || pickingPhoto ? null : save,
           icon: busy
-              ? const SizedBox(height: 18, width: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2))
+              ? const SizedBox(
+                  height: 18,
+                  width: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
               : const Icon(Icons.check_circle_outline),
-          label: Text(busy ? 'Salvando...' :
-              (editing ? 'Salvar alterações' : 'Cadastrar cliente')),
+          label: Text(
+            busy
+                ? 'Salvando...'
+                : (editing ? 'Salvar alterações' : 'Cadastrar cliente'),
+          ),
         ),
       ),
       body: Form(
@@ -188,55 +176,69 @@ class _ClientFormPageState extends State<ClientFormPage> {
           children: [
             field(
               fieldKey: const ValueKey('client_name_input'),
-              controller: name, label: 'Nome do cliente *',
+              controller: name,
+              label: 'Nome do cliente *',
               icon: Icons.person_outline,
-              validator: (value) =>
-                  value == null || value.trim().isEmpty
-                  ? 'Informe o nome do cliente' : null,
+              validator: (value) => value == null || value.trim().isEmpty
+                  ? 'Informe o nome do cliente'
+                  : null,
             ),
             field(
-              controller: phone, label: 'Telefone / WhatsApp',
-              icon: Icons.phone_outlined, keyboardType: TextInputType.phone,
-              hint: '(00) 90000-0000'),
-            Text('Tipo de cliente',
+              controller: phone,
+              label: 'Telefone / WhatsApp',
+              icon: Icons.phone_outlined,
+              keyboardType: TextInputType.phone,
+              hint: '(00) 90000-0000',
+            ),
+            Text(
+              'Tipo de cliente',
               style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600)),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
             const SizedBox(height: 8),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: SegmentedButton<String>(
-              segments: const [
-                ButtonSegment(
-                  value: 'person',
-                  label: Text('Pessoa'),
-                  icon: Icon(Icons.person_outline)),
-                ButtonSegment(
-                  value: 'business',
-                  label: Text('Empresa'),
-                  icon: Icon(Icons.storefront_outlined)),
-              ],
-              selected: {clientType},
-              onSelectionChanged: (selection) =>
-                  setState(() => clientType = selection.first),
+                segments: const [
+                  ButtonSegment(
+                    value: 'person',
+                    label: Text('Pessoa'),
+                    icon: Icon(Icons.person_outline),
+                  ),
+                  ButtonSegment(
+                    value: 'business',
+                    label: Text('Empresa'),
+                    icon: Icon(Icons.storefront_outlined),
+                  ),
+                ],
+                selected: {clientType},
+                onSelectionChanged: (selection) =>
+                    setState(() => clientType = selection.first),
+              ),
             ),
-        ),
             const SizedBox(height: 18),
             if (clientType == 'business')
               field(
-                controller: businessName, label: 'Nome da empresa',
-                icon: Icons.business_outlined),
+                controller: businessName,
+                label: 'Nome da empresa',
+                icon: Icons.business_outlined,
+              ),
             Card(
               child: ExpansionTile(
                 initiallyExpanded: editing,
                 title: const Text('Mais informações (opcional)'),
-                subtitle: Text(clientType == 'business'
-                    ? 'CNPJ, e-mail, endereço, foto e anotações'
-                    : 'E-mail, endereço, foto e anotações'),
+                subtitle: Text(
+                  clientType == 'business'
+                      ? 'CNPJ, e-mail, endereço, foto e anotações'
+                      : 'E-mail, endereço, foto e anotações',
+                ),
                 leading: const Icon(Icons.tune_outlined),
                 childrenPadding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
                 children: [
                   field(
-                    controller: email, label: 'E-mail',
+                    controller: email,
+                    label: 'E-mail',
                     icon: Icons.mail_outline,
                     keyboardType: TextInputType.emailAddress,
                     validator: (value) {
@@ -244,39 +246,56 @@ class _ClientFormPageState extends State<ClientFormPage> {
                       final valueTrimmed = value.trim();
                       return valueTrimmed.contains('@') &&
                               valueTrimmed.split('@').last.contains('.')
-                          ? null : 'Informe um e-mail válido';
-                    }),
+                          ? null
+                          : 'Informe um e-mail válido';
+                    },
+                  ),
                   field(
-                    controller: address, label: 'Endereço do cliente',
+                    controller: address,
+                    label: 'Endereço do cliente',
                     icon: Icons.location_on_outlined,
                     hint: 'Rua, número, bairro e cidade',
-                    lines: 2),
+                    lines: 2,
+                  ),
                   if (clientType == 'business')
                     field(
-                      controller: document, label: 'CNPJ (opcional)',
+                      controller: document,
+                      label: 'CNPJ (opcional)',
                       icon: Icons.business_outlined,
                       keyboardType: TextInputType.text,
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) return null;
                         return Cnpj.isValid(value)
-                            ? null : 'Informe um CNPJ válido';
-                      }),
+                            ? null
+                            : 'Informe um CNPJ válido';
+                      },
+                    ),
                   field(
-                    controller: notes, label: 'Anotações sobre o cliente',
+                    controller: notes,
+                    label: 'Anotações sobre o cliente',
                     icon: Icons.notes_outlined,
                     hint: 'Preferências, orientações, informações úteis',
-                    lines: 3),
+                    lines: 3,
+                  ),
                   const Divider(),
-                  CustomerAvatar(name: name.text.trim().isEmpty ? 'Cliente' : name.text,
-                      emoji: avatarEmoji, photoBase64: photoBase64, radius: 28),
+                  CustomerAvatar(
+                    name: name.text.trim().isEmpty ? 'Cliente' : name.text,
+                    emoji: avatarEmoji,
+                    photoBase64: photoBase64,
+                    radius: 28,
+                  ),
                   OutlinedButton.icon(
-                    onPressed: busy ? null : pickPhoto,
+                    onPressed: busy || pickingPhoto ? null : pickPhoto,
                     icon: const Icon(Icons.add_photo_alternate_outlined),
-                    label: const Text('Foto do cliente'),
+                    label: Text(
+                      pickingPhoto ? 'Preparando foto...' : 'Foto do cliente',
+                    ),
                   ),
                   if (photoBase64.isNotEmpty)
                     TextButton.icon(
-                      onPressed: busy ? null : () => setState(() => photoBase64 = ''),
+                      onPressed: busy || pickingPhoto
+                          ? null
+                          : () => setState(() => photoBase64 = ''),
                       icon: const Icon(Icons.delete_outline),
                       label: const Text('Remover foto'),
                     ),

@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'app/app_controller.dart';
 import 'app/design.dart';
+import 'app/release_info.dart';
 import 'data/app_database.dart';
 import 'data/management_repository.dart';
 import 'screens/shell.dart';
@@ -11,6 +12,7 @@ import 'screens/privacy_gate.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  registerSupplementalLicenses();
   runApp(const MeuOficioBootstrap());
 }
 

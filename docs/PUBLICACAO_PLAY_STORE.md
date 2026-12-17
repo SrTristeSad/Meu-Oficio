@@ -7,7 +7,7 @@
 - Identificador preservado: com.srtriste.meu_oficio.
 - Android mínimo: API 24 (Android 7.0, conforme a versão atual do Flutter).
 - Target/compile SDK: 36 (Android 16). Não altere o identificador para atualizar o app.
-- O versionCode e versionName vêm de pubspec.yaml (atualmente 0.4.0+5).
+- O versionCode e versionName vêm de pubspec.yaml (atualmente 0.5.0-rc.1+6).
   Aumente o número após o sinal + antes de cada novo envio que exija uma versão maior.
 - O Gradle e as dependências Dart estão versionados; não rode flutter create sobre este projeto.
 

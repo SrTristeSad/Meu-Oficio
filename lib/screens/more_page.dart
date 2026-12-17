@@ -9,6 +9,7 @@ import 'profile_page.dart';
 import 'plugins_page.dart';
 import 'avatar_widgets.dart';
 import 'privacy_page.dart';
+import 'about_page.dart';
 
 /// Only functional destinations appear here. Local device synchronization
 /// is deliberately kept out of the core UI and will be an optional plugin.
@@ -142,6 +143,17 @@ class MorePage extends StatelessWidget {
             MaterialPageRoute<void>(
               builder: (_) => PluginsPage(controller: controller),
             ),
+          ),
+        ),
+        const SizedBox(height: 18),
+        _ToolCard(
+          icon: Icons.info_outline,
+          tint: const Color(0xFF477B70),
+          title: 'Sobre e licenças',
+          description: 'Versão do aplicativo e código aberto',
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(builder: (_) => const AboutPage()),
           ),
         ),
       ],
