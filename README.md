@@ -173,3 +173,18 @@ por aplicativos com acesso autorizado ao armazenamento do dispositivo.
 
 Esta revisão ainda requer flutter analyze, flutter test e compilação APK
 no Windows. Preserve um backup recuperável antes de atualizar dados reais.
+
+## Desempenho e armazenamento
+
+As listas de clientes e pedidos exibem até 40 registros por página e pesquisam
+em todos os registros carregados. As fotos de clientes e o conteúdo dos
+comprovantes são recuperados sob demanda; continuam armazenados no SQLite e
+incluídos integralmente no backup criptografado. A edição de cliente carrega
+o cadastro completo antes de abrir o formulário, preservando a fotografia.
+As alterações atualizam apenas os conjuntos de dados afetados. Há índices
+adicionais de despesas, materiais e comprovantes, criados ao abrir o banco v5.
+
+O carregamento inicial ainda mantém os registros textuais e os lançamentos
+financeiros em memória, para preservar os relatórios e a pesquisa offline.
+A paginação SQL completa e a migração de anexos para arquivos próprios são
+melhorias futuras. O limite de backup permanece em 64 MiB.

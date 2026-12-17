@@ -49,6 +49,8 @@ class _ServicesPageState extends State<ServicesPage> {
   late OrderFilter filter = widget.initialFilter;
   late int? focusedId = widget.initialJobId;
   bool showCatalog = false;
+  int page = 0;
+  static const pageSize = 40;
 
   @override
   void dispose() {
@@ -61,6 +63,7 @@ class _ServicesPageState extends State<ServicesPage> {
     search.clear();
     setState(() {
       filter = OrderFilter.all;
+      page = 0;
       focusedId = null;
       showCatalog = false;
     });
@@ -87,6 +90,8 @@ class _ServicesPageState extends State<ServicesPage> {
           job.category.toLowerCase().contains(needle));
     }).toList();
 
+    final lastPage = jobs.isEmpty ? 0 : (jobs.length - 1) ~/ pageSize;
+    final currentPage = page.clamp(0, lastPage).toInt();
     return ListView(
       key: const ValueKey('orders_list'),
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
@@ -112,13 +117,13 @@ class _ServicesPageState extends State<ServicesPage> {
           TextField(
             key: const ValueKey('order_search'),
             controller: search,
-            onChanged: (_) => setState(() {}),
+            onChanged: (_) => setState(() => page = 0),
             decoration: InputDecoration(
               hintText: 'Buscar pedido ou cliente',
               prefixIcon: const Icon(Icons.search),
               suffixIcon: search.text.isEmpty ? null : IconButton(
                 tooltip: 'Limpar busca', icon: const Icon(Icons.clear),
-                onPressed: () => setState(search.clear)),
+                onPressed: () => setState(() { search.clear(); page = 0; })),
             ),
           ),
           const SizedBox(height: 8),
@@ -130,12 +135,22 @@ class _ServicesPageState extends State<ServicesPage> {
                   child: ChoiceChip(
                     label: Text(option.label),
                     selected: filter == option,
-                    onSelected: (_) => setState(() => filter = option),
+                    onSelected: (_) => setState(() { filter = option; page = 0; }),
                   )),
             ]),
           ),
         ],
         const SizedBox(height: 8),
+        if (lastPage > 0)
+          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            IconButton(tooltip: 'Página anterior',
+                onPressed: currentPage == 0 ? null : () => setState(() => page = currentPage - 1),
+                icon: const Icon(Icons.chevron_left)),
+            Text('Página ${currentPage + 1} de ${lastPage + 1}'),
+            IconButton(tooltip: 'Próxima página',
+                onPressed: currentPage == lastPage ? null : () => setState(() => page = currentPage + 1),
+                icon: const Icon(Icons.chevron_right)),
+          ]),
         if (jobs.isEmpty)
           EmptyMessage(
             icon: Icons.handyman_outlined,
@@ -147,7 +162,7 @@ class _ServicesPageState extends State<ServicesPage> {
                 : 'Experimente outro filtro ou limpe a busca.',
           )
         else
-          for (final job in jobs)
+          for (final job in jobs.skip(currentPage * pageSize).take(pageSize))
             _ServiceCard(
               key: ValueKey(job.id),
               job: job,

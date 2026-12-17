@@ -73,7 +73,7 @@ class _ClientFormPageState extends State<ClientFormPage> {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.image,
         allowMultiple: false,
-        withData: true,
+        withData: false,
       );
       if (result == null || result.files.isEmpty || !mounted) return;
       final imageFile = result.files.single;

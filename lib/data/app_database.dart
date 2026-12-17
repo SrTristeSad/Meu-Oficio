@@ -18,6 +18,12 @@ class AppDatabase {
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
+      // Index-only change, compatible with the existing v5 backup schema.
+      onOpen: (db) async {
+        await db.execute('CREATE INDEX IF NOT EXISTS idx_materials_expense ON job_materials(expense_entry_id)');
+        await db.execute('CREATE INDEX IF NOT EXISTS idx_proofs_job_time ON payment_proofs(job_id, created_at DESC, id DESC)');
+        await db.execute('CREATE INDEX IF NOT EXISTS idx_finance_job_type ON finance_entries(job_id, type, is_void)');
+      },
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE clients (

@@ -74,7 +74,7 @@ class _OwnerProfilePageState extends State<OwnerProfilePage> {
   Future<void> _pickPhoto() async {
     try {
       final result = await FilePicker.platform.pickFiles(
-        type: FileType.image, allowMultiple: false, withData: true);
+        type: FileType.image, allowMultiple: false, withData: false);
       if (result == null || result.files.isEmpty) return;
       final f = result.files.single;
       if (f.size > 5 * 1024 * 1024) {

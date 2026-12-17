@@ -341,12 +341,8 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
               decoration: InputDecoration(
                 labelText: 'Cliente (opcional)',
                 prefixIcon: selectedClient.isEmpty ? const Icon(Icons.person_outline)
-                    : Padding(padding: const EdgeInsets.all(8), child: CustomerAvatar(
-                        name: selectedClient.first.name,
-                        emoji: selectedClient.first.avatarEmoji,
-                        photoBase64: selectedClient.first.photoBase64,
-                        radius: 16,
-                      ))),
+                    : Padding(padding: const EdgeInsets.all(8), child: StoredClientAvatar(client: selectedClient.first,
+                        repository: widget.controller.repository, radius: 16))),
               items: [
                 const DropdownMenuItem<int?>(
                   value: null, child: Text('Sem cliente')),

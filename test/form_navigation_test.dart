@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -63,32 +62,21 @@ void main() {
     required bool Function() saved,
     required String operation,
   }) async {
-    final refreshed = Completer<void>();
-    void onRefresh() {
-      if (saved() && !refreshed.isCompleted) refreshed.complete();
+    await tester.tap(button);
+    // SQLite uses real I/O, while the serialized refresh queue schedules
+    // microtasks in the widget test clock. Advance both until the route closes.
+    final deadline = Stopwatch()..start();
+    while (deadline.elapsed < const Duration(seconds: 8)) {
+      await tester.runAsync(() => Future<void>.delayed(
+          const Duration(milliseconds: 20)));
+      await advance(tester);
+      if (saved() && form.evaluate().isEmpty) break;
     }
+    expect(saved(), isTrue,
+        reason: 'O $operation não foi persistido no SQLite.');
+    expect(form, findsNothing,
+        reason: 'O formulário deve fechar depois de concluir $operation.');
 
-    controller.addListener(onRefresh);
-    try {
-      await tester.tap(button);
-      await tester.runAsync(() async {
-        await refreshed.future.timeout(const Duration(seconds: 8));
-      });
-
-      // The listener fires at notifyListeners(), just before the save Future
-      // resolves and Navigator.pop starts the route's exit animation.
-      for (var frame = 0; frame < 12; frame++) {
-        await advance(tester);
-        if (form.evaluate().isEmpty) break;
-      }
-
-      expect(saved(), isTrue,
-          reason: 'O $operation não foi persistido no SQLite.');
-      expect(form, findsNothing,
-          reason: 'O formulário deve fechar depois de concluir $operation.');
-    } finally {
-      controller.removeListener(onRefresh);
-    }
   }
 
   Future<void> showInput(
@@ -348,6 +336,43 @@ void main() {
     expect(find.text('Registrar pagamento'), findsOneWidget);
     await showInput(tester, find.text('Confirmar recebimento'));
     expect(controller.jobs.single.paidCents, 0);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('paginação de clientes e pedidos mantém busca em todos os registros',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 950));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.runAsync(() async {
+      final repo = controller.repository;
+      for (var i = 0; i < 45; i++) {
+        await repo.addClient(name: 'Cliente ${i.toString().padLeft(2, '0')}');
+        await repo.addJob(title: 'Pedido ${i.toString().padLeft(2, '0')}',
+            priceCents: 1000);
+      }
+      await controller.refresh();
+    });
+    await tester.pumpWidget(MaterialApp(
+        home: AppShell(controller: controller, onToggleTheme: () {})));
+    await tester.tap(find.byIcon(Icons.people_outline));
+    await tester.pumpAndSettle();
+    expect(find.text('Página 1 de 2'), findsOneWidget);
+    await tester.tap(find.byTooltip('Próxima página'));
+    await tester.pumpAndSettle();
+    expect(find.text('Página 2 de 2'), findsOneWidget);
+    expect(find.text('Cliente 40'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'Cliente 00');
+    await tester.pumpAndSettle();
+    expect(find.text('Cliente 00'), findsWidgets);
+    expect(find.text('Página 2 de 2'), findsNothing);
+    await tester.tap(find.byIcon(Icons.work_outline));
+    await tester.pumpAndSettle();
+    expect(find.text('Página 1 de 2'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('order_search')), 'Pedido 00');
+    await tester.pumpAndSettle();
+    expect(find.text('Pedidos (1)'), findsOneWidget);
+    expect(find.text('Pedido 00'), findsWidgets);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });

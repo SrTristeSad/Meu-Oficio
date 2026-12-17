@@ -50,9 +50,21 @@ class ManagementRepository {
     }
   }
 
-  Future<List<ClientRecord>> clients() async {
-    final rows = await db.query('clients', orderBy: 'name COLLATE NOCASE ASC');
+  /// Summary queries keep large photo strings out of the Dart heap.
+  Future<List<ClientRecord>> clients({bool includePhotos = true}) async {
+    final rows = await db.query('clients',
+        columns: includePhotos ? null : [
+          'id', 'name', 'phone', 'notes', 'created_at', 'email', 'address',
+          'client_type', 'business_name', 'document', 'avatar_emoji',
+          "length(photo_base64) > 0 AS has_photo",
+        ], orderBy: 'name COLLATE NOCASE ASC, id ASC');
     return rows.map(ClientRecord.fromRow).toList(growable: false);
+  }
+
+  Future<ClientRecord?> clientById(int id) async {
+    final rows = await db.query('clients', where: 'id = ?',
+        whereArgs: [id], limit: 1);
+    return rows.isEmpty ? null : ClientRecord.fromRow(rows.single);
   }
 
   Future<List<JobRecord>> jobs() async {
@@ -600,10 +612,17 @@ class ManagementRepository {
     }
   }
 
-  Future<List<PaymentProof>> proofsForJob(int jobId) async {
-    final rows = await db.query('payment_proofs', where: 'job_id = ?',
-        whereArgs: [jobId], orderBy: 'created_at DESC');
+  Future<List<PaymentProof>> proofsForJob(int jobId, {bool includeContent = true}) async {
+    final rows = await db.query('payment_proofs',
+        columns: includeContent ? null : ['id', 'job_id', 'file_name', 'mime_type', 'created_at'],
+        where: 'job_id = ?', whereArgs: [jobId], orderBy: 'created_at DESC, id DESC');
     return rows.map(PaymentProof.fromRow).toList(growable: false);
+  }
+
+  Future<PaymentProof?> proofById(int id) async {
+    final rows = await db.query('payment_proofs', where: 'id = ?',
+        whereArgs: [id], limit: 1);
+    return rows.isEmpty ? null : PaymentProof.fromRow(rows.single);
   }
 
   Future<void> addProof({

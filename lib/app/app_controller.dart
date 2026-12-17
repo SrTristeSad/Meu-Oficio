@@ -42,16 +42,44 @@ class AppController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     plugins.dispose();
     super.dispose();
   }
 
-  Future<void> refresh() async {
-    clients = await repository.clients();
-    templates = await repository.serviceTemplates();
-    jobs = await repository.jobs();
-    entries = await repository.entries();
-    final settings = await repository.settingsSnapshot();
+  // Serialize refreshes so a slower query cannot overwrite a newer result.
+  Future<void> _refreshQueue = Future.value();
+  bool _disposed = false;
+
+  Future<void> refresh() => _refresh(clientsChanged: true,
+      jobsChanged: true, entriesChanged: true, templatesChanged: true,
+      settingsChanged: true);
+
+  Future<void> _refresh({bool clientsChanged = false, bool jobsChanged = false,
+      bool entriesChanged = false, bool templatesChanged = false,
+      bool settingsChanged = false}) {
+    final next = _refreshQueue.then((_) async {
+      final newClients = clientsChanged
+          ? await repository.clients(includePhotos: false) : clients;
+      final newTemplates = templatesChanged
+          ? await repository.serviceTemplates() : templates;
+      final newJobs = jobsChanged ? await repository.jobs() : jobs;
+      final newEntries = entriesChanged ? await repository.entries() : entries;
+      final settings = settingsChanged ? await repository.settingsSnapshot() : null;
+      if (_disposed) return;
+      clients = newClients;
+      templates = newTemplates;
+      jobs = newJobs;
+      entries = newEntries;
+      if (settings != null) _applySettings(settings);
+      notifyListeners();
+    });
+    // A failed refresh must not block a later retry, but the caller gets the error.
+    _refreshQueue = next.then<void>((_) {}, onError: (Object _, StackTrace __) {});
+    return next;
+  }
+
+  void _applySettings(Map<String, String> settings) {
     String value(String key) => settings[key] ?? '';
     ownerName = value('owner_name');
     final savedAvatar = value('owner_avatar');
@@ -75,12 +103,11 @@ class AppController extends ChangeNotifier {
     final categories = value('custom_categories');
     customCategories = categories.isEmpty ? const [] :
         categories.split('|').where((c) => c.isNotEmpty).toList();
-    notifyListeners();
   }
 
   Future<void> addClient(String name, String phone, String notes) async {
     await repository.addClient(name: name, phone: phone, notes: notes);
-    await refresh();
+    await _refresh(clientsChanged: true);
   }
 
   Future<void> addJob(String title, int priceCents, int? clientId,
@@ -91,19 +118,19 @@ class AppController extends ChangeNotifier {
       clientId: clientId,
       notes: notes,
     );
-    await refresh();
+    await _refresh(jobsChanged: true);
   }
 
   Future<void> updateClient(int id, String name, String phone, String notes) async {
     await repository.updateClient(id: id, name: name, phone: phone, notes: notes);
-    await refresh();
+    await _refresh(clientsChanged: true, jobsChanged: true);
   }
 
   Future<void> updateJob(int id, String title, int priceCents,
       int? clientId, String notes) async {
     await repository.updateJob(id: id, title: title, priceCents: priceCents,
         clientId: clientId, notes: notes);
-    await refresh();
+    await _refresh(jobsChanged: true);
   }
 
 
@@ -135,7 +162,7 @@ class AppController extends ChangeNotifier {
         avatarEmoji: avatarEmoji, photoBase64: photoBase64,
       );
     }
-    await refresh();
+    await _refresh(clientsChanged: true, jobsChanged: id != null);
   }
 
   Future<void> saveServiceProfile({
@@ -167,7 +194,7 @@ class AppController extends ChangeNotifier {
         materialItems: materialItems,
       );
     }
-    await refresh();
+    await _refresh(jobsChanged: true);
   }
 
 
@@ -183,7 +210,7 @@ class AppController extends ChangeNotifier {
       notes: notes, iconEmoji: iconEmoji, category: category,
       materials: materials, materialItems: materialItems,
     );
-    await refresh();
+    await _refresh(templatesChanged: true);
   }
 
   Future<void> saveOwnerBusiness({
@@ -226,7 +253,7 @@ class AppController extends ChangeNotifier {
       if (documentFooter != null) 'document_footer': documentFooter,
       if (documentColor != null) 'document_color': documentColor,
     });
-    await refresh();
+    await _refresh(settingsChanged: true);
   }
 
   /// Separately saves the visual identity of all generated PDFs.
@@ -256,7 +283,7 @@ class AppController extends ChangeNotifier {
       'document_layout': layout,
       'document_logo_base64': logoBase64,
     });
-    await refresh();
+    await _refresh(settingsChanged: true);
   }
 
   Future<void> addCategory(String category) async {
@@ -267,19 +294,19 @@ class AppController extends ChangeNotifier {
     if (customCategories.any((c) => c.toLowerCase() == clean.toLowerCase())) return;
     await repository.setSetting('custom_categories',
         [...customCategories, clean].join('|'));
-    await refresh();
+    await _refresh(settingsChanged: true);
   }
 
   Future<void> updateOwnerProfile(String name, String avatar) async {
     if (name.trim().length > 70) throw ArgumentError('Nome muito longo.');
     await repository.setSetting('owner_name', name);
     await repository.setSetting('owner_avatar', avatar);
-    await refresh();
+    await _refresh(settingsChanged: true);
   }
 
   Future<int> recordMaterialOutflow(int jobId) async {
     final total = await repository.recordProviderMaterialOutflow(jobId);
-    await refresh();
+    await _refresh(jobsChanged: true, entriesChanged: true);
     return total;
   }
 
@@ -302,24 +329,24 @@ class AppController extends ChangeNotifier {
 
   Future<void> voidEntry(int id, String reason) async {
     await repository.voidEntry(id, reason);
-    await refresh();
+    await _refresh(jobsChanged: true, entriesChanged: true);
   }
 
   Future<void> updateJobStatus(int id, String status) async {
     await repository.updateJobStatus(id, status);
-    await refresh();
+    await _refresh(jobsChanged: true);
   }
 
   Future<void> addEntry(String type, int cents, String note,
       {int? jobId}) async {
     await repository.addEntry(
         type: type, amountCents: cents, note: note, jobId: jobId);
-    await refresh();
+    await _refresh(jobsChanged: jobId != null, entriesChanged: true);
   }
 
   Future<void> registerPayment(int jobId, int cents) async {
     await repository.registerJobPayment(jobId: jobId, amountCents: cents);
-    await refresh();
+    await _refresh(jobsChanged: true, entriesChanged: true);
   }
 
   int get monthIncome => amountFor(ChartPeriod.month, 'income');

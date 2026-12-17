@@ -12,6 +12,7 @@ class ClientRecord {
     this.document = '',
     this.avatarEmoji = '👤',
     this.photoBase64 = '',
+    this.hasPhoto = false,
   });
 
   final int id;
@@ -26,6 +27,7 @@ class ClientRecord {
   final String document;
   final String avatarEmoji;
   final String photoBase64;
+  final bool hasPhoto;
 
   factory ClientRecord.fromRow(Map<String, Object?> row) => ClientRecord(
         id: row['id'] as int,
@@ -40,6 +42,7 @@ class ClientRecord {
         document: row['document'] as String? ?? '',
         avatarEmoji: row['avatar_emoji'] as String? ?? '👤',
         photoBase64: row['photo_base64'] as String? ?? '',
+        hasPhoto: row['has_photo'] == 1 || (row['photo_base64'] as String? ?? '').isNotEmpty,
       );
 }
 
@@ -251,7 +254,7 @@ class PaymentProof {
     jobId: row['job_id'] as int,
     fileName: row['file_name'] as String,
     mimeType: row['mime_type'] as String,
-    contentBase64: row['content_base64'] as String,
+    contentBase64: row['content_base64'] as String? ?? '',
     createdAt: row['created_at'] as int,
   );
 }

@@ -39,7 +39,7 @@ class _ProofsPageState extends State<ProofsPage> {
       return;
     }
     try {
-      final list = await widget.controller.repository.proofsForJob(id);
+      final list = await widget.controller.repository.proofsForJob(id, includeContent: false);
       if (mounted && selectedJobId == id) {
         setState(() => proofs = list);
       }
@@ -56,7 +56,7 @@ class _ProofsPageState extends State<ProofsPage> {
       final picked = await FilePicker.platform.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['jpg', 'jpeg', 'png', 'pdf'],
-        withData: true,
+        withData: false,
         allowMultiple: false,
       );
       if (picked == null || picked.files.isEmpty) return;
@@ -117,7 +117,13 @@ class _ProofsPageState extends State<ProofsPage> {
   }
 
   Future<void> _open(PaymentProof proof) async {
-    final bytes = base64Decode(proof.contentBase64);
+    if (busy) return;
+    setState(() => busy = true);
+    try {
+      final full = await widget.controller.repository.proofById(proof.id);
+      if (!mounted) return;
+      if (full == null) throw StateError('Comprovante não encontrado.');
+      final bytes = base64Decode(full.contentBase64);
     if (proof.mimeType == 'application/pdf') {
       await SharePlus.instance.share(ShareParams(
         title: proof.fileName,
@@ -146,6 +152,11 @@ class _ProofsPageState extends State<ProofsPage> {
         ),
       ),
     );
+    } catch (error) {
+      if (mounted) showMessage(context, friendlyError(error));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
   }
 
   @override

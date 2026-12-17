@@ -88,7 +88,7 @@ class _DocumentAppearancePageState extends State<DocumentAppearancePage> {
   Future<void> _pickLogo() async {
     try {
       final picked = await FilePicker.platform.pickFiles(
-        type: FileType.image, withData: true, allowMultiple: false,
+        type: FileType.image, withData: false, allowMultiple: false,
       );
       if (picked == null || picked.files.isEmpty) return;
       final file = picked.files.single;

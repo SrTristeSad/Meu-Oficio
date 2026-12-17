@@ -18,6 +18,8 @@ class ClientsPage extends StatefulWidget {
 
 class _ClientsPageState extends State<ClientsPage> {
   String filter = '';
+  int page = 0;
+  static const pageSize = 40;
 
   @override
   Widget build(BuildContext context) {
@@ -29,6 +31,9 @@ class _ClientsPageState extends State<ClientsPage> {
       c.phone.contains(query) ||
       c.email.toLowerCase().contains(query)).toList();
 
+    final lastPage = clients.isEmpty ? 0 : (clients.length - 1) ~/ pageSize;
+    final currentPage = page.clamp(0, lastPage).toInt();
+    final visible = clients.skip(currentPage * pageSize).take(pageSize);
     final theme = Theme.of(context);
     final c = theme.colorScheme;
 
@@ -61,7 +66,7 @@ class _ClientsPageState extends State<ClientsPage> {
         ),
         const SizedBox(height: 10),
         TextField(
-          onChanged: (value) => setState(() => filter = value),
+          onChanged: (value) => setState(() { filter = value; page = 0; }),
           decoration: const InputDecoration(
             prefixIcon: Icon(Icons.search),
             hintText: 'Buscar por nome, telefone ou empresa',
@@ -81,6 +86,16 @@ class _ClientsPageState extends State<ClientsPage> {
           ),
         ]),
         const SizedBox(height: 8),
+        if (lastPage > 0)
+          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            IconButton(tooltip: 'Página anterior',
+                onPressed: currentPage == 0 ? null : () => setState(() => page = currentPage - 1),
+                icon: const Icon(Icons.chevron_left)),
+            Text('Página ${currentPage + 1} de ${lastPage + 1}'),
+            IconButton(tooltip: 'Próxima página',
+                onPressed: currentPage == lastPage ? null : () => setState(() => page = currentPage + 1),
+                icon: const Icon(Icons.chevron_right)),
+          ]),
         if (clients.isEmpty)
           EmptyMessage(
             icon: Icons.people_outline,
@@ -91,7 +106,7 @@ class _ClientsPageState extends State<ClientsPage> {
                 : 'Busque outro nome, empresa ou telefone.',
           )
         else
-          for (final client in clients)
+          for (final client in visible)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: Material(
@@ -106,9 +121,9 @@ class _ClientsPageState extends State<ClientsPage> {
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(13, 13, 12, 13),
                     child: Row(children: [
-                      CustomerAvatar(
-                        name: client.name, emoji: client.avatarEmoji,
-                        photoBase64: client.photoBase64, radius: 31),
+                      StoredClientAvatar(
+                        key: ValueKey(client.id), client: client,
+                        repository: controller.repository, radius: 31),
                       const SizedBox(width: 13),
                       Expanded(child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -153,9 +168,19 @@ Future<void> showAddClientSheet(
 
 Future<void> showEditClientSheet(
     BuildContext context, AppController controller, ClientRecord client) async {
-  await Navigator.of(context).push<bool>(MaterialPageRoute(
-    builder: (_) => ClientFormPage(controller: controller, existing: client),
-  ));
+  try {
+    final full = await controller.repository.clientById(client.id);
+    if (!context.mounted) return;
+    if (full == null) {
+      showMessage(context, 'Cliente não encontrado.');
+      return;
+    }
+    await Navigator.of(context).push<bool>(MaterialPageRoute(
+      builder: (_) => ClientFormPage(controller: controller, existing: full),
+    ));
+  } catch (error) {
+    if (context.mounted) showMessage(context, friendlyError(error));
+  }
 }
 
 class ClientDetailsPage extends StatelessWidget {
@@ -200,12 +225,7 @@ class ClientDetailsPage extends StatelessWidget {
               Card(child: Padding(
                 padding: const EdgeInsets.all(19),
                 child: Column(children: [
-                  CustomerAvatar(
-                    name: client.name,
-                    emoji: client.avatarEmoji,
-                    photoBase64: client.photoBase64,
-                    radius: 43,
-                  ),
+                  StoredClientAvatar(client: client, repository: controller.repository, radius: 43),
                   const SizedBox(height: 10),
                   Text(client.name,
                     style: theme.textTheme.titleLarge?.copyWith(

@@ -19,7 +19,7 @@ class _RepositoryPluginContext implements PluginContext {
   /// phone numbers, documents, addresses, notes or photos.
   @override
   Future<List<ClientRecord>> readClients() async {
-    final rows = await repository.clients();
+    final rows = await repository.clients(includePhotos: false);
     return List<ClientRecord>.unmodifiable(rows.map((record) => ClientRecord(
       id: record.id, name: record.name, phone: '', notes: '',
       createdAt: record.createdAt, clientType: record.clientType,
